@@ -13,6 +13,7 @@ import pytest
 
 from components.collection.collection_card import CollectionCard
 from components.colors import DARK_IMG_BG
+from core.translations import _
 from settings import NO_STAMP
 
 
@@ -275,33 +276,51 @@ class TestClick:
 
 
 class TestActions:
-    """The card's menu exists only when the page gives it something to do."""
+    """The card acts with the same pencil and bin as the rest of the app."""
 
-    def test_no_handlers_means_no_menu(self):
+    def test_no_handlers_means_no_icons(self):
         card = Cards.build(Cards.data())
 
-        assert card._menu is None
+        assert card._actions == []
 
-    def test_it_offers_rename_and_delete(self):
+    def test_it_offers_edit_then_delete(self):
         card = Cards.build(
             Cards.data(),
             on_rename=lambda collection: None,
             on_delete=lambda collection: None,
         )
 
-        assert card._menu is not None
-        assert len(card._menu.items) == 2
+        assert [action.icon for action in card._actions] == [
+            ft.Icons.EDIT,
+            ft.Icons.DELETE,
+        ]
+        assert card._actions[0].tooltip == _("collections.rename")
+        assert card._actions[1].tooltip == _("collections.delete_title")
+        assert (
+            card._actions[0].style.color[ft.ControlState.HOVERED]
+            == ft.Colors.ORANGE_700
+        )
+        assert (
+            card._actions[1].style.color[ft.ControlState.HOVERED]
+            == ft.Colors.RED_700
+        )
 
-    def test_each_item_calls_its_handler_with_the_row(self):
+    def test_only_the_handler_it_has(self):
+        """Rename without delete is a card with a pencil and no bin."""
+        card = Cards.build(Cards.data(), on_rename=lambda collection: None)
+
+        assert [action.icon for action in card._actions] == [ft.Icons.EDIT]
+
+    def test_each_icon_calls_its_handler_with_the_row(self):
         renamed = []
         deleted = []
         data = Cards.data()
 
         card = Cards.build(data, on_rename=renamed.append, on_delete=deleted.append)
-        rename_item, delete_item = card._menu.items
+        edit, delete = card._actions
 
-        rename_item.on_click(None)
-        delete_item.on_click(None)
+        edit.on_click(None)
+        delete.on_click(None)
 
         assert renamed == [data]
         assert deleted == [data]

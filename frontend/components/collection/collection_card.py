@@ -16,6 +16,7 @@ from typing import Callable, List, Optional, Tuple
 
 import flet as ft
 
+from components.buttons.action_icon import ActionIcon
 from components.colors import BG_ALT, DARK_IMG_BG, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
@@ -74,7 +75,7 @@ class CollectionCard(ft.Container):
         self._summary: ft.Text = ft.Text("")
         self._percentage: ft.Text = ft.Text("")
         self._progress: ft.ProgressBar = ft.ProgressBar()
-        self._menu: Optional[ft.PopupMenuButton] = self._actions()
+        self._actions: List[ActionIcon] = self._action_icons()
 
         self.content = ft.Column(
             controls=[self._cover(), self._body()],
@@ -285,11 +286,12 @@ class CollectionCard(ft.Container):
         )
         title = (
             ft.Row(
-                controls=[name, self._menu],
+                controls=[name, *self._actions],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=4,
             )
-            if self._menu is not None
+            if self._actions
             else name
         )
 
@@ -316,28 +318,43 @@ class CollectionCard(ft.Container):
     # Actions
     # ------------------------------------------------------------------
 
-    def _actions(self) -> Optional[ft.PopupMenuButton]:
-        """The card's menu, when the page gives it something to do."""
-        items: List[ft.PopupMenuItem] = []
+    def _action_icons(self) -> List[ActionIcon]:
+        """Rename and delete, as the grey icons the rest of the app uses.
+
+        The popup menu this card had is gone: the admin header and the stamp card
+        act with a pencil and a bin, so the collection card does the same. Each one
+        appears only when the page gives it a handler.
+        """
+        actions: List[ActionIcon] = []
         if self._on_rename is not None:
-            items.append(
-                ft.PopupMenuItem(
-                    content=ft.Text(_("collections.rename")),
+            actions.append(
+                ActionIcon(
                     icon=ft.Icons.EDIT,
-                    on_click=lambda event: self._on_rename(self._data),
+                    tooltip=_("collections.rename"),
+                    hover_color=ft.Colors.ORANGE_700,
+                    on_click=self._handle_rename,
                 )
             )
         if self._on_delete is not None:
-            items.append(
-                ft.PopupMenuItem(
-                    content=ft.Text(_("collections.delete_title")),
+            actions.append(
+                ActionIcon(
                     icon=ft.Icons.DELETE,
-                    on_click=lambda event: self._on_delete(self._data),
+                    tooltip=_("collections.delete_title"),
+                    hover_color=ft.Colors.RED_700,
+                    on_click=self._handle_delete,
                 )
             )
-        if not items:
-            return None
-        return ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, items=items)
+        return actions
+
+    def _handle_rename(self, event: ft.ControlEvent) -> None:
+        """Ask the page to rename this collection."""
+        if self._on_rename is not None:
+            self._on_rename(self._data)
+
+    def _handle_delete(self, event: ft.ControlEvent) -> None:
+        """Ask the page to delete this collection."""
+        if self._on_delete is not None:
+            self._on_delete(self._data)
 
     @staticmethod
     def _percentage_text(stamps: int, total: int) -> str:

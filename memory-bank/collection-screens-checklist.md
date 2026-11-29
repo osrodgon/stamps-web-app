@@ -26,7 +26,7 @@ is written.
 | Block | Steps | State |
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
-| 1. Collections (overview) | O1–O4 | O1–O2 done · O3–O4 pending |
+| 1. Collections (overview) | O1–O4 | O1–O3b done · O4 pending |
 | 2. Series list | L1–L5 | not started |
 | 3. Series detail | D1–D5 | not started |
 
@@ -111,10 +111,20 @@ slip through afterwards.
     20 → 16. The card body uses its own 12/14 padding and 4 px spacing, not the shared
     `CARD_PADDING`; the menu keeps the name line. Suite **902**.
 
-- [ ] **O3 — the count line · XS**
+- [x] **O3 — the count line · XS** — done 2026-11-29
   - The toolbar row becomes a single 14 px count above the grid; `New collection` stays in
     the header.
   - Done when the grid starts ~40 px higher and the empty state still hides the line.
+  - **Done 2026-11-29.** `_build_toolbar()` is gone; the count is the column's first
+    control, hidden while empty and until the first load ends. The text keeps
+    `collections.count` (`Collections: 8`) so there is no `1 collections`. Suite **903**.
+
+- [x] **O3b — the card's actions are icons · XS** — done 2026-11-29
+  - `CollectionCard` drops the `PopupMenuButton`: rename and delete are two `ActionIcon`s
+    (pencil then bin, `ORANGE_700` / `RED_700` hover, tooltips), each only when the page
+    gave its handler.
+  - Tests rewritten (27 in `test_collection_card.py`); frontend suite **904**; the mockups
+    draw the same two icons.
 
 - [ ] **O4 — close-out · S**
   - Browser pass at 1493×900, 1200×800 and 768×900; screenshot next to

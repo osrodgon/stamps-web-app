@@ -92,8 +92,13 @@
   .title-row { display: flex; align-items: center; gap: 4px; }
   .name { flex: 1; min-width: 0; font-size: 16px; font-weight: 700;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .menu { width: 24px; height: 24px; border: 0; background: none; color: #666;
-    font-size: 16px; cursor: pointer; }
+  .actions { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+  .act { display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+    background: none; color: #666; cursor: pointer; }
+  .act svg { width: 24px; height: 24px; }
+  .act.edit:hover { color: #ef6c00; }
+  .act.del:hover { color: #d32f2f; }
   .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .progress { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   .track { flex: 1; height: 6px; border-radius: 999px; background: #eceff3; overflow: hidden; }
@@ -140,7 +145,7 @@
             </div>
           </div>
           <div class="body">
-            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><button class="menu">⋮</button></div>
+            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><span class="actions"><button class="act edit" title="Rename"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button><button class="act del" title="Delete"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></span></div>
             <div class="meta">28 series · 85 stamps</div>
             <div class="progress"><div class="track"><span style="width:72%"></span></div><b>72%</b></div>
           </div>
@@ -161,7 +166,7 @@
             </div>
           </div>
           <div class="body">
-            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><button class="menu">⋮</button></div>
+            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><span class="actions"><button class="act edit" title="Rename"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button><button class="act del" title="Delete"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></span></div>
             <div class="meta">28 series · 85 stamps</div>
             <div class="progress"><div class="track"><span style="width:72%"></span></div><b>72%</b></div>
           </div>
@@ -178,7 +183,7 @@
             <div class="s s4"><img src="../../frontend/assets/stamps/1976/2326.webp" alt=""></div>
           </div>
           <div class="body">
-            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><button class="menu">⋮</button></div>
+            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><span class="actions"><button class="act edit" title="Rename"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button><button class="act del" title="Delete"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></span></div>
             <div class="meta">28 series · 85 stamps</div>
             <div class="progress"><div class="track"><span style="width:72%"></span></div><b>72%</b></div>
           </div>
