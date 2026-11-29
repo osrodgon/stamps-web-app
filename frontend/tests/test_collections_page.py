@@ -17,12 +17,12 @@ from pages.collection.collections_page import CollectionsPage
 
 
 class TestPageContract:
-    """The page is a `StandardPage` with one, two or three cards per row."""
+    """The page is a `StandardPage` with one card per row up to four."""
 
     def test_it_is_a_standard_page(self) -> None:
         assert issubclass(CollectionsPage, StandardPage)
 
-    def test_the_grid_is_three_columns_on_a_wide_window(self) -> None:
+    def test_the_grid_is_four_columns_on_a_wide_window(self) -> None:
         assert CollectionsPage.GRID_COLUMNS == {"sm": 12, "md": 6, "lg": 4, "xl": 3}
 
 
@@ -74,6 +74,13 @@ class TestConstruction(PageTest):
         assert view.content_area is not None
         assert view.drawer is not None
 
+    def test_the_count_is_the_first_line_of_the_column(self, view) -> None:
+        """No toolbar row: the count is the column's first control."""
+        column = view.content_area.content
+
+        assert column.controls[0] is view._count
+        assert isinstance(view._count, ft.Text)
+
     def test_the_header_carries_the_path_and_the_add_action(self, view):
         """The path in the middle and the button on the right, as the admin's header."""
         assert len(view.header.left_area.controls) == 1
@@ -121,6 +128,7 @@ class TestRender(PageTest):
         )
         assert view._grid.visible is True
         assert view._empty.visible is False
+        assert view._count.visible is True
 
     def test_an_empty_list_shows_the_empty_state(self, view, mocker):
         mocker.patch(
@@ -134,6 +142,7 @@ class TestRender(PageTest):
         assert view._grid.visible is False
         assert view._empty.visible is True
         assert view._grid.controls == []
+        assert view._count.visible is False
 
 
 class TestOpenCollection(PageTest):

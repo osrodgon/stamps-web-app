@@ -94,7 +94,9 @@ class CollectionsPage(StandardPage):
 
         self.drawer = AppDrawer(on_logout=self.request_logout)
 
-        self._count: ft.Text = ft.Text("", size=FONT_SIZE_DEFAULT, color=GREY_700)
+        self._count: ft.Text = ft.Text(
+            "", size=FONT_SIZE_DEFAULT, color=GREY_700, visible=False
+        )
         self._loading: ft.ProgressBar = ft.ProgressBar(
             color=SKY_BLUE, visible=False
         )
@@ -111,7 +113,7 @@ class CollectionsPage(StandardPage):
             padding=PAGE_PADDING,
             content=ft.Column(
                 controls=[
-                    self._build_toolbar(),
+                    self._count,
                     self._loading,
                     self._empty,
                     self._grid,
@@ -132,14 +134,6 @@ class CollectionsPage(StandardPage):
     # ------------------------------------------------------------------
     # Layout
     # ------------------------------------------------------------------
-
-    def _build_toolbar(self) -> ft.Row:
-        """How many collections there are; title and action live in the header."""
-        return ft.Row(
-            controls=[self._count, ft.Container(expand=True)],
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=12,
-        )
 
     def _build_empty_state(self) -> ft.Container:
         """What a user with no collections sees, with the one action that helps."""
@@ -238,6 +232,7 @@ class CollectionsPage(StandardPage):
         for row in self._collections:
             CollectionNames.remember(row.get("id"), row.get("name") or "")
         self._count.value = self.count_label(len(self._collections))
+        self._count.visible = bool(self._collections)
         self._grid.controls = [self._card(row) for row in self._collections]
         self._grid.visible = bool(self._collections)
         self._empty.visible = not self._collections

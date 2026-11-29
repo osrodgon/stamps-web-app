@@ -361,6 +361,19 @@ Browser pass of the real page with stubs at 1493×900 and 1100×800, screenshot 
   unchanged; the empty state still hides the line.
 - **Acceptance:** the grid starts ~40 px higher than today with no other change.
 
+### O3b — The card's actions are the pencil and the bin · XS
+
+**Files:** `frontend/components/collection/collection_card.py`,
+`frontend/tests/test_collection_card.py`.
+
+- The card's `PopupMenuButton` goes: rename and delete become two `ActionIcon`s, the
+  pencil then the bin, `GREY_700` with `ORANGE_700` / `RED_700` hover and their tooltips,
+  exactly as the admin header and the stamp card draw them. Each icon appears only when
+  the page passes its handler, and both keep the name line.
+- The mockups draw the same two icons in every card.
+- **Tests:** no handlers → no icons; both → `EDIT` then `DELETE` with their hover colours
+  and tooltips; one handler → one icon; each calls its handler with the row.
+
 ### O4 — Close-out of the overview · S
 
 Browser pass of the real page with stubs at 1493×900, 1200×800 and 768×900, screenshot next
@@ -429,6 +442,13 @@ to `collections-overview-v2.html`; suites; memory bank.
 - 2026-11-29 — collage variants: `mockups/collection-card-collage-compare.html` draws A (fixed
   tile with overlaps), B (the full bleed) and C (full bleed with overlaps, needs the card's
   width at runtime). **A chosen**; O1 was redone that way the same day.
+- 2026-11-29 — **O3b done**. The card's dots menu is replaced by the pencil and the bin
+  (`ActionIcon`, filled icons, `ORANGE_700` / `RED_700` hover), as in the rest of the app;
+  the mockups were redrawn with the same two icons. `test_collection_card` at 27 tests;
+  frontend suite 903 → 904.
+- 2026-11-29 — **O3 done**. The toolbar row is gone: the count is the content column's
+  first control, 14 px, hidden while there are no collections. The text keeps
+  `collections.count` so the locale does not need plurals. Frontend suite 902 → 903.
 - 2026-11-29 — **O2 done**. `GRID_COLUMNS` gains `xl: 3` (four per row from 1200), the
   grid spacing goes 20 → 16 and the card body uses a local 12/14 padding with 4 px
   spacing instead of the shared `CARD_PADDING`; the menu stays on the name line. Frontend
