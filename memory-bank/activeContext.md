@@ -234,7 +234,10 @@ se pinta último y monta sobre los demás; un solo sello llena la pieza. **O2 he
 tarjetas por fila desde 1200 (16 de separación) y cuerpo de 12/14 con 4 px. **O3 hecho**:
 fuera la barra, el recuento es una línea sobre la rejilla y se oculta sin colecciones.
 **O3b hecho**: el menú de puntos es ahora el lápiz y la papelera de `ActionIcon`, como en el
-resto. Suite **904**. Lo siguiente es **O4** (cierre del overview).
+resto. **O4 hecho y overview cerrado**: pasada real a 1440/1200/768, cuatro columnas a 1440
+y 1200, dos a 768, tile centrado, recuento, cuerpo y hovers correctos; sin cambios. Limitación
+conocida: el Chromium headless no pinta las imágenes de Flutter, así que el collage sale
+vacío en la captura. Suite **904**. Lo siguiente es **L1** (la fila de series).
 
 **Collage de la tarjeta, tres variantes (2026-11-29, sin código)**:
 `collection-card-collage-compare.html` (+ `.png`) pone las tres al lado con los mismos cuatro

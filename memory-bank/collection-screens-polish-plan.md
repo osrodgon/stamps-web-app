@@ -442,6 +442,11 @@ to `collections-overview-v2.html`; suites; memory bank.
 - 2026-11-29 — collage variants: `mockups/collection-card-collage-compare.html` draws A (fixed
   tile with overlaps), B (the full bleed) and C (full bleed with overlaps, needs the card's
   width at runtime). **A chosen**; O1 was redone that way the same day.
+- 2026-11-29 — **O4 done**, the overview is closed. Real page with the mock login at
+  1440×900, 1200×800 and 768×900: four columns at 1440/1200, two at 768, the tile centred
+  with its white band, the count line, the compact body and both hover colours with their
+  tooltips. No fixes. Headless Chromium does not paint Flutter images, so the collage is
+  blank in the captures; it stays checked by the mockup and the slot tests.
 - 2026-11-29 — **O3b done**. The card's dots menu is replaced by the pencil and the bin
   (`ActionIcon`, filled icons, `ORANGE_700` / `RED_700` hover), as in the rest of the app;
   the mockups were redrawn with the same two icons. `test_collection_card` at 27 tests;

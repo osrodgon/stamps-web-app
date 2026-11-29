@@ -26,7 +26,7 @@ is written.
 | Block | Steps | State |
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
-| 1. Collections (overview) | O1–O4 | O1–O3b done · O4 pending |
+| 1. Collections (overview) | O1–O4 | done |
 | 2. Series list | L1–L5 | not started |
 | 3. Series detail | D1–D5 | not started |
 
@@ -126,9 +126,15 @@ slip through afterwards.
   - Tests rewritten (27 in `test_collection_card.py`); frontend suite **904**; the mockups
     draw the same two icons.
 
-- [ ] **O4 — close-out · S**
+- [x] **O4 — close-out · S** — done 2026-11-29
   - Browser pass at 1493×900, 1200×800 and 768×900; screenshot next to
     `collections-overview-v2.html`; suites; `activeContext.md` + `progress.md`.
+  - **Done 2026-11-29.** Real page with the mock login at 1440×900, 1200×800 and 768×900:
+    four columns at 1440/1200, two at 768, the 264 tile centred with its white band, the
+    count line, the compact body and the pencil/bin hover (`ORANGE_700` / `RED_700` with
+    tooltips) all correct. **Limitation**: headless Chromium does not paint Flutter images,
+    so the tile is blank in the capture; the collage is checked by the mockup and tests.
+    No fixes needed. Frontend suite **904**.
 
 ---
 
