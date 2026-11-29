@@ -1094,11 +1094,42 @@ when A is merged into `development`.
       short name the layout is the one it had. Seen in Chromium with «Bicentenario de la
       Constitución de los Estados Unidos»: `Bicentenario de la Constitución de los E…`, and the
       pills, `6.000.000`, `‹ 11 / 28 ›` and the bin in place. 1 test; frontend suite **887**.
+- [ ] **User settings and profile — the two dead entries of the drawer** (planned
+      2026-11-28, option A; full plan in `user-settings-plan.md`): `Settings` with the
+      language and the rows per page, `Profile` read-only, both persisted in `config_api`
+      scoped by the JWT and cached in `SharedPreferences`. Steps:
+  - [ ] E0 — mockup of the two screens (`memory-bank/mockups/settings-profile.html`), S
+  - [ ] E1 — `GET/PUT config/me/...` + `unique_together (user, property)` + dedupe, M
+  - [ ] E2 — `UserSettingsService` and the preference cache, S
+  - [ ] E3 — `Profile` screen and the drawer factory in `StandardPage`, S
+  - [ ] E4 — `Settings` screen, with the view rebuilt when the language changes, M
+  - [ ] E5 — rows per page wired to the admin table and the series list, S
+  - [ ] E6 — close-out: keys, browser pass, docs, suites, S
 - [ ] **B3b-2 — what the series screen still owes its mockup** (deferred 2026-11-27 by
       decision, revisit with real data): the mockup's **numbered paginator** (`TablePagination`
       is the house one, only dressed as a card today), the `h1` at the mockup's **26px**
       instead of 24 (`FONT_SIZE_HEADING`), and the meta line at the mockup's size. None of
       the three blocks using the screen; they are recorded here so they are not forgotten.
+- [ ] **Collection screens polish — plan written, not implemented** (2026-11-29):
+      `memory-bank/collection-screens-polish-plan.md` turns the two v2 mockups
+      (`collection-series-v2.html`, `collection-series-detail-v2.html`) into steps —
+      L1 row with the 104 px plate and the completion pill, L2 pinned paginator,
+      L3 summary band (needs `catalogue`/`total`/`complete`/`open` in the overview),
+      L4 `All · Open · Complete` (needs a `completion` parameter), L5 close-out;
+      O1 collage of six 110 px stamps filling the card, O2 four per row and the compact
+      body, O3 the count line instead of the toolbar, O4 close-out;
+      D1 compact specs card (`compact=True` + `ExpandableText`), D2 badges on the date
+      line, D3 stamp card at 176 px with its description and «Your copy» as one row of
+      five, D4 only the stamps scroll, D5 close-out. Both mockups were redrawn at the
+      app's type scale (12 / 14 / 16 / 24 / 32; the detail's title at 32) and the detail
+      no longer scrolls as a page. **X0 is the icon rule**: filled `EDIT`/`DELETE` only through
+      `ActionIcon`, `GREY_700` with `ORANGE_700` / `RED_700` hover, no outlined variants
+      and no glyphs, with a test that fails if either comes back. The mockups now draw
+      those filled icons with the same look. The order and the ticks live in
+      `memory-bank/collection-screens-checklist.md` (base → overview → series list →
+      detail); the user authorized editing `en.json` / `es.json` for this work.
+      **X0 done (2026-11-29)**: `frontend/tests/test_action_icons.py`, 5 tests, frontend
+      suite 887 → **892**; K0 (the twelve keys) is next.
 - [ ] Out of scope for now: the catalogue browser with "Select All in Series"
 
 ### Test debt (frontend)

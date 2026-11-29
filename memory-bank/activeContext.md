@@ -188,6 +188,56 @@ afirmar nada que las fuentes no sostengan.
   `/issues/`** with no DataDesk; services are Flet-free; neutral labels; `PUT` for renames
   and item edits. The catalogue browser is a later phase.
 
+**Mockup de la lista de series, v2 (2026-11-29, sin código)**: a partir de una captura real
+de `Reinado de Juan Carlos I`, tres quejas —el sello pequeño, la pantalla vacía y el paginador
+fuera de alcance— y un mockup con la propuesta: `memory-bank/mockups/collection-series-v2.html`
+(+ `.png`). Placa del sello 64 → **104**, fila más alta, píldora `Complete` / `N missing` y
+barra ámbar en la serie abierta; **banda de resumen** bajo el título (anillo de completitud,
+series completas/abiertas, sellos `85 / 118`, pagado y catálogo); filtros con
+`All · Open · Complete`; y **paginador anclado** al fondo con la lista como única zona que
+hace scroll. Dos de las tres ideas piden datos que el payload no manda (suma de catálogo y
+total de sellos en el overview; un parámetro de filtro por completitud). Nada implementado.
+
+**Mockup del detalle de la serie, v2 (2026-11-29, sin código)**: `collection-series-detail-v2.html`
+(+ `.png`), cuatro cambios. La ficha de la serie pasa de ~350 px a ~225 (8 campos en 3 columnas a
+14 px con rótulo de 12, descripción a dos líneas con `more` debajo sólo si no cabe, notas sólo
+si las hay); las figuras (Mint / Used / Printed) se van a la línea de la fecha como píldoras y el aviso
+de «catalogue data» comparte esa línea; la placa del sello sube de **128 a 176** y el sello
+estrena su **descripción** (`Stamp.description`, ya viene en el payload: sólo faltaba pintarla);
+«Tu ejemplar» es **una fila de cinco** campos en vez de dos de tres, con el sello que no se tiene
+en una sola línea; y **sólo scrollean los sellos** (cabecera, figuras, ficha y `Stamps` fijos).
+Los cuatro son sólo presentación.
+
+**Tipografía de los mockups (2026-11-29)**: los dos HTML usan sólo los cinco tamaños de la app
+—12 / 14 / 16 / 24 / 32— y el título del detalle va a 32, que es lo que pinta
+`IssueHeaderSection`; fuera los 10,5 / 11 / 13 / 17 / 18 / 26 del primer dibujo. `more` va
+debajo del párrafo, como hará `ExpandableText`.
+
+**Mockup del overview de colecciones, v2 (2026-11-29, sin código)**:
+`collections-overview-v2.html` (+ `.png`). Dos quejas: los sellos del collage se veían
+pequeños (56 px flotando en una banda de 168) y todo ocupaba mucho espacio. Ahora son seis
+sellos de **110 px** en un mosaico 3×2 que llena la tarjeta de lado a lado sobre la placa
+oscura, **cuatro tarjetas por fila** a 1440 (ocho colecciones visibles en dos filas a 900),
+cuerpo de tres líneas y una línea de recuento en vez de la barra de herramientas. Sólo
+frontend: el payload ya trae `series`, `stamps`, `total` y 12 `covers`.
+
+**Checklist de implementación (2026-11-29)**: `collection-screens-checklist.md` guarda el
+orden y las casillas — **0** base (X0 iconos + K0 claves), **1** colecciones (O1–O4),
+**2** series (L1–L5), **3** sellos/detalle (D1–D5). Una rama y una PR por pantalla, cierre
+con captura junto al mockup y suites verdes. **El usuario autorizó el 2026-11-29** tocar
+`en.json` / `es.json` para este trabajo (K0), así que las 12 claves ya no están bloqueadas.
+**X0 hecho (2026-11-29)**: `tests/test_action_icons.py` con 5 tests (variantes outlined y
+glifos prohibidos, y el aspecto de `ActionIcon`); suite del frontend **892**. Lo siguiente es
+**K0** y luego **O1**.
+
+**Plan de las tres pantallas (2026-11-29, sin código)**: `collection-screens-polish-plan.md`, pasos
+O1–O4 (overview), L1–L5 (lista) y D1–D5 (detalle, con D4 = sólo scrollean los sellos) más X0. **Regla de iconos cerrada**: editar y borrar usan los
+iconos **rellenos** de siempre (`ft.Icons.EDIT` / `ft.Icons.DELETE` vía `ActionIcon`), nunca
+`*_OUTLINED`, ni glifos; color `GREY_700`, hover `ORANGE_700` / `RED_700`, splash transparente,
+tamaño 24 (`ISSUE_ACTION_ICON_SIZE`, se puede bajar por pantalla sin tocar color ni hover). X0
+añade un test que falla si vuelve un outlined o un glifo, y los dos mockups ya dibujan los iconos
+rellenos con ese mismo aspecto.
+
 ## Próximo paso (decidido 2026-11-27)
 
 Fase B cerrada. Lo que queda de colecciones está en **`user-collections-plan.md` §10**:
@@ -243,8 +293,13 @@ Chromium). **D7**: el nombre de la serie en su fila de detalle se recorta con el
 (hijo flex «loose»), así que las píldoras, la tirada, las flechas y la papelera no se
 mueven. Mockups actualizados. Suite del frontend **887**.
 
+**Ajustes y Perfil, planificados (2026-11-28)**: las dos entradas del menú que no hacen nada
+tienen plan en `user-settings-plan.md` (opción A: `Ajustes` con idioma y filas por página,
+`Perfil` de sólo lectura), con `config/me` acotado por el token como primer paso. Sin
+implementar.
+
 Todo vive en `memory-bank/` dentro del repo, así que sobrevive a una reconstrucción del
-devcontainer. **La fase C está cerrada (C0 a C5) y D1–D3 hechos.** Lo que sigue son los
+devcontainer. **La fase C está cerrada (C0 a C5) y D1–D7 hechos.** Lo que sigue son los
 huecos anotados en §10: sembrar condiciones y ubicaciones y el paginador con números
 (B3b-2).
 
