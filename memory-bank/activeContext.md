@@ -226,9 +226,9 @@ orden y las casillas — **0** base (X0 iconos + K0 claves), **1** colecciones (
 **2** series (L1–L5), **3** sellos/detalle (D1–D5). Una rama y una PR por pantalla, cierre
 con captura junto al mockup y suites verdes. **El usuario autorizó el 2026-11-29** tocar
 `en.json` / `es.json` para este trabajo (K0), así que las 12 claves ya no están bloqueadas.
-**X0 hecho (2026-11-29)**: `tests/test_action_icons.py` con 5 tests (variantes outlined y
-glifos prohibidos, y el aspecto de `ActionIcon`); suite del frontend **892**. Lo siguiente es
-**K0** y luego **O1**.
+**X0 y K0 hechos (2026-11-29)**: `tests/test_action_icons.py` (5 tests) y las 12 claves en
+`en.json` / `es.json` con `tests/test_locales.py` (paridad, vacíos y placeholders). Suite del
+frontend **895**. La base está cerrada; lo siguiente es **O1** (el collage del overview).
 
 **Plan de las tres pantallas (2026-11-29, sin código)**: `collection-screens-polish-plan.md`, pasos
 O1–O4 (overview), L1–L5 (lista) y D1–D5 (detalle, con D4 = sólo scrollean los sellos) más X0. **Regla de iconos cerrada**: editar y borrar usan los

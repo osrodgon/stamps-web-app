@@ -14,13 +14,18 @@ A step is done when its tests exist or are updated, the whole suite is green, an
 steps have been compared with their mockup (AGENTS.md: real page with stubbed services,
 screenshot next to the drawing).
 
+**Git is the user's.** The agent never runs a git command that changes the repository, and
+when a commit is requested it hands over the message only. A commit request that names a step
+means that step is ticked here first, with its date and suite numbers, and then the message
+is written.
+
 ---
 
 ## Status
 
 | Block | Steps | State |
 | --- | --- | --- |
-| 0. Base | X0, K0 | X0 done · K0 pending |
+| 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | not started |
 | 2. Series list | L1–L5 | not started |
 | 3. Series detail | D1–D5 | not started |
@@ -50,7 +55,7 @@ One branch and one PR per screen; squash before merge. Suggested issues:
     the colours alone). Frontend suite 887 → **892**. Proved by dropping a throwaway
     `EDIT_OUTLINED` into `components/` and watching it fail.
 
-- [ ] **K0 — the locale keys · XS**
+- [x] **K0 — the locale keys · XS** — done 2026-11-29
   - **Permission granted by the user on 2026-11-29**: the `en.json` / `es.json` files may be
     added to, modified or pruned for this work. The standing "user-managed" rule still
     applies outside it; do not rename keys that other screens use.
@@ -72,6 +77,10 @@ One branch and one PR per screen; squash before merge. Suggested issues:
     | `common.less` | less | menos |
 
   - Done when the parity test is green and the 12 keys are in both files.
+  - **Done 2026-11-29.** The twelve keys are in `en.json` and `es.json` (ten under
+    `collections`, two under `common`). New `frontend/tests/test_locales.py` with three
+    checks: the same leaf keys, no empty values, the same placeholders. Frontend suite
+    892 → **895**.
 
 **Blocks:** K0 blocks L1, L3, L4 and D1. X0 blocks nothing, but goes first so nothing can
 slip through afterwards.
@@ -189,3 +198,5 @@ slip through afterwards.
   permission recorded (K0).
 - 2026-11-29 — **X0 done**: `test_action_icons.py`, 5 tests, frontend **892**. Next: **K0**
   (the twelve locale keys), then O1.
+- 2026-11-29 — **K0 done**: the twelve keys in both languages and `test_locales.py`
+  (parity, emptiness, placeholders); frontend **895**. Base block closed; next: **O1**.

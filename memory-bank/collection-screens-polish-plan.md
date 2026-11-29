@@ -419,6 +419,9 @@ to `collections-overview-v2.html`; suites; memory bank.
 
 - 2026-11-29 — plan written from the two mockups; no code touched. Mockups updated to
   draw the app's filled `edit`/`delete` icons and the badges' real look.
+- 2026-11-29 — **K0 done**. The twelve keys of §7 are in `en.json` / `es.json` and
+  `frontend/tests/test_locales.py` guards the parity: same leaf keys, no empty values and
+  the same placeholders. Frontend suite 892 → 895; the base block is closed.
 - 2026-11-29 — **X0 done**. `frontend/tests/test_action_icons.py` (5 tests): the walk that
   forbids the outlined variants and the glyphs, and three pins on `ActionIcon`'s look. The
   guard was proved by injecting a throwaway `EDIT_OUTLINED`; frontend suite 887 → 892.
