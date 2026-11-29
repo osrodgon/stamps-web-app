@@ -216,6 +216,16 @@ class TestBody:
         assert card._percentage.value == "—"
         assert card._progress.value == 0
 
+    def test_the_body_is_compact(self) -> None:
+        """The body uses its own 12/14 padding and 4 px spacing, not the shared 20."""
+        card = Cards.build(Cards.data())
+        body = card.content.controls[1]
+        column = body.content
+
+        assert (body.padding.left, body.padding.right) == (12, 12)
+        assert (body.padding.top, body.padding.bottom) == (14, 14)
+        assert column.spacing == 4
+
     def test_the_summary_carries_both_counts(self, mocker):
         mocker.patch(
             "components.collection.collection_card._",

@@ -429,6 +429,10 @@ to `collections-overview-v2.html`; suites; memory bank.
 - 2026-11-29 — collage variants: `mockups/collection-card-collage-compare.html` draws A (fixed
   tile with overlaps), B (the full bleed) and C (full bleed with overlaps, needs the card's
   width at runtime). **A chosen**; O1 was redone that way the same day.
+- 2026-11-29 — **O2 done**. `GRID_COLUMNS` gains `xl: 3` (four per row from 1200), the
+  grid spacing goes 20 → 16 and the card body uses a local 12/14 padding with 4 px
+  spacing instead of the shared `CARD_PADDING`; the menu stays on the name line. Frontend
+  suite 901 → 902.
 - 2026-11-29 — **O1 done**, then redone as the chosen variant A. The cover is a fixed
   264×244 tile with one big stamp and up to four small ones; the big one is painted last
   and covers the inner edges of the others (50 px on the right, 22 px over the small

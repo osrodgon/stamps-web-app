@@ -23,7 +23,7 @@ class TestPageContract:
         assert issubclass(CollectionsPage, StandardPage)
 
     def test_the_grid_is_three_columns_on_a_wide_window(self) -> None:
-        assert CollectionsPage.GRID_COLUMNS == {"sm": 12, "md": 6, "lg": 4}
+        assert CollectionsPage.GRID_COLUMNS == {"sm": 12, "md": 6, "lg": 4, "xl": 3}
 
 
 class TestCountLabel:

@@ -230,8 +230,9 @@ con captura junto al mockup y suites verdes. **El usuario autorizó el 2026-11-2
 `en.json` / `es.json` con `tests/test_locales.py` (paridad, vacíos y placeholders). Suite del
 frontend **895**. **O1 hecho (2026-11-29)**: el collage es una **pieza fija de 264×244** centrada en una banda
 blanca de 260, con un sello grande y hasta cuatro pequeños colocados con `Stack`; el grande
-se pinta último y monta sobre los demás; un solo sello llena la pieza. Suite **901**. Lo siguiente
-es **O2** (cuatro por fila y cuerpo compacto).
+se pinta último y monta sobre los demás; un solo sello llena la pieza. **O2 hecho**: cuatro
+tarjetas por fila desde 1200 (16 de separación) y cuerpo de 12/14 con 4 px. Suite **902**. Lo
+siguiente es **O3** (la línea de recuento).
 
 **Collage de la tarjeta, tres variantes (2026-11-29, sin código)**:
 `collection-card-collage-compare.html` (+ `.png`) pone las tres al lado con los mismos cuatro
