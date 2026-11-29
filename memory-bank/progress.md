@@ -1129,7 +1129,9 @@ when A is merged into `development`.
       `memory-bank/collection-screens-checklist.md` (base → overview → series list →
       detail); the user authorized editing `en.json` / `es.json` for this work.
       **X0 done (2026-11-29)**: `frontend/tests/test_action_icons.py`, 5 tests, frontend
-      suite 887 → **892**; K0 (the twelve keys) is next.
+      suite 887 → **892**. **K0 done (2026-11-29)**: the twelve keys in both languages and
+      `frontend/tests/test_locales.py` (parity, emptiness, placeholders), suite **895**;
+      next is O1.
 - [ ] Out of scope for now: the catalogue browser with "Select All in Series"
 
 ### Test debt (frontend)

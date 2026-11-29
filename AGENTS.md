@@ -63,6 +63,13 @@ At the **very start of every session** (before any tool calls or responses), you
 - **GitHub operations are not authorized.** Never create, edit, close or comment
   on issues, PRs or releases, and never push. Suggesting issue titles,
   descriptions and commit messages is allowed and expected.
+- **Git is the user's.** Never run a git command that changes the repository —
+  no `add`, `commit`, `branch`, `merge`, `rebase`, `reset`, `stash`, `checkout`,
+  `tag` or `push`. Read-only commands (`status`, `diff`, `log`, `show`) are fine.
+  When a commit is requested, reply with the **message only**; the user commits.
+  When the request names a step (`commit for L1`, `commit for X0`…), first mark
+  that step completed in `memory-bank/collection-screens-checklist.md` (or the
+  plan the step belongs to) and then hand over the message.
 - **Code is exclusively in English** — identifiers, comments, docstrings, log
   messages, test names, template/UI strings keys (translations themselves may be
   in any language).
