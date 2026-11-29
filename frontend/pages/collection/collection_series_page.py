@@ -200,24 +200,33 @@ class CollectionSeriesPage(StandardPage):
         self._pagination.border_radius = CARD_BORDER_RADIUS
         self._pagination.padding = ft.Padding.symmetric(horizontal=16, vertical=10)
 
+        #: The rows are the only thing that scrolls: the head and the filters stay
+        #: above and the paginator is a sibling at the bottom, always in view. The
+        #: gutter lives on this list so the floating scrollbar sits beside the rows.
+        self._rows_list: ft.ListView = ft.ListView(
+            padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            controls=[
+                self._loading,
+                self._error_box,
+                self._empty_box,
+                self._rows_box,
+            ],
+            expand=True,
+            scroll=ft.ScrollMode.ADAPTIVE,
+            spacing=10,
+        )
+        self._pagination.margin = 0
         self.content_area = ft.Container(
             expand=True,
             padding=PAGE_PADDING,
-            #: A list, not a column: its right padding is the room the floating
-            #: scrollbar needs, and a column's children would end under it.
-            content=ft.ListView(
-                padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            content=ft.Column(
                 controls=[
                     self._build_header(),
                     self._build_filters(),
-                    self._loading,
-                    self._error_box,
-                    self._empty_box,
-                    self._rows_box,
+                    self._rows_list,
                     self._pagination,
                 ],
                 expand=True,
-                scroll=ft.ScrollMode.ADAPTIVE,
                 spacing=16,
             ),
         )
