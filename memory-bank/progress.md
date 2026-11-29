@@ -1130,8 +1130,12 @@ when A is merged into `development`.
       detail); the user authorized editing `en.json` / `es.json` for this work.
       **X0 done (2026-11-29)**: `frontend/tests/test_action_icons.py`, 5 tests, frontend
       suite 887 → **892**. **K0 done (2026-11-29)**: the twelve keys in both languages and
-      `frontend/tests/test_locales.py` (parity, emptiness, placeholders), suite **895**;
-      next is O1.
+      `frontend/tests/test_locales.py` (parity, emptiness, placeholders), suite **895**.
+      **O1 done (2026-11-29)**: the card collage is a fixed 264×244 tile with one big stamp
+      and up to four small ones, the big one painted last over the others, and a single
+      cover fills the tile;
+      suite **901**; next is O2. The three variants are compared in
+      `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.
 - [ ] Out of scope for now: the catalogue browser with "Select All in Series"
 
 ### Test debt (frontend)

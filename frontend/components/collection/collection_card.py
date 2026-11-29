@@ -1,12 +1,12 @@
 """A collection card: collage, name, counters and progress (plan step A4).
 
-The card is what the overview screen repeats: up to six stamps of the collection as
-its cover, the name, how many series and stamps it holds, and a bar that says how
-much of those series is already in it.
+The card is what the overview screen repeats: up to five stamps of the collection as
+its cover — one big and up to four small ones, piled on a tile — the name, how many
+series and stamps it holds, and a bar that says how much of those series is already in it.
 
 The pictures are files on the frontend (`assets/stamps/<year>/<code>.webp`), so the
 component is the one that decides which of the covers the API sent can be painted —
-that is why the API sends twelve for a collage of six.
+that is why the API sends twelve for a collage of five.
 """
 
 from __future__ import annotations
@@ -44,15 +44,14 @@ class CollectionCard(ft.Container):
     """
 
     #: The collage never paints more than this, however many covers the API sends.
-    MAX_COVERS: int = 6
-    #: The mosaic uses three columns, so six stamps fill two rows with no holes.
-    COLUMNS: int = 3
-    COVER_HEIGHT: int = 168
-    COVER_PADDING: int = 14
-    THUMBNAIL_HEIGHT: int = 56
+    MAX_COVERS: int = 5
+    COVER_HEIGHT: int = 260
+    COVER_PADDING: int = 0
+    COVER_TILE_WIDTH: int = 264
+    COVER_TILE_HEIGHT: int = 244
     SINGLE_THUMBNAIL_HEIGHT: int = 124
+    THUMBNAIL_SPACING: int = 3
     PROGRESS_HEIGHT: int = 6
-    THUMBNAIL_SPACING: int = 6
 
     def __init__(
         self,
@@ -103,47 +102,108 @@ class CollectionCard(ft.Container):
     # ------------------------------------------------------------------
 
     def _cover(self) -> ft.Container:
-        """The collage: six stamps, one big, or the placeholder."""
+        """One big stamp and its small neighbours, piled on a fixed tile.
+
+        The collage is a plate of its own (`COVER_TILE_WIDTH` × `COVER_TILE_HEIGHT`)
+        centred on the card, not a band that fills it: the covers are placed at
+        pixel offsets so they overlap a couple of pixels and read as a pile. The big
+        one is painted last, on top of the right column and of the small stamp under
+        it. A collection with a single cover is the special case: that one stamp
+        fills the whole tile.
+        """
         sources = self._existing_covers()
 
         if not sources:
-            collage: ft.Control = self._image(
+            content: ft.Control = self._image(
                 NO_STAMP, self.SINGLE_THUMBNAIL_HEIGHT, faded=True
             )
-        elif len(sources) == 1:
-            year, code = sources[0]
-            collage = self._image(
-                self._source(year, code), self.SINGLE_THUMBNAIL_HEIGHT
-            )
         else:
-            rows = []
-            for start in range(0, len(sources), self.COLUMNS):
-                rows.append(
-                    ft.Row(
-                        controls=[
-                            self._image(self._source(year, code), self.THUMBNAIL_HEIGHT)
-                            for year, code in sources[start:start + self.COLUMNS]
-                        ],
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        spacing=self.THUMBNAIL_SPACING,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    )
+            content = self._tile(sources)
+
+        return ft.Container(
+            content=content,
+            height=self.COVER_HEIGHT,
+            padding=self.COVER_PADDING,
+            bgcolor=ft.Colors.WHITE,
+            alignment=ft.Alignment.CENTER,
+        )
+
+    def _tile(self, sources: List[Tuple[str, str]]) -> ft.Container:
+        """The plate with the covers placed by `_slots()`."""
+        slots = self._slots(len(sources))
+        cells: List[ft.Control] = []
+        for (left, top, width, height), (year, code) in zip(slots, sources):
+            image = ft.Image(
+                src=self._source(year, code),
+                width=width,
+                height=height,
+                fit=ft.BoxFit.CONTAIN,
+            )
+            self._images.append(image)
+            cells.append(
+                ft.Container(
+                    content=image,
+                    left=left,
+                    top=top,
+                    width=width,
+                    height=height,
                 )
-            collage = ft.Column(
-                controls=rows,
-                spacing=self.THUMBNAIL_SPACING,
-                alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             )
 
         return ft.Container(
-            content=collage,
-            height=self.COVER_HEIGHT,
-            padding=self.COVER_PADDING,
+            content=ft.Stack(
+                controls=cells,
+                width=self.COVER_TILE_WIDTH,
+                height=self.COVER_TILE_HEIGHT,
+            ),
+            width=self.COVER_TILE_WIDTH,
+            height=self.COVER_TILE_HEIGHT,
             bgcolor=DARK_IMG_BG,
-            border=ft.Border(bottom=ft.BorderSide(1, ROW_BORDER)),
-            alignment=ft.Alignment.CENTER,
+            border_radius=CARD_BORDER_RADIUS,
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+            shadow=ft.BoxShadow(
+                blur_radius=16,
+                color=ft.Colors.with_opacity(0.18, ft.Colors.BLACK),
+                offset=ft.Offset(0, 6),
+            ),
         )
+
+    @staticmethod
+    def _slots(count: int) -> List[Tuple[int, int, int, int]]:
+        """`(left, top, width, height)` per cover, in paint order.
+
+        The big stamp sits on the left and the rest are placed so the big one covers
+        their inner edges: the right column starts 50 px inside it and the small
+        stamp under it starts 22 px inside. The big is painted last, which is what
+        makes the pile read on the plate.
+        """
+        big = (6, 6, 154, 148)
+        big_full = (6, 6, 154, 232)
+        left_small = (6, 132, 154, 106)
+        right_x, right_w = 104, 154
+
+        if count == 1:
+            return [(6, 6, 252, 232)]
+        if count == 2:
+            return [(right_x, 6, right_w, 232), big_full]
+        if count == 3:
+            return [
+                (right_x, 6, right_w, 116),
+                (right_x, 120, right_w, 116),
+                big_full,
+            ]
+
+        right = [
+            (right_x, 6, right_w, 116),
+            (right_x, 120, right_w, 116),
+        ]
+        if count >= 5:
+            right = [
+                (right_x, 6, right_w, 78),
+                (right_x, 82, right_w, 78),
+                (right_x, 158, right_w, 78),
+            ]
+        return [*right, left_small, big]
 
     def _existing_covers(self) -> List[Tuple[str, str]]:
         """The first covers whose picture file exists, up to `MAX_COVERS`."""

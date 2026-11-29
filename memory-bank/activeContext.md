@@ -228,7 +228,16 @@ con captura junto al mockup y suites verdes. **El usuario autorizó el 2026-11-2
 `en.json` / `es.json` para este trabajo (K0), así que las 12 claves ya no están bloqueadas.
 **X0 y K0 hechos (2026-11-29)**: `tests/test_action_icons.py` (5 tests) y las 12 claves en
 `en.json` / `es.json` con `tests/test_locales.py` (paridad, vacíos y placeholders). Suite del
-frontend **895**. La base está cerrada; lo siguiente es **O1** (el collage del overview).
+frontend **895**. **O1 hecho (2026-11-29)**: el collage es una **pieza fija de 264×244** centrada en una banda
+blanca de 260, con un sello grande y hasta cuatro pequeños colocados con `Stack`; el grande
+se pinta último y monta sobre los demás; un solo sello llena la pieza. Suite **901**. Lo siguiente
+es **O2** (cuatro por fila y cuerpo compacto).
+
+**Collage de la tarjeta, tres variantes (2026-11-29, sin código)**:
+`collection-card-collage-compare.html` (+ `.png`) pone las tres al lado con los mismos cuatro
+sellos y el mismo cuerpo: **A** pieza fija, con solapes; **B** el mosaico a sangre, sin
+solape; **C** a sangre con solape, que necesita el ancho real de la tarjeta y reconstruir la
+rejilla al redimensionar. **A elegida** y ya implementada en O1 (264×244, hasta 5 covers).
 
 **Plan de las tres pantallas (2026-11-29, sin código)**: `collection-screens-polish-plan.md`, pasos
 O1–O4 (overview), L1–L5 (lista) y D1–D5 (detalle, con D4 = sólo scrollean los sellos) más X0. **Regla de iconos cerrada**: editar y borrar usan los

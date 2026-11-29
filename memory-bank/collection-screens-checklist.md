@@ -26,7 +26,7 @@ is written.
 | Block | Steps | State |
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
-| 1. Collections (overview) | O1–O4 | not started |
+| 1. Collections (overview) | O1–O4 | O1 done · O2–O4 pending |
 | 2. Series list | L1–L5 | not started |
 | 3. Series detail | D1–D5 | not started |
 
@@ -89,12 +89,17 @@ slip through afterwards.
 
 ## 1. Collections (overview) — no backend
 
-- [ ] **O1 — the collage fills the card · M**
+- [x] **O1 — the collage fills the card · M** — done 2026-11-29
   - `collection_card.py`: band 168 → 223, cells 56 → 110, no padding, 3 px gap, images
     `expand` + `CONTAIN`, two rows of three; the plate stays `DARK_IMG_BG`.
   - Tests: six images at 110, two rows, `COVER_HEIGHT` = rows + gap, the one-cover and
     no-cover cases.
   - Done when the collage reaches both sides of the card and the stamp reads at 110.
+  - **Done 2026-11-29.** A fixed 264×244 plate centred on a white 260 band: one big stamp
+    and up to four small ones placed with `Stack`; the big one is painted last and
+    covers the inner edges of the others. `MAX_COVERS` 6 → 5. A single cover fills the
+    tile. Tests: 25 in
+    `test_collection_card.py`; frontend suite **901**.
 
 - [ ] **O2 — four per row and the compact body · S**
   - `GRID_COLUMNS` → `{"sm": 12, "md": 6, "lg": 4, "xl": 3}`, `GRID_SPACING` 20 → 16.
@@ -200,3 +205,6 @@ slip through afterwards.
   (the twelve locale keys), then O1.
 - 2026-11-29 — **K0 done**: the twelve keys in both languages and `test_locales.py`
   (parity, emptiness, placeholders); frontend **895**. Base block closed; next: **O1**.
+- 2026-11-29 — **O1 done**: the card's collage is a fixed 264×244 tile with one big stamp and
+  up to four small ones, overlapping 2–4 px; a single cover fills the tile. Frontend **901**.
+  Next: **O2** (four per row and the compact body).
