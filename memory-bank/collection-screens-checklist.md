@@ -27,7 +27,7 @@ is written.
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
-| 2. Series list | L1–L5 | L1–L2 done · L3–L5 pending |
+| 2. Series list | L1–L5 | L1–L3c done · L4–L5 pending |
 | 3. Series detail | D1–D5 | not started |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
@@ -160,14 +160,40 @@ slip through afterwards.
     Real pass at 1440×900 and 1366×768: the paginator stays visible while the rows scroll.
     The open series of the data also showed the amber edge from L1. Suite **914**.
 
-- [ ] **L3 — the summary band · M (backend + frontend)**
-  - [ ] Backend: `catalogue`, `total`, `complete`, `open` in the overview; the pinned query
+- [x] **L3 — the summary band · M (backend + frontend)** — done 2026-11-30
+  - [x] Backend: `catalogue`, `total`, `complete`, `open` in the overview; the pinned query
         count goes 5 → 6; `CollectionOverviewSerializer`.
-  - [ ] Frontend: `CollectionSummaryBand` (ring, four stats), built on load and rebuilt
+  - [x] Frontend: `CollectionSummaryBand` (ring, four stats), built on load and rebuilt
         after adding stamps.
   - Uses the five `collections.summary_*` keys.
   - Done when the band paints the four figures with the language's separators and hides with
     no stamps.
+  - **Done 2026-11-30.** `catalogue` (sum of `market_value_mnh`, each stamp once),
+    `complete`/`open` (one extra grouped query) and the already loaded `total` travel in the
+    overview; the pinned query count is 6. New `CollectionSummaryBand` with the ring, the
+    four stats and the catalogue-over-paid line; the page rebuilds it on load and, through
+    `_after_add`, after adding stamps. Real pass at 1440: 100% ring, 26/0 split, 77 / 77,
+    paid `-`, catalogue €38.03. Backend **1874**, frontend **922**.
+
+- [x] **L3b — the band hosts the filters, the add action goes to the header · S** — done 2026-11-30
+  - No head above the band: the name is the breadcrumb's. `Add stamps` is the header's plus
+    (`IconButton`, tooltip) and the filter row (Series, From, To, Sort) lives under a hairline
+    inside the band, as variant A of `collection-series-layout-compare.html`.
+  - The canonical `collection-series-v2.html` was redrawn the same way (with the L4 chips
+    still in the filter row).
+  - Checked at 1440 and 1024: band, filters and rows fit; the plus opens the dialog in code.
+    Tests 29 in `test_collection_series_page`; frontend suite **920** (the removed
+    `summary_label` tests account for the drop from 922).
+
+- [x] **L3c — no chevron, hover instead · XS** — done 2026-11-30
+  - The flimsy `›` before the bin is gone: the row is the link, so it turns grey (`BG_ALT`),
+    lifts its shadow and shows a pointer on hover; the bin stays as the only trailing icon.
+    The mockup rows lost the chevron column too.
+  - Flet sends the hover payload as a **bool**, not `"true"`: the first version compared
+    strings and never matched, so nothing moved. It now normalises with
+    `str(event.data).lower() == "true"`.
+  - Tests: 23 in `test_issue_progress_card.py` (hover only when the row can open, shadow up
+    and down, pointer); frontend suite **922**.
 
 - [ ] **L4 — `All · Open · Complete` · M (backend + frontend)**
   - [ ] Backend: `completion=all|open|complete` on `/collections/<pk>/issues/`, whitelisted,

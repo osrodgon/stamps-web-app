@@ -47,6 +47,12 @@
   .bar .title a { color: #90caf9; text-decoration: none; }
   .bar .title b { color: #fff; font-weight: 700; }
   .bar .title .sep { color: #b0bec5; }
+  .bar .spacer { flex: 1; }
+  .bar .add { display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px;
+    background: none; color: #fff; cursor: pointer; }
+  .bar .add:hover { background: rgba(255, 255, 255, .14); }
+  .bar .add svg { width: 24px; height: 24px; }
 
   /* The screen is a column: head, summary, filters, list (scrolls), pager (pinned). */
   .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 20px 24px 0; }
@@ -58,11 +64,12 @@
 
   /* --- summary band (fills the top, answers "what do I have") -------------- */
   .summary {
-    flex: none; display: flex; align-items: center; gap: 22px;
-    padding: 14px 20px; margin-bottom: 12px;
+    flex: none; margin-bottom: 12px;
     background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--radius); box-shadow: var(--shadow);
   }
+  .stats-row { display: flex; align-items: center; gap: 22px; padding: 12px 20px; }
+  .hair { height: 1px; background: var(--line); margin: 0 20px; }
   .ring { position: relative; width: 66px; height: 66px; flex: none; }
   .ring svg { transform: rotate(-90deg); }
   .ring .pct {
@@ -83,9 +90,7 @@
   /* --- filters ------------------------------------------------------------- */
   .filters {
     flex: none; display: flex; gap: 14px; align-items: flex-end;
-    padding: 12px 16px 10px; margin-bottom: 12px;
-    background: var(--surface); border: 1px solid var(--line);
-    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 10px 20px 12px;
   }
   .field { display: flex; flex-direction: column; gap: 3px; }
   .field label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -125,14 +130,14 @@
 
   .row {
     display: grid;
-    grid-template-columns: 104px minmax(0, 1fr) 250px 108px 132px 22px 26px;
+    grid-template-columns: 104px minmax(0, 1fr) 250px 108px 132px 26px;
     align-items: center; column-gap: 18px;
     padding: 10px 16px 10px 10px;
     background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--radius); box-shadow: var(--shadow);
     position: relative; cursor: pointer;
   }
-  .row:hover { box-shadow: var(--shadow-float); }
+  .row:hover { box-shadow: var(--shadow-float); background: #f7f8fa; }
   .row.open { border-left: 3px solid var(--amber); padding-left: 10px; }
 
   .thumb {
@@ -173,7 +178,6 @@
   .money .value.empty { font-weight: 400; color: #9aa4b2; }
   .money .value.cat { font-weight: 700; color: #1d3f5c; }
 
-  .chev { color: #b6c0cc; font-size: 18px; text-align: center; }
   .bin {
     display: inline-flex; align-items: center; justify-content: center;
     width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
@@ -229,17 +233,16 @@
   <header class="bar">
     <span class="menu">☰</span>
     <span class="title"><a href="#">Collections</a><span class="sep">›</span><b>Reinado de Juan Carlos I</b></span>
+    <span class="spacer"></span>
+    <button class="add" title="Add stamps">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    </button>
   </header>
 
   <div class="screen">
 
-    <div class="head">
-      <h1>Reinado de Juan Carlos I</h1>
-      <span class="meta">28 series · 85 stamps · 33 missing in 3 series</span>
-      <span class="spacer"></span>
-    </div>
-
     <section class="summary">
+      <div class="stats-row">
       <div class="ring">
         <svg width="66" height="66">
           <circle cx="33" cy="33" r="28" fill="none" stroke="#eceff3" stroke-width="8"></circle>
@@ -270,37 +273,39 @@
           <div class="sub good">1.283.460,00 € over paid</div>
         </div>
       </div>
+      </div>
+      <div class="hair"></div>
+      <form class="filters">
+        <div class="field grow">
+          <label for="q">Series</label>
+          <input id="q" type="text" placeholder="Search by name…">
+        </div>
+        <div class="field">
+          <label for="from">From year</label>
+          <input id="from" type="number" placeholder="1850">
+        </div>
+        <div class="field">
+          <label for="to">To year</label>
+          <input id="to" type="number" placeholder="2026">
+        </div>
+        <div class="field">
+          <label for="sort">Sort</label>
+          <select id="sort">
+            <option>Date ↑</option>
+            <option>Date ↓</option>
+            <option>Name</option>
+          </select>
+        </div>
+        <div class="chips">
+          <button type="button" class="chip on">All <b>28</b></button>
+          <button type="button" class="chip"><span class="dot"></span>Open <b>3</b></button>
+          <button type="button" class="chip"><span class="dot done"></span>Complete <b>25</b></button>
+        </div>
+        <span class="spacer"></span>
+      </form>
     </section>
 
-    <form class="filters">
-      <div class="field grow">
-        <label for="q">Series</label>
-        <input id="q" type="text" placeholder="Search by name…">
-      </div>
-      <div class="field">
-        <label for="from">From year</label>
-        <input id="from" type="number" placeholder="1850">
-      </div>
-      <div class="field">
-        <label for="to">To year</label>
-        <input id="to" type="number" placeholder="2026">
-      </div>
-      <div class="field">
-        <label for="sort">Sort</label>
-        <select id="sort">
-          <option>Date ↑</option>
-          <option>Date ↓</option>
-          <option>Name</option>
-        </select>
-      </div>
-      <div class="chips">
-        <button type="button" class="chip on">All <b>28</b></button>
-        <button type="button" class="chip"><span class="dot"></span>Open <b>3</b></button>
-        <button type="button" class="chip"><span class="dot done"></span>Complete <b>25</b></button>
-      </div>
-      <span class="spacer"></span>
-      <button type="button" class="btn-primary">＋ Add stamps</button>
-    </form>
+
 
     <div class="scroller">
       <section class="list">
@@ -325,7 +330,6 @@
             <div class="label">Catalogue (MNH)</div>
             <div class="value cat">24.300,00 €</div>
           </div>
-          <div class="chev">›</div>
           <button class="bin" title="Remove from the collection"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
         </article>
 
@@ -349,7 +353,6 @@
             <div class="label">Catalogue (MNH)</div>
             <div class="value cat">24.600,00 €</div>
           </div>
-          <div class="chev">›</div>
           <button class="bin" title="Remove from the collection"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
         </article>
 
@@ -373,7 +376,6 @@
             <div class="label">Catalogue (MNH)</div>
             <div class="value cat">1,28 €</div>
           </div>
-          <div class="chev">›</div>
           <button class="bin" title="Remove from the collection"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
         </article>
 
@@ -397,7 +399,6 @@
             <div class="label">Catalogue (MNH)</div>
             <div class="value cat">1,85 €</div>
           </div>
-          <div class="chev">›</div>
           <button class="bin" title="Remove from the collection"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
         </article>
 
@@ -421,7 +422,6 @@
             <div class="label">Catalogue (MNH)</div>
             <div class="value cat">0,45 €</div>
           </div>
-          <div class="chev">›</div>
           <button class="bin" title="Remove from the collection"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
         </article>
 
@@ -443,9 +443,9 @@
     </div>
 
     <div class="fade"></div>
-  <span class="pin" style="top:96px">1</span>
-  <span class="pin" style="top:178px">2</span>
-  <span class="pin" style="top:296px">3</span>
+  <span class="pin" style="top:118px">1</span>
+  <span class="pin" style="top:210px">2</span>
+  <span class="pin" style="top:356px">3</span>
   <span class="pin" style="bottom:16px">4</span>
 </div>
 </div>
@@ -455,14 +455,19 @@
   <p class="intro">Type is the app's own scale — 12 / 14 / 16 / 24 / 32 px — instead of the
     10.5, 11, 13, 17 and 26 the first drawing used.</p>
   <ol>
-    <li><b>The head says what is missing.</b> <code>28 series · 85 stamps · 33 missing in 3 series</code>
-      instead of two bare numbers: the same payload, one number added to the meta line.</li>
-    <li><b>A summary band.</b> Ring of the collection's completeness, series split into
-      complete / open, stamps owned against the total, what was paid and what the catalogue
-      says. <span class="tag">needs 2 numbers in the overview payload: catalogue sum and total stamps</span></li>
-    <li><b>Filters gain a completion filter and keep the action.</b> <code>All · Open · Complete</code>
-      with their counts, so the screen can answer "what do I still need".
+    <li><b>The head is gone.</b> The name lives in the breadcrumb and the band carries the
+      figures; the primary action, <b>Add stamps</b>, moves to the header's right area as the
+      overview's new collection does.</li>
+    <li><b>A summary band that also holds the filters.</b> Ring of the collection's
+      completeness, series split into complete / open, stamps owned against the total, what
+      was paid and what the catalogue says; the filter row sits under a hairline in the same
+      card. <span class="tag">needs 2 numbers in the overview payload: catalogue sum and total stamps</span></li>
+    <li><b>Filters gain a completion filter.</b> <code>All · Open · Complete</code> with their
+      counts, so the screen can answer "what do I still need".
       <span class="tag">needs a query param</span></li>
+    <li><b>The chevron is gone.</b> The row is the link: it lifts its shadow on hover and
+      shows a pointer, so the bin is the only icon at the end.
+      <span class="tag">frontend only</span></li>
     <li><b>The paginator is pinned</b> to the bottom of the window: the list is the only thing
       that scrolls. <span class="tag">frontend only</span></li>
   </ol>

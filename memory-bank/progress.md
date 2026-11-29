@@ -1141,8 +1141,15 @@ when A is merged into `development`.
       a real pass at 1440/1200/768 (no fixes; headless Flutter paints no images). **L1
       done (2026-11-29)**: 104 plate, completion pill, amber edge and a 240 progress block,
       suite **911**. **L2 done (2026-11-29)**: the paginator is pinned and the rows are the
-      only scroll, checked at 1440 and 1366, suite **914**; next is L3. The three variants
-      are compared in
+      only scroll, checked at 1440 and 1366, suite **914**. **L3 done (2026-11-30)**: the
+      overview gains catalogue/complete/open (six queries) and the summary band paints ring,
+      series, stamps, paid and catalogue, refreshed after adding; backend **1874** / frontend
+      **922**. **L3b done (2026-11-30)**: variant A chosen (filters inside the band, Add in
+      the header, no head), checked at 1440/1024, frontend **920**. **L3c done**: the
+      chevron is gone and the row lifts on hover (grey + shadow), frontend **922**; next is
+      L4. The A/B
+      comparison is in `memory-bank/mockups/collection-series-layout-compare.html`.
+      The three card variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.
 - [ ] Out of scope for now: the catalogue browser with "Select All in Series"
 

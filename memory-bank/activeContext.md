@@ -240,8 +240,23 @@ conocida: el Chromium headless no pinta las imágenes de Flutter, así que el co
 vacío en la captura. **L1 hecho**: placa 104, píldora `Complete` / `N missing`, borde ámbar
 en la serie abierta (con padding compensado) y progreso 240. **L2 hecho**: la lista es lo
 único que scrollea y el paginador queda anclado abajo, comprobado a 1440 y 1366; el borde
-ámbar se vio en una serie abierta. Suite **914**. Lo siguiente es **L3** (banda de resumen,
-con backend).
+ámbar se vio en una serie abierta. **L3 hecho**: el overview trae `catalogue`, `complete` y
+`open` (6 consultas) y la banda pinta anillo, series, sellos, pagado y catálogo; se refresca
+al añadir. Backend **1874** / frontend **922**. **L3b hecho**: elegida la variante A — sin
+cabecera propia, el `+` de añadir en el header y los filtros dentro de la banda bajo una
+hairline; comprobado a 1440 y 1024. **L3c hecho**: fuera el chevron, la fila se abre y lo dice con fondo gris, sombra alzada y
+puntero en hover (ojo: Flet manda el dato como bool, no como string). Frontend **922**. Lo siguiente es **L4** (chips de
+completitud).
+
+**Layout de la lista de series, dos variantes (2026-11-30, sin código)**:
+`collection-series-layout-compare.html` (+ `.png`) dibuja la propuesta de mover «Add stamps» al
+header (icono `+` con tooltip, como en el overview) y los filtros dentro de la banda. **A**
+los pone en una segunda fila dentro de la misma tarjeta (mantiene las sub-líneas y funciona a
+1024); **B** los mete en la misma fila que las cifras (más compacto, pero pierde el desglose
+complete/open y el «over paid», y a 1200 se aprieta). La cabecera pierde la línea meta que
+repetía la banda. **A elegida e implementada (L3b)**: sin cabecera propia, el `+` en el
+header y los filtros dentro de la banda; **B descartada** por perder las sub-líneas y
+apretar a 1200.
 
 **Collage de la tarjeta, tres variantes (2026-11-29, sin código)**:
 `collection-card-collage-compare.html` (+ `.png`) pone las tres al lado con los mismos cuatro

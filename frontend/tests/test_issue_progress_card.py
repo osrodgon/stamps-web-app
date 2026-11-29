@@ -4,10 +4,13 @@ Flet builds the row without a page, so the tests read what it painted: the cover
 chose, the progress it shows and the two figures.
 """
 
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import flet as ft
 
 from components.collection.issue_progress_card import IssueProgressCard
-from components.colors import AMBER_BG, AMBER_INK, MINT_BG, MINT_INK
+from components.colors import AMBER_BG, AMBER_INK, BG_ALT, MINT_BG, MINT_INK
 from core.translations import _
 from components.table.column_def import fmt_currency
 from settings import NO_STAMP
@@ -36,13 +39,18 @@ class Rows:
         return row
 
     @staticmethod
-    def build(data: dict, lang: str = "en", exists: bool = True) -> IssueProgressCard:
+    def build(
+        data: dict,
+        lang: str = "en",
+        exists: bool = True,
+        on_open=None,
+    ) -> IssueProgressCard:
         """A row whose cover file is assumed to exist (or not)."""
         with patch(
             "components.collection.issue_progress_card.os.path.exists",
             return_value=exists,
         ):
-            return IssueProgressCard(data, lang)
+            return IssueProgressCard(data, lang, on_open=on_open)
 
 
 class TestCover:
@@ -223,3 +231,28 @@ class TestCompletion:
 
         assert row.border.left.width == 1
         assert row.padding.left == 10
+
+
+class TestHover:
+    """The row is the link: no chevron, a hover that lifts it and a pointer."""
+
+    def test_a_row_that_cannot_open_has_no_hover(self) -> None:
+        row = Rows.build(Rows.data())
+
+        assert row.on_hover is None
+
+    def test_the_shadow_lifts_and_falls(self) -> None:
+        row = Rows.build(Rows.data(), on_open=lambda issue_id: None)
+        row.update = MagicMock()
+        base = row.shadow.blur_radius
+
+        row._handle_hover(SimpleNamespace(data=True))
+        lifted = row.shadow.blur_radius
+        hovered_color = row.bgcolor
+        row._handle_hover(SimpleNamespace(data=False))
+
+        assert row.mouse_cursor == ft.MouseCursor.CLICK
+        assert lifted == base + 10
+        assert hovered_color == BG_ALT
+        assert row.bgcolor == ft.Colors.WHITE
+        assert row.shadow.blur_radius == base

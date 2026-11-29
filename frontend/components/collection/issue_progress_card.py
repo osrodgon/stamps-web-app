@@ -22,7 +22,6 @@ from components.colors import (
     DARK_IMG_BG,
     DARK_BLUE_GREY,
     GREY_700,
-    ICON_GREY,
     MINT_BG,
     MINT_INK,
     ROW_BORDER,
@@ -61,7 +60,6 @@ class IssueProgressCard(ft.Container):
     THUMBNAIL_PADDING: int = 4
     BAR_HEIGHT: int = 6
     FIGURES_SPACING: int = 24
-    CHEVRON_SIZE: int = 20
 
     def __init__(
         self,
@@ -94,11 +92,6 @@ class IssueProgressCard(ft.Container):
                     self.__identity(),
                     self.__progress(),
                     self.__figures(),
-                    ft.Icon(
-                        ft.Icons.CHEVRON_RIGHT,
-                        size=self.CHEVRON_SIZE,
-                        color=ICON_GREY,
-                    ),
                 ],
                 spacing=STANDARD_PADDING,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -147,7 +140,25 @@ class IssueProgressCard(ft.Container):
             color=ft.Colors.with_opacity(CARD_SHADOW_OPACITY, ft.Colors.BLACK),
             offset=ft.Offset(0, 2),
         )
+        if on_open is not None:
+            #: No chevron: the row is the link, and the hover is what says so.
+            self.mouse_cursor = ft.MouseCursor.CLICK
+            self.on_hover = self._handle_hover
 
+
+    def _handle_hover(self, event: ft.HoverEvent) -> None:
+        """Lift the row's shadow while the pointer is over it."""
+        #: Flet has sent this as a bool and as the strings "true"/"false".
+        hovered = str(event.data).lower() == "true"
+        self.bgcolor = BG_ALT if hovered else ft.Colors.WHITE
+        self.shadow = ft.BoxShadow(
+            blur_radius=CARD_SHADOW_BLUR + (10 if hovered else 0),
+            color=ft.Colors.with_opacity(
+                CARD_SHADOW_OPACITY + (0.14 if hovered else 0), ft.Colors.BLACK
+            ),
+            offset=ft.Offset(0, 4 if hovered else 2),
+        )
+        self.update()
 
     def _handle_open(self, event: Optional[ft.ControlEvent]) -> None:
         """Open the series."""

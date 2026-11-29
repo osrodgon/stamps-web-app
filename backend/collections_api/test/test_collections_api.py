@@ -68,7 +68,18 @@ class TestListCollections(AbstractApiUnitTest):
         assert {row["id"] for row in data} == mine
         assert len(data) == 2
         assert all(
-            set(row) == {"id", "name", "series", "stamps", "total", "paid", "covers"}
+            set(row) == {
+                "id",
+                "name",
+                "series",
+                "stamps",
+                "total",
+                "catalogue",
+                "complete",
+                "open",
+                "paid",
+                "covers",
+            }
             for row in data
         )
 
