@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — One series of a collection (v2)</title>
+<style>
+  :root {
+    --bar: #1e2b3c;
+    --page: #f5f6f8;
+    --surface: #fff;
+    --ink: #1f2933;
+    --muted: #6b7280;
+    --line: #e3e7ec;
+    --line-strong: #cfd6df;
+    --sky: #5898d4;
+    --sky-soft: #eaf2fb;
+    --plate: #313131;
+    --mint-bg: #c8e6c9;  --mint-ink: #2e7d32;
+    --used-bg: #bbdefb;  --used-ink: #1565c0;
+    --amber-bg: #fff8e1; --amber-ink: #ff6f00;
+    --radius: 8px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .10);
+    --shadow-float: 0 6px 18px rgba(16, 24, 40, .14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 0 40px;
+    background: #e9ecf1; color: var(--ink);
+    font: 14px/1.45 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .window {
+    width: 1440px; height: 960px; margin: 0 auto;
+    display: flex; flex-direction: column;
+    background: var(--page); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 20px 50px rgba(16, 24, 40, .22);
+    position: relative;
+  }
+  .bar {
+    display: flex; align-items: center; gap: 14px;
+    height: 72px; padding: 0 20px; flex: none;
+    background: var(--bar); color: #fff;
+  }
+  .bar .menu { font-size: 22px; opacity: .9; }
+  .bar .title { font-weight: 400; font-size: 20px; display: flex; align-items: center; gap: 6px; }
+  .bar .title a { color: #90caf9; text-decoration: none; }
+  .bar .title b { color: #fff; font-weight: 700; }
+  .bar .title .sep { color: #b0bec5; }
+
+  .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 24px 0; }
+  .head, .specs, .section-head { flex: none; }
+  .stamps-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; padding-bottom: 28px; }
+  .stamps-scroll::-webkit-scrollbar { width: 10px; }
+  .stamps-scroll::-webkit-scrollbar-thumb {
+    background: #c3ccd6; border-radius: 999px;
+    border: 3px solid transparent; background-clip: content-box;
+  }
+
+  /* --- head: title, place in the list, figures ----------------------------- */
+  .head { margin-bottom: 12px; }
+  .title-line { display: flex; align-items: center; gap: 12px; }
+  .title-line h1 { margin: 0; font-size: 32px; letter-spacing: -.01em; }
+  .title-line .spacer { flex: 1; }
+  .pos { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 14px; }
+  .pos button {
+    width: 28px; height: 28px; border: 0; border-radius: 6px; background: none;
+    color: #5b6472; font-size: 16px; cursor: pointer;
+  }
+  .pos button:hover { background: #e7ebf0; }
+  .bin {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+    background: none; color: #666666; cursor: pointer;
+  }
+  .bin:hover { color: #d32f2f; }
+  .bin svg { width: 24px; height: 24px; }
+
+  .sub-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-right: 30px; }
+  .sub-line .when { color: var(--muted); font-size: 14px; }
+  .sub-line .spacer { flex: 1; }
+  .note { color: var(--amber-ink); font-size: 12px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  }
+  .pill .k { font-weight: 500; opacity: .8; }
+  .pill.mint { background: var(--mint-bg); color: var(--mint-ink); }
+  .pill.used { background: var(--used-bg); color: var(--used-ink); }
+  .pill.plain { background: #eceff3; color: #4b5563; }
+
+  /* --- the series, compact: 8 specs in 3 columns and one prose block ------- */
+  .specs {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 10px 14px 10px; margin-bottom: 14px;
+  }
+  .spec-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1.5fr;
+    column-gap: 28px; row-gap: 8px;
+  }
+  .spec { min-width: 0; }
+  .spec .k {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .spec .k svg { width: 13px; height: 13px; opacity: .75; }
+  .spec .v { font-size: 14px; margin-top: 1px; }
+  .hair { height: 1px; background: var(--line); margin: 8px 0 6px; }
+  .prose .k {
+    font-size: 12px; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 2px;
+  }
+  .prose p { margin: 0; font-size: 14px; line-height: 1.35; color: #37404c; }
+  .prose p.clamp {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .more { color: var(--sky); font-size: 14px; text-decoration: none; white-space: nowrap; }
+  .more:hover { text-decoration: underline; }
+
+  /* --- the stamps --------------------------------------------------------- */
+  .section-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
+  .section-head b { font-size: 16px; }
+  .section-head span { color: var(--muted); font-size: 14px; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .card {
+    display: grid; grid-template-columns: 176px minmax(0, 1fr);
+    column-gap: 14px; row-gap: 0;
+    padding: 12px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .card:hover { box-shadow: var(--shadow-float); }
+  .plate {
+    width: 176px; height: 176px; border-radius: 6px; background: var(--plate);
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .plate img { max-height: 168px; max-width: 168px; }
+
+  .body { min-width: 0; }
+  .body .name {
+    font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .body .codes, .body .data { font-size: 12px; color: #37404c; margin-top: 2px; }
+  .body .codes .k, .body .data .k { color: var(--muted); }
+  .body .pills { display: flex; gap: 8px; margin-top: 7px; }
+  .body .desc {
+    margin: 8px 0 0; font-size: 14px; color: #4b5563;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .body .more { display: inline-block; margin-top: 2px; }
+
+  .copy {
+    grid-column: 1 / -1; margin-top: 12px; padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .copy-head {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 12px; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 4px;
+  }
+  .copy-head .spacer { flex: 1; }
+  .copy-head button {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+    background: none; color: #666666; cursor: pointer;
+  }
+  .copy-head button.edit:hover { color: #ef6c00; }
+  .copy-head button.del:hover { color: #d32f2f; }
+  .copy-head button svg { width: 24px; height: 24px; }
+
+  .copy-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .copy-grid .c .k { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .copy-grid .c .v { font-size: 14px; }
+  .copy-grid .c .v.dash { color: #9aa4b2; }
+
+  .not-owned { display: flex; align-items: center; gap: 10px; }
+  .not-owned .txt { color: var(--muted); font-size: 12px; }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 12px; border: 1px solid #b9d3ef; border-radius: 6px;
+    background: var(--sky-soft); color: #22557f; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .btn-ghost:hover { background: #dcebfa; }
+
+  /* --- annotations -------------------------------------------------------- */
+  .pin {
+    position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    background: #d9480f; color: #fff; font-size: 12px; font-weight: 700;
+    display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.3);
+    z-index: 6; right: 8px;
+  }
+  .legend { width: 1440px; margin: 22px auto 0; color: #2b3440; }
+  .legend h2 { font-size: 16px; margin: 0 0 6px; }
+  .legend .intro { margin: 0 0 12px; color: #4b5563; }
+  .legend ol { margin: 0; padding-left: 20px; }
+  .legend li { margin-bottom: 8px; }
+  .legend code { background: #fff; border: 1px solid #d6dbe2; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+  .legend .tag { display: block; margin-top: 3px; font-size: 12px; color: #6b7280; }
+</style>
+</head>
+<body>
+
+<div class="window">
+  <header class="bar">
+    <span class="menu">☰</span>
+    <span class="title"><a href="#">Collections</a><span class="sep">›</span><a href="#">Reinado de Juan Carlos I</a><span class="sep">›</span><b>Isabel II</b></span>
+  </header>
+
+  <div class="screen">
+
+    <div class="head">
+      <div class="title-line">
+        <h1>Isabel II</h1>
+        <span class="spacer"></span>
+        <span class="pos"><button aria-label="Previous">‹</button>1 / 28<button aria-label="Next">›</button></span>
+        <button class="bin" title="Remove the series from the collection"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+      </div>
+      <div class="sub-line">
+        <span class="when">1 January 1850</span>
+        <span class="pill mint"><span class="k">Mint</span> 37.500,00 €</span>
+        <span class="pill used"><span class="k">Used</span> 2.250,00 €</span>
+        <span class="pill plain"><span class="k">Printed</span> —</span>
+        <span class="spacer"></span>
+        <span class="note">Catalogue data · you can only edit your copy</span>
+      </div>
+    </div>
+
+    <section class="specs">
+      <div class="spec-grid">
+        <div class="spec">
+          <div class="k">Country</div><div class="v">España</div>
+        </div>
+        <div class="spec">
+          <div class="k">Stamp type</div><div class="v">Conjunto filatélico</div>
+        </div>
+        <div class="spec">
+          <div class="k">Print shop</div><div class="v">Fábrica Nacional de Moneda y Timbre · Real Casa de la Moneda</div>
+        </div>
+        <div class="spec">
+          <div class="k">Year</div><div class="v">1850</div>
+        </div>
+        <div class="spec">
+          <div class="k">Perforation</div><div class="v">Imperforado</div>
+        </div>
+        <div class="spec">
+          <div class="k">Print type</div><div class="v">Litografía</div>
+        </div>
+        <div class="spec">
+          <div class="k">Artist / engraver</div><div class="v">Antonio Manso</div>
+        </div>
+        <div class="spec">
+          <div class="k">Paper type</div><div class="v">Estucado</div>
+        </div>
+        <div class="spec"></div>
+      </div>
+      <div class="hair"></div>
+      <div class="prose">
+        <div class="k">Description</div>
+        <p class="clamp">Primera emisión de sellos de España, representando a la Reina Isabel II. Esta serie marcó el inicio del servicio postal moderno en España y es una de las más emblemáticas de la filatelia española.</p>
+      </div>
+    </section>
+
+    <div class="section-head"><b>Stamps</b><span>4 of 5 stamps · Paid —</span></div>
+
+    <div class="stamps-scroll">
+    <div class="cards">
+
+      <article class="card">
+        <div class="plate"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+        <div class="body">
+          <div class="name">Isabel II</div>
+          <div class="codes"><span class="k">FESOFI</span> 0001 · <span class="k">Edifil</span> 1</div>
+          <div class="data"><span class="k">Face value</span> 6 cuartos · <span class="k">Colour</span> Negro</div>
+          <div class="pills">
+            <span class="pill mint"><span class="k">Mint</span> 300,00 €</span>
+            <span class="pill used"><span class="k">Used</span> 30,00 €</span>
+          </div>
+          <p class="desc">Los nuevos signos de franqueo se pusieron a la venta el día 1 de enero de 1850. España fue el décimo país en adoptar este novedoso sistema.</p>
+          <a class="more" href="#">more</a>
+        </div>
+        <div class="copy">
+          <div class="copy-head"><span>Your copy</span><span class="spacer"></span></div>
+          <div class="not-owned">
+            <span class="txt">You do not own this stamp yet.</span>
+            <button class="btn-ghost">＋ Add my copy</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="plate"><img src="../../frontend/assets/stamps/1850/0002.webp" alt=""></div>
+        <div class="body">
+          <div class="name">Isabel II</div>
+          <div class="codes"><span class="k">FESOFI</span> 0002 · <span class="k">Edifil</span> 2</div>
+          <div class="data"><span class="k">Face value</span> 12 cuartos · <span class="k">Colour</span> Lila</div>
+          <div class="pills">
+            <span class="pill mint"><span class="k">Mint</span> 2.250,00 €</span>
+            <span class="pill used"><span class="k">Used</span> 225,00 €</span>
+          </div>
+          <p class="desc">Este sello de 12 cuartos en color lila es el segundo valor de la primera emisión de sellos de España, con una tirada significativamente menor que el valor de 6 cuartos.</p>
+          <a class="more" href="#">more</a>
+        </div>
+        <div class="copy">
+          <div class="copy-head">
+            <span>Your copy</span><span class="spacer"></span>
+            <button class="edit" title="Edit"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+            <button class="del" title="Remove"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+          </div>
+          <div class="copy-grid">
+            <div class="c"><div class="k">Condition</div><div class="v">Mint</div></div>
+            <div class="c"><div class="k">Quantity</div><div class="v">1</div></div>
+            <div class="c"><div class="k">Paid</div><div class="v">30,00 €</div></div>
+            <div class="c"><div class="k">Acquired</div><div class="v">12 Mar 2019</div></div>
+            <div class="c"><div class="k">Location</div><div class="v">Box 3</div></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="plate"><img src="../../frontend/assets/stamps/1850/0003.webp" alt=""></div>
+        <div class="body">
+          <div class="name">Isabel II</div>
+          <div class="codes"><span class="k">FESOFI</span> 0003 · <span class="k">Edifil</span> 3</div>
+          <div class="data"><span class="k">Face value</span> 5 cuartos · <span class="k">Colour</span> Rojo</div>
+          <div class="pills">
+            <span class="pill mint"><span class="k">Mint</span> 900,00 €</span>
+            <span class="pill used"><span class="k">Used</span> 60,00 €</span>
+          </div>
+          <p class="desc">Los nuevos signos de franqueo se pusieron a la venta el día 1 de enero de 1850. España fue el décimo país en adoptar este novedoso sistema.</p>
+          <a class="more" href="#">more</a>
+        </div>
+        <div class="copy">
+          <div class="copy-head">
+            <span>Your copy</span><span class="spacer"></span>
+            <button class="edit" title="Edit"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+            <button class="del" title="Remove"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+          </div>
+          <div class="copy-grid">
+            <div class="c"><div class="k">Condition</div><div class="v">Used</div></div>
+            <div class="c"><div class="k">Quantity</div><div class="v">2</div></div>
+            <div class="c"><div class="k">Paid</div><div class="v dash">—</div></div>
+            <div class="c"><div class="k">Acquired</div><div class="v dash">—</div></div>
+            <div class="c"><div class="k">Location</div><div class="v dash">—</div></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="plate"><img src="../../frontend/assets/stamps/1850/0004.webp" alt=""></div>
+        <div class="body">
+          <div class="name">Isabel II</div>
+          <div class="codes"><span class="k">FESOFI</span> 0004 · <span class="k">Edifil</span> 4</div>
+          <div class="data"><span class="k">Face value</span> 10 cuartos · <span class="k">Colour</span> Verde</div>
+          <div class="pills">
+            <span class="pill mint"><span class="k">Mint</span> 1.200,00 €</span>
+            <span class="pill used"><span class="k">Used</span> 95,00 €</span>
+          </div>
+          <p class="desc">Este sello, con la efigie de Isabel II en color verde y un valor facial de 10 cuartos, forma parte de la primera emisión de sellos de España.</p>
+          <a class="more" href="#">more</a>
+        </div>
+        <div class="copy">
+          <div class="copy-head">
+            <span>Your copy</span><span class="spacer"></span>
+            <button class="edit" title="Edit"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+            <button class="del" title="Remove"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+          </div>
+          <div class="copy-grid">
+            <div class="c"><div class="k">Condition</div><div class="v">Mint</div></div>
+            <div class="c"><div class="k">Quantity</div><div class="v">1</div></div>
+            <div class="c"><div class="k">Paid</div><div class="v">42,00 €</div></div>
+            <div class="c"><div class="k">Acquired</div><div class="v">3 Jun 2021</div></div>
+            <div class="c"><div class="k">Location</div><div class="v">Box 3</div></div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+    </div>
+  </div>
+
+  <span class="pin" style="top:150px">1</span>
+  <span class="pin" style="top:240px">2</span>
+  <span class="pin" style="top:480px">3</span>
+  <span class="pin" style="top:660px">4</span>
+  <span class="pin" style="top:860px">5</span>
+</div>
+
+<div class="legend">
+  <h2>What changed</h2>
+  <p class="intro">Type is the app's own scale — 12 / 14 / 16 / 24 / 32 px — instead of the
+    10.5, 11, 13, 17 and 26 the first drawings used.</p>
+  <ol>
+    <li><b>The figures move next to the date</b> as the same pills the cards use, and the
+      "catalogue data" note sits on the same line instead of taking a row of its own.
+      <span class="tag">frontend only</span></li>
+    <li><b>The series fits in one short card.</b> The eight specs go to 3 columns at 14px with a
+      12px label and no icon block; description clamps to two lines with <code>more</code> when it does not fit;
+      notes only appear when there are any. About 225px instead of 350px, so the stamps start
+      at the top of the screen. <span class="tag">frontend only</span></li>
+    <li><b>The stamp is 37% bigger</b> (plate 128 → 176) and keeps its description — the field
+      is already in the payload (<code>Stamp.description</code>), it was simply never painted.
+      Two lines, with <code>more</code>. <span class="tag">frontend only</span></li>
+    <li><b>"Your copy" is one row of five</b> instead of two rows of three, and a copy that is
+      not there is a single line with the button beside it, not a 100px block.
+      <span class="tag">frontend only</span></li>
+    <li><b>Only the stamps scroll.</b> The title, the figures, the series card and the
+      <code>Stamps</code> head stay in place; the cards move under them, with their own
+      scrollbar. The screen itself no longer scrolls. <span class="tag">frontend only</span></li>
+  </ol>
+</div>
+
+</body>
+</html>

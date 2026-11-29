@@ -1,0 +1,191 @@
+# Collection screens — implementation checklist (2026-11-29)
+
+Ordered steps to implement the three v2 mockups, **screen by screen**:
+
+1. Collections (overview) — `collections-overview-v2.html`
+2. Series list — `collection-series-v2.html`
+3. Series detail (the stamps) — `collection-series-detail-v2.html`
+
+The detail of every step, with files and acceptance, is in
+`memory-bank/collection-screens-polish-plan.md` (O1–O4, L1–L5, D1–D5). This file is only
+the order and the ticks: change `[ ]` to `[x]`, add the date and the suite numbers.
+
+A step is done when its tests exist or are updated, the whole suite is green, and the screen
+steps have been compared with their mockup (AGENTS.md: real page with stubbed services,
+screenshot next to the drawing).
+
+---
+
+## Status
+
+| Block | Steps | State |
+| --- | --- | --- |
+| 0. Base | X0, K0 | X0 done · K0 pending |
+| 1. Collections (overview) | O1–O4 | not started |
+| 2. Series list | L1–L5 | not started |
+| 3. Series detail | D1–D5 | not started |
+
+Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
+overview or the detail beyond one test that pins `description`.
+
+One branch and one PR per screen; squash before merge. Suggested issues:
+
+- `feature Collections overview v2 with a full card collage and four per row`
+- `feature Series list v2 with summary band and completion filter`
+- `feature Series detail v2 with compact card and larger stamps`
+- `test Guard the filled edit and delete icons` (X0, may go with the first PR)
+
+---
+
+## 0. Base — before any screen
+
+- [x] **X0 — the icons do not move · XS** — done 2026-11-29
+  - `frontend/tests/test_action_icons.py`: fails on `EDIT_OUTLINED`, `DELETE_OUTLINED`,
+    `CHECK_OUTLINED`, `CLOSE_OUTLINED` and on `✎` / `🗑` in `.py`; pins `ActionIcon` to
+    `GREY_700`, its hover colour, a transparent splash and a tooltip.
+  - Done when the test is in and no screen changed a single icon.
+  - **Done 2026-11-29.** `frontend/tests/test_action_icons.py`, 5 tests: the walk over
+    `components/` and `pages/` (outlined variants and glyphs, built from code points) and
+    three on the look (default, the caller's hover colour, and a smaller size that leaves
+    the colours alone). Frontend suite 887 → **892**. Proved by dropping a throwaway
+    `EDIT_OUTLINED` into `components/` and watching it fail.
+
+- [ ] **K0 — the locale keys · XS**
+  - **Permission granted by the user on 2026-11-29**: the `en.json` / `es.json` files may be
+    added to, modified or pruned for this work. The standing "user-managed" rule still
+    applies outside it; do not rename keys that other screens use.
+  - Add to both languages, with parity (same set, none empty):
+
+    | Key | EN | ES |
+    | --- | --- | --- |
+    | `collections.complete` | Complete | Completa |
+    | `collections.missing_count` | {count} missing | Faltan {count} |
+    | `collections.summary_series` | Series | Series |
+    | `collections.summary_stamps` | Stamps | Sellos |
+    | `collections.summary_split` | {complete} complete · {open} open | {complete} completas · {open} abiertas |
+    | `collections.summary_to_find` | {count} still to find | {count} por encontrar |
+    | `collections.summary_over_paid` | {value} over paid | {value} sobre lo pagado |
+    | `collections.filter_all` | All | Todas |
+    | `collections.filter_open` | Open | Abiertas |
+    | `collections.filter_complete` | Complete | Completas |
+    | `common.more` | more | más |
+    | `common.less` | less | menos |
+
+  - Done when the parity test is green and the 12 keys are in both files.
+
+**Blocks:** K0 blocks L1, L3, L4 and D1. X0 blocks nothing, but goes first so nothing can
+slip through afterwards.
+
+---
+
+## 1. Collections (overview) — no backend
+
+- [ ] **O1 — the collage fills the card · M**
+  - `collection_card.py`: band 168 → 223, cells 56 → 110, no padding, 3 px gap, images
+    `expand` + `CONTAIN`, two rows of three; the plate stays `DARK_IMG_BG`.
+  - Tests: six images at 110, two rows, `COVER_HEIGHT` = rows + gap, the one-cover and
+    no-cover cases.
+  - Done when the collage reaches both sides of the card and the stamp reads at 110.
+
+- [ ] **O2 — four per row and the compact body · S**
+  - `GRID_COLUMNS` → `{"sm": 12, "md": 6, "lg": 4, "xl": 3}`, `GRID_SPACING` 20 → 16.
+  - Card body: padding 12/14, spacing 4, three lines (name 16, meta 12, bar + % 12). The
+    menu stays on the name line.
+  - Tests: the exact `GRID_COLUMNS` dict, the new paddings.
+  - Done when eight collections fit in two rows at 1440 and the card is 336.
+
+- [ ] **O3 — the count line · XS**
+  - The toolbar row becomes a single 14 px count above the grid; `New collection` stays in
+    the header.
+  - Done when the grid starts ~40 px higher and the empty state still hides the line.
+
+- [ ] **O4 — close-out · S**
+  - Browser pass at 1493×900, 1200×800 and 768×900; screenshot next to
+    `collections-overview-v2.html`; suites; `activeContext.md` + `progress.md`.
+
+---
+
+## 2. Series list
+
+- [ ] **L1 — the row · S**
+  - `issue_progress_card.py`: plate 64 → 104, `Complete` / `N missing` pill (`MINT_*` /
+    `AMBER_*`), 3 px amber left border on an open series (padding compensated).
+  - Uses `collections.complete` / `collections.missing_count`.
+  - Done when the row is ~124 tall and the five columns and the bin have not moved.
+
+- [ ] **L2 — the paginator is pinned · S**
+  - `collection_series_page.py`: the screen is a `Column`; the list is the only `ListView`
+    (`expand`), the paginator is its sibling; `PAGE_SCROLL_GUTTER` moves to the list.
+  - Done when at 1440×900 and 1366×768 the paginator is visible without scrolling.
+
+- [ ] **L3 — the summary band · M (backend + frontend)**
+  - [ ] Backend: `catalogue`, `total`, `complete`, `open` in the overview; the pinned query
+        count goes 5 → 6; `CollectionOverviewSerializer`.
+  - [ ] Frontend: `CollectionSummaryBand` (ring, four stats), built on load and rebuilt
+        after adding stamps.
+  - Uses the five `collections.summary_*` keys.
+  - Done when the band paints the four figures with the language's separators and hides with
+    no stamps.
+
+- [ ] **L4 — `All · Open · Complete` · M (backend + frontend)**
+  - [ ] Backend: `completion=all|open|complete` on `/collections/<pk>/issues/`, whitelisted,
+        `open` + `complete` add up to the total.
+  - [ ] Frontend: `CompletionChips` in the filter card, counts from the overview row; the
+        service sends the key and the page resets to page 1.
+  - Uses `collections.filter_*`.
+  - Done when the chips and the band never disagree.
+
+- [ ] **L5 — close-out · S**
+  - Browser pass at 1493×900 and 1024×800; screenshot next to `collection-series-v2.html`;
+    suites; memory bank.
+
+---
+
+## 3. Series detail (the stamps)
+
+- [ ] **D1 — the series in one short card · M**
+  - `ExpandableText` (new, `common.more` / `common.less`, `more` under the paragraph) and
+    `IssueSpecsGrid(compact=True)`: three columns, label 12, value 14, no icons, notes only
+    when there are any. `compact=False` is the admin, untouched.
+  - Done when the card is under 240 px for `Isabel II` (226 in the mockup; it was ~350).
+
+- [ ] **D2 — the badges on the date line · S**
+  - `IssueHeaderSection(badges_in_subtitle=True)`: title row = name + trailing; subtitle =
+    date + badges + spacer + read-only chip. Default `False` is the admin layout.
+  - Done when the admin tests still pass unchanged.
+
+- [ ] **D3 — the stamp card · M**
+  - `collection_stamp_card.py`: plate 128 → 176, description with `ExpandableText(max_lines=2)`,
+    «Your copy» `CELLS_PER_ROW` 3 → 5, a stamp the user does not own as one row.
+  - Backend test: the detail's stamp still carries `description`.
+  - Done when the two-per-row card is ~240 tall with the copy included and save/remove work.
+
+- [ ] **D4 — only the stamps scroll · S**
+  - `collection_issue_page.py`: `_detail_box` is a `Column(expand=True)` with the header, the
+    compact specs card and the `Stamps` head fixed; the cards live in their own `ListView`
+    with the gutter; the page itself does not scroll.
+  - Done when at 1493×900 the head stays put while the cards scroll and the page does not.
+
+- [ ] **D5 — close-out · S**
+  - Browser pass at 1493×900 and 1100×800; screenshot next to
+    `collection-series-detail-v2.html`; suites; memory bank.
+
+---
+
+## Dependencies at a glance
+
+- **K0** → L1, L3, L4, D1.
+- **O1/O2/O3** share `collection_card.py` + `collections_page.py`: one branch, three commits.
+- **L3** needs its backend half; **L4** needs its own. L1 and L2 are frontend-only and can go
+  first inside the branch.
+- **D1** introduces `ExpandableText`, which **D3** reuses; **D4** comes after D1 because the
+  compact card is what leaves room for the scroll area.
+- Nothing here touches DataDesk or `/api/v1/` contracts already in use; the only backend
+  additions are fields and one parameter, and the admin screens keep their defaults.
+
+## Log
+
+- 2026-11-29 — checklist created from the three mockups; nothing implemented. Locale
+  permission recorded (K0).
+- 2026-11-29 — **X0 done**: `test_action_icons.py`, 5 tests, frontend **892**. Next: **K0**
+  (the twelve locale keys), then O1.

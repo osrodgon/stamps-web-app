@@ -43,6 +43,12 @@ This folder contains essential context for working on the Stamps Web App.
   `ai-sources-spike.json`): what each source answered, what it allows, and the
   Delcampe decision. Read the spike before A1
 
+### 9. user-settings-plan.md
+- Ajustes y Perfil: las dos entradas del menú que hoy no hacen nada (opción A)
+- Qué hay detrás: `config_api` sin usar y el idioma guardado sólo en el navegador
+- Endpoints `config/me`, unicidad `(user, property)`, servicio y caché en el frontend
+- Pasos E0–E6 con sus aceptaciones, riesgos y lo que queda fuera
+
 ## How to Use
 
 1. At session start → read index.md
