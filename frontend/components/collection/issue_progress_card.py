@@ -16,11 +16,15 @@ import flet as ft
 
 from components.buttons.action_icon import ActionIcon
 from components.colors import (
+    AMBER_BG,
+    AMBER_INK,
     BG_ALT,
     DARK_IMG_BG,
     DARK_BLUE_GREY,
     GREY_700,
     ICON_GREY,
+    MINT_BG,
+    MINT_INK,
     ROW_BORDER,
     SKY_BLUE,
 )
@@ -53,7 +57,7 @@ class IssueProgressCard(ft.Container):
             cannot open the series by mistake (plan D3).
     """
 
-    THUMBNAIL_SIZE: int = 64
+    THUMBNAIL_SIZE: int = 104
     THUMBNAIL_PADDING: int = 4
     BAR_HEIGHT: int = 6
     FIGURES_SPACING: int = 24
@@ -78,6 +82,7 @@ class IssueProgressCard(ft.Container):
         self._progress_bar: ft.ProgressBar = self.__progress_bar()
         self._progress_text: ft.Text = self.__progress_text()
         self._percentage: ft.Text = self.__percentage()
+        self._completion: Optional[ft.Container] = self.__completion()
 
         #: The five columns that open the series. The bin lives outside it, so a
         #: click on the bin can never be a click on the row.
@@ -114,11 +119,28 @@ class IssueProgressCard(ft.Container):
             spacing=8,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
-        self.padding = ft.Padding.symmetric(
-            horizontal=STANDARD_PADDING, vertical=STANDARD_PADDING
-        )
+        is_open = 0 < self.__owned() < self.__total()
+        if is_open:
+            self.padding = ft.Padding(
+                STANDARD_PADDING - 2,
+                STANDARD_PADDING,
+                STANDARD_PADDING,
+                STANDARD_PADDING,
+            )
+        else:
+            self.padding = ft.Padding.symmetric(
+                horizontal=STANDARD_PADDING, vertical=STANDARD_PADDING
+            )
         self.bgcolor = ft.Colors.WHITE
-        self.border = ft.Border.all(1, ROW_BORDER)
+        if is_open:
+            self.border = ft.Border(
+                left=ft.BorderSide(3, AMBER_INK),
+                top=ft.BorderSide(1, ROW_BORDER),
+                right=ft.BorderSide(1, ROW_BORDER),
+                bottom=ft.BorderSide(1, ROW_BORDER),
+            )
+        else:
+            self.border = ft.Border.all(1, ROW_BORDER)
         self.border_radius = CARD_BORDER_RADIUS
         self.shadow = ft.BoxShadow(
             blur_radius=CARD_SHADOW_BLUR,
@@ -211,6 +233,7 @@ class IssueProgressCard(ft.Container):
                         max_lines=1,
                         overflow=ft.TextOverflow.ELLIPSIS,
                     ),
+                    *([self._completion] if self._completion else []),
                 ],
                 spacing=2,
                 tight=True,
@@ -228,6 +251,27 @@ class IssueProgressCard(ft.Container):
     def __total(self) -> int:
         """How many stamps the series has."""
         return int(self._data.get("total_stamps") or 0)
+
+    def __completion(self) -> Optional[ft.Container]:
+        """`Complete` or `N missing`, or nothing when the series has no stamps."""
+        total = self.__total()
+        if total == 0:
+            return None
+        owned = self.__owned()
+        if owned >= total:
+            text = _("collections.complete")
+            bgcolor, color = MINT_BG, MINT_INK
+        else:
+            missing = fmt_number(total - owned, self._lang, zero="0")
+            text = _("collections.missing_count", count=missing)
+            bgcolor, color = AMBER_BG, AMBER_INK
+        return ft.Container(
+            content=ft.Text(text, size=FONT_SIZE_XS, color=color),
+            bgcolor=bgcolor,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+            border_radius=999,
+            margin=ft.Margin.only(top=4),
+        )
 
     def __progress_text(self) -> ft.Text:
         """`3 of 5 stamps`, from the locale key."""
@@ -268,7 +312,7 @@ class IssueProgressCard(ft.Container):
         series at 0% and one at 100% paint the same bar.
         """
         return ft.Container(
-            width=220,
+            width=240,
             content=ft.Column(
                 controls=[
                     ft.Row(

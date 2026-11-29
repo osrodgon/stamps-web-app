@@ -27,7 +27,7 @@ is written.
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
-| 2. Series list | L1–L5 | not started |
+| 2. Series list | L1–L5 | L1 done · L2–L5 pending |
 | 3. Series detail | D1–D5 | not started |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
@@ -140,11 +140,16 @@ slip through afterwards.
 
 ## 2. Series list
 
-- [ ] **L1 — the row · S**
+- [x] **L1 — the row · S** — done 2026-11-29
   - `issue_progress_card.py`: plate 64 → 104, `Complete` / `N missing` pill (`MINT_*` /
     `AMBER_*`), 3 px amber left border on an open series (padding compensated).
   - Uses `collections.complete` / `collections.missing_count`.
   - Done when the row is ~124 tall and the five columns and the bin have not moved.
+  - **Done 2026-11-29.** Plate 64 → 104 (image 96), the `Complete` / `N missing` pill under
+    the country, the amber 3 px edge on an open series (padding 8 so the cover does not
+    move) and the progress block 220 → 240. Tests: 21 in `test_issue_progress_card.py`;
+    suite **911**. Real page at 1440: rows and pills correct; the test user's series are
+    all complete, so the amber edge was only checked by the tests.
 
 - [ ] **L2 — the paginator is pinned · S**
   - `collection_series_page.py`: the screen is a `Column`; the list is the only `ListView`
