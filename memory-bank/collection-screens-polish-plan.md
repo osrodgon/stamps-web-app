@@ -21,7 +21,7 @@ Nothing here is implemented yet. The **implementation order and the ticks** live
 | Series detail | The stamps are too small | Plate 128 → **176** px |
 | Series detail | The stamp's description is missing | `Stamp.description` painted under the codes, clamped to two lines |
 | Series detail | The stamp card's copy block is too tall | «Your copy» as **one row of five**, and a stamp the user does not own as one line |
-| Collections | The stamps are small and it does not read as a collage | Six covers at **110 px** in a 3×2 mosaic that fills the card, instead of 56 px floating in a 168 px band |
+| Collections | The stamps are small and it does not read as a collage | **One big cover and up to four small ones** on a fixed tile, overlapping a few pixels, instead of six 56 px stamps floating in a 168 px band |
 | Collections | Everything takes too much space | **Four cards per row** and a three-line body; the toolbar row becomes one count line |
 | Both | The mockups' type is smaller than the app's | Every size is one of the app's tokens: **12 / 14 / 16 / 24 / 32**, never 10.5, 11, 13, 17 or 26 |
 | Series detail | The whole screen scrolls | **Only the stamp cards scroll**: the title, the figures, the series card and the `Stamps` head stay fixed |
@@ -87,12 +87,17 @@ Nothing here is implemented yet. The **implementation order and the ticks** live
     14, 16, 24 or 32 px, mapped to the element the app gives it; the h1 of the detail is
     32 because that is what the real `IssueHeaderSection` renders, not the 26 of the
     first drawing.
-11. **The overview's collage is a 3×2 mosaic that fills the card.** The six covers are
-    still the first six whose file exists, but the cells are 110 px tall and **grow with
-    the card** (`expand` images) instead of a fixed 56 px square floating in the middle.
-    No hero card, no featured collection: the grid stays homogeneous.
+11. **The overview's collage is a fixed tile with overlapping covers.** The first five
+    covers whose file exists (the cap drops 6 → 5) are placed at pixel offsets on a
+    264×244 plate centred on a white band: one big stamp (154×148) with a small one
+    under it (154×106) and two or three on the right (154 wide, 78–116 tall). The right
+    column starts 50 px inside the big one and the small one 22 px, and the big is
+    painted last, which is what makes the pile read. The tile is the same
+    at any card width (the narrowest card is 276, so it fits), and a collection with one
+    cover is the special case: that stamp fills the tile. No hero card.
 12. **Four cards per row from `xl` (1200)**, three from `lg` (992), two from `md` (768),
-    one below. The card is not made wider to fit the stamps; the cells adapt to it.
+    one below. The card is not made wider to fit the stamps; the tile is fixed and
+    centred, with more air on the wider cards.
 
 ## 4. Contract changes
 
@@ -308,25 +313,27 @@ Browser pass of the real page with stubs at 1493×900 and 1100×800, screenshot 
 
 ## 6b. Collections overview — steps
 
-### O1 — The collage fills the card · M
+### O1 — The fixed tile with overlapping covers · M
 
 **Files:** `frontend/components/collection/collection_card.py`,
 `frontend/tests/test_collection_card.py`.
 
-- `COVER_HEIGHT` 168 → **223** (two rows of a 110 px cell plus a 3 px gap), `THUMBNAIL_HEIGHT`
-  56 → **110**, `COVER_PADDING` 14 → **0**, `THUMBNAIL_SPACING` 6 → **3**.
-- Each cell is an `ft.Image(expand=1, height=110, fit=CONTAIN)` inside a `Row` of three, and
-  the two rows go in a `Column` with 3 px spacing: the mosaic reaches the card's sides and
-  the cells widen or narrow with it (336 px at 1440, 276 at 1200, 360 at 768).
-- `MAX_COVERS` stays 6 and `_existing_covers()` keeps choosing the first six whose file
-  exists; a collection with fewer than six covers paints those and leaves the plate showing,
-  as it does today.
-- The plate stays `DARK_IMG_BG`; the body keeps its border-top.
-- **Tests:** six images at 110; two rows of three; no padding on the band; `COVER_HEIGHT` is
-  the two rows plus the gap; the one-cover and no-cover cases are still the single centred
-  picture.
-- **Acceptance:** at 1440 the collage covers the card from side to side with no empty plate
-  margin, and the stamp reads at 110 px (it was 56).
+- `MAX_COVERS` 6 → **5**: the collage paints the first five covers whose file exists.
+- The cover band is **white** and 260 tall; inside it a **264×244 plate** (dark,
+  radius 8, soft shadow) is centred. `COVER_PADDING` 0. The plate is the collage, not the
+  whole card.
+- Covers are placed with `ft.Stack` and containers at pixel offsets: the big stamp is
+  154×148 on the left; with four or five covers a small one (154×106) sits under it, and
+  the right column (154 wide, two slots of 116 or three of 78) starts 50 px inside the
+  big one. The big is painted **last**, so it covers the inner edges of the right column
+  and of the small stamp; that is what reads as a pile.
+- Fewer covers: two are the big stamp plus one full-height on the right; three add a second
+  right slot; one is the special case and fills the tile (252×232); zero keeps the
+  placeholder.
+- **Tests:** the slot geometry for 1–5, the paint order and the overlaps, the tile's size and
+  plate, the zero padding and the cap at five.
+- **Acceptance:** at 1440 the tile shows one big and up to four small covers, the smallest
+  slot is 100×78 (not 56), and nothing is cropped.
 
 ### O2 — Four cards per row and a three-line body · S
 
@@ -397,9 +404,9 @@ to `collections-overview-v2.html`; suites; memory bank.
   specs card (~200) and the `Stamps` head (~40) take ~420 px, so below a ~700 px window
   the cards area is short. Accepted for now; if it hurts, the specs card joins the scroll
   area below a height breakpoint (not built, not decided).
-- **The overview's cells at four per row**: at 1200 the card is 276 px and each cell ~90
-  wide for a 110 px height. `expand` + `BoxFit.CONTAIN` keeps the stamp undistorted, but
-  it is the narrowest the card gets; below 1200 the grid goes back to three per row.
+- **The overview's tile at four per row**: the tile is 264 px wide and the narrowest card
+  at 1200 is 276, so it fits with 6 px to spare; on wider cards the white band simply has
+  more air. The single-cover case fills the tile, so it cannot look like a thumbnail.
 - **Mockup drift**: the mockups now draw the real filled icons, the badge's label + pill
   and the app's type scale; any other difference is listed in §3.6 and in the step it
   belongs to.
@@ -419,6 +426,15 @@ to `collections-overview-v2.html`; suites; memory bank.
 
 - 2026-11-29 — plan written from the two mockups; no code touched. Mockups updated to
   draw the app's filled `edit`/`delete` icons and the badges' real look.
+- 2026-11-29 — collage variants: `mockups/collection-card-collage-compare.html` draws A (fixed
+  tile with overlaps), B (the full bleed) and C (full bleed with overlaps, needs the card's
+  width at runtime). **A chosen**; O1 was redone that way the same day.
+- 2026-11-29 — **O1 done**, then redone as the chosen variant A. The cover is a fixed
+  264×244 tile with one big stamp and up to four small ones; the big one is painted last
+  and covers the inner edges of the others (50 px on the right, 22 px over the small
+  one), which is what makes the pile read. `MAX_COVERS` 5, band 260, white around the
+  tile, and a single cover fills it. `test_collection_card` at 25 tests; frontend suite
+  895 → 901.
 - 2026-11-29 — **K0 done**. The twelve keys of §7 are in `en.json` / `es.json` and
   `frontend/tests/test_locales.py` guards the parity: same leaf keys, no empty values and
   the same placeholders. Frontend suite 892 → 895; the base block is closed.
@@ -431,8 +447,8 @@ to `collections-overview-v2.html`; suites; memory bank.
   work; §2 and §7 say so.
 - 2026-11-29 — the overview mockup. `collections-overview-v2.html` (+ `.png`) answers two
   complaints: the covers were 56 px floating in a 168 px band and did not read as a
-  collage, and the screen wasted space. The collage is now six 110 px stamps in a 3×2
-  mosaic that fills the card edge to edge, the grid goes to four per row at 1440 (eight
+  collage, and the screen wasted space. The collage is now one big stamp and three small
+  ones filling the card, the grid goes to four per row at 1440 (eight
   collections in two rows at 900) and the body is three lines. New steps **O1–O4**; the
   count line replaces the toolbar row. Sample data in the drawing; nothing needs the
   backend.

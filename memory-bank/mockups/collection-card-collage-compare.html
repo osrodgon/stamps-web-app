@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — The card collage, three ways</title>
+<style>
+  :root {
+    --bar: #1e2b3c;
+    --page: #f5f6f8;
+    --surface: #fff;
+    --ink: #1f2933;
+    --muted: #6b7280;
+    --line: #e3e7ec;
+    --sky: #5898d4;
+    --plate: #313131;
+    --radius: 8px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .10);
+    --shadow-float: 0 6px 18px rgba(16, 24, 40, .14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 0 40px;
+    background: #e9ecf1; color: var(--ink);
+    font: 14px/1.45 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .window {
+    width: 1440px; margin: 0 auto;
+    display: flex; flex-direction: column;
+    background: var(--page); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 20px 50px rgba(16, 24, 40, .22);
+  }
+  .bar {
+    display: flex; align-items: center; gap: 14px;
+    height: 72px; padding: 0 20px; flex: none;
+    background: var(--bar); color: #fff;
+  }
+  .bar .menu { font-size: 22px; opacity: .9; }
+  .bar .title { font-weight: 700; font-size: 20px; }
+  .screen { padding: 18px 24px 28px; }
+  .head { margin: 0 0 16px; }
+  .head h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+  .head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 336px); gap: 24px; }
+  .variant { min-width: 0; }
+  .variant .tag {
+    display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px;
+    min-height: 22px; white-space: nowrap; overflow: hidden;
+  }
+  .variant .tag b { font-size: 16px; }
+  .variant .tag span { color: var(--muted); font-size: 12px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  /* --- A: a fixed tile, with the covers stacked --------------------------- */
+  .band { height: 223px; background: var(--surface); display: grid; place-items: center; }
+  .tile {
+    position: relative; width: 240px; height: 210px;
+    background: var(--plate); border-radius: 8px;
+    box-shadow: 0 6px 16px rgba(16, 24, 40, .18);
+  }
+  .tile .s { position: absolute; }
+  .tile img { width: 100%; height: 100%; object-fit: contain; }
+  .tile .s1 { left: 8px; top: 8px; width: 132px; height: 138px; z-index: 4; }
+  .tile .s2 { left: 8px; top: 138px; width: 132px; height: 64px; z-index: 1; }
+  .tile .s3 { left: 136px; top: 10px; width: 96px; height: 92px; z-index: 3; }
+  .tile .s4 { left: 138px; top: 104px; width: 94px; height: 98px; z-index: 2; }
+
+  /* --- B and C: the mosaic across the whole band -------------------------- */
+  .collage { display: grid; grid-template-columns: 3fr 2fr; gap: 3px;
+    height: 223px; background: var(--plate); }
+  .col { display: grid; gap: 3px; min-height: 0; }
+  .col.left { grid-template-rows: 2fr 1fr; }
+  .col.right { grid-template-rows: 1fr 1fr; }
+  .cell { display: grid; place-items: center; overflow: hidden; min-height: 0; }
+  .cell img { width: 100%; height: 100%; object-fit: contain; }
+
+  .collage.stack { position: relative; display: block; }
+  .collage.stack .s { position: absolute; }
+  .collage.stack img { width: 100%; height: 100%; object-fit: contain; }
+  .collage.stack .s1 { left: 0; top: 0; width: 200px; height: 150px; z-index: 4; }
+  .collage.stack .s2 { left: 0; top: 142px; width: 200px; height: 81px; z-index: 1; }
+  .collage.stack .s3 { left: 198px; top: 0; width: 136px; height: 108px; z-index: 2; }
+  .collage.stack .s4 { left: 200px; top: 102px; width: 134px; height: 121px; z-index: 1; }
+
+  /* --- the body, the same in the three ------------------------------------ */
+  .body { padding: 12px 14px 14px; }
+  .title-row { display: flex; align-items: center; gap: 4px; }
+  .name { flex: 1; min-width: 0; font-size: 16px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu { width: 24px; height: 24px; border: 0; background: none; color: #666;
+    font-size: 16px; cursor: pointer; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .progress { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .track { flex: 1; height: 6px; border-radius: 999px; background: #eceff3; overflow: hidden; }
+  .track span { display: block; height: 100%; background: var(--sky); border-radius: 999px; }
+  .progress b { font-size: 12px; }
+
+  /* --- what each one costs ------------------------------------------------ */
+  .legend { width: 1440px; margin: 22px auto 0; color: #2b3440; }
+  .legend h2 { font-size: 16px; margin: 0 0 10px; }
+  .legend .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .legend .item { background: #fff; border: 1px solid #e3e7ec; border-radius: 8px; padding: 12px 14px; }
+  .legend .item b { display: block; margin-bottom: 4px; }
+  .legend .item p { margin: 0 0 8px; }
+  .legend .cost { font-size: 12px; color: #6b7280; }
+  .legend code { background: #f5f6f8; border: 1px solid #d6dbe2; border-radius: 4px;
+    padding: 0 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="window">
+  <header class="bar">
+    <span class="menu">☰</span>
+    <span class="title">Collections</span>
+  </header>
+
+  <div class="screen">
+    <div class="head">
+      <h1>The card collage, three ways</h1>
+      <p>The same four covers and the same card. Only the way they are put together changes.</p>
+    </div>
+
+    <div class="cards">
+
+      <div class="variant">
+        <div class="tag"><b>A · Fixed tile</b><span>240 × 210, centred</span></div>
+        <article class="card">
+          <div class="band">
+            <div class="tile">
+              <div class="s s1"><img src="../../frontend/assets/stamps/1975/2302.webp" alt=""></div>
+              <div class="s s2"><img src="../../frontend/assets/stamps/1975/2303.webp" alt=""></div>
+              <div class="s s3"><img src="../../frontend/assets/stamps/1975/2304.webp" alt=""></div>
+              <div class="s s4"><img src="../../frontend/assets/stamps/1976/2326.webp" alt=""></div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><button class="menu">⋮</button></div>
+            <div class="meta">28 series · 85 stamps</div>
+            <div class="progress"><div class="track"><span style="width:72%"></span></div><b>72%</b></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="variant">
+        <div class="tag"><b>B · Full bleed</b><span>the current one</span></div>
+        <article class="card">
+          <div class="collage">
+            <div class="col left">
+              <div class="cell"><img src="../../frontend/assets/stamps/1975/2302.webp" alt=""></div>
+              <div class="cell"><img src="../../frontend/assets/stamps/1975/2303.webp" alt=""></div>
+            </div>
+            <div class="col right">
+              <div class="cell"><img src="../../frontend/assets/stamps/1975/2304.webp" alt=""></div>
+              <div class="cell"><img src="../../frontend/assets/stamps/1976/2326.webp" alt=""></div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><button class="menu">⋮</button></div>
+            <div class="meta">28 series · 85 stamps</div>
+            <div class="progress"><div class="track"><span style="width:72%"></span></div><b>72%</b></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="variant">
+        <div class="tag"><b>C · Full bleed, stacked</b><span>overlaps</span></div>
+        <article class="card">
+          <div class="collage stack">
+            <div class="s s1"><img src="../../frontend/assets/stamps/1975/2302.webp" alt=""></div>
+            <div class="s s2"><img src="../../frontend/assets/stamps/1975/2303.webp" alt=""></div>
+            <div class="s s3"><img src="../../frontend/assets/stamps/1975/2304.webp" alt=""></div>
+            <div class="s s4"><img src="../../frontend/assets/stamps/1976/2326.webp" alt=""></div>
+          </div>
+          <div class="body">
+            <div class="title-row"><div class="name">Reinado de Juan Carlos I</div><button class="menu">⋮</button></div>
+            <div class="meta">28 series · 85 stamps</div>
+            <div class="progress"><div class="track"><span style="width:72%"></span></div><b>72%</b></div>
+          </div>
+        </article>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <h2>What each one costs</h2>
+  <div class="three">
+    <div class="item">
+      <b>A · Fixed tile</b>
+      <p>The collage is a 240 × 210 rounded plate centred in the card, with the covers
+        overlapping by 4–8 px and a drop shadow each, which is what makes the pile read.
+        The plate is the same <code>DARK_IMG_BG</code>; the rest of the band is white, as in
+        the reference.</p>
+      <p class="cost">Frontend only, no runtime measuring. The tile is the same at 336 and
+        at 276 px; the card simply shows more white at the sides. The covers inside are
+        110–150 px.</p>
+    </div>
+    <div class="item">
+      <b>B · Full bleed</b>
+      <p>What is implemented now: two columns (3/5 and 2/5) that fill the card, with the big
+        stamp on the left and three small ones. No shadow, no overlap; the hierarchy does the
+        collage work.</p>
+      <p class="cost">Already in <code>CollectionCard</code>; nothing more to do. The stamps
+        touch the card's sides and are 73–147 px.</p>
+    </div>
+    <div class="item">
+      <b>C · Full bleed, stacked</b>
+      <p>The full-bleed mosaic with the covers overlapping 2–8 px, each with its shadow and a
+        paint order: the big one on top of the right column, the bottom slots behind.</p>
+      <p class="cost">Needs the card's real width passed from <code>CollectionsPage</code> and
+        the grid rebuilt on resize, because Flet has no percentage insets: the overlaps are in
+        pixels. The geometry changes with the width, so it has to be recalculated.</p>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
