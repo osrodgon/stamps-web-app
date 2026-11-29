@@ -1138,8 +1138,9 @@ when A is merged into `development`.
       suite **902**. **O3 done (2026-11-29)**: the count is one line above the grid,
       hidden when empty, suite **903**. **O3b done (2026-11-29)**: the dots menu is the
       pencil and the bin of `ActionIcon`, suite **904**. **O4 done**: overview closed after
-      a real pass at 1440/1200/768 (no fixes; headless Flutter paints no images); next is
-      L1. The three variants are compared in
+      a real pass at 1440/1200/768 (no fixes; headless Flutter paints no images). **L1
+      done (2026-11-29)**: 104 plate, completion pill, amber edge and a 240 progress block,
+      suite **911**; next is L2. The three variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.
 - [ ] Out of scope for now: the catalogue browser with "Select All in Series"
 

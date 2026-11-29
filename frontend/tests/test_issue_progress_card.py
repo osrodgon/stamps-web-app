@@ -7,6 +7,7 @@ chose, the progress it shows and the two figures.
 from unittest.mock import patch
 
 from components.collection.issue_progress_card import IssueProgressCard
+from components.colors import AMBER_BG, AMBER_INK, MINT_BG, MINT_INK
 from core.translations import _
 from components.table.column_def import fmt_currency
 from settings import NO_STAMP
@@ -167,3 +168,58 @@ class TestLink:
 
         assert removed == [Rows.data()]
         assert opened == []
+
+
+class TestCompletion:
+    """The pill and the amber edge say whether the series is complete."""
+
+    def test_the_cover_reads_at_ninety_six(self) -> None:
+        row = Rows.build(Rows.data())
+
+        assert IssueProgressCard.THUMBNAIL_SIZE == 104
+        assert row._image.width == 96
+        assert row._image.height == 96
+
+    def test_the_progress_block_grows_to_240(self) -> None:
+        row = Rows.build(Rows.data())
+
+        assert row._open_area.content.controls[2].width == 240
+
+    def test_a_complete_series_says_complete(self) -> None:
+        row = Rows.build(Rows.data(owned_stamps=5, total_stamps=5))
+
+        assert row._completion is not None
+        assert row._completion.bgcolor == MINT_BG
+        assert row._completion.content.value == _("collections.complete")
+        assert row._completion.content.color == MINT_INK
+
+    def test_an_open_series_says_how_many_are_missing(self) -> None:
+        row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
+
+        assert row._completion is not None
+        assert row._completion.bgcolor == AMBER_BG
+        assert row._completion.content.value == _(
+            "collections.missing_count", count="2"
+        )
+        assert row._completion.content.color == AMBER_INK
+
+    def test_a_series_without_stamps_has_no_pill(self) -> None:
+        row = Rows.build(Rows.data(owned_stamps=0, total_stamps=0))
+
+        assert row._completion is None
+
+    def test_an_open_series_has_the_amber_edge_and_keeps_the_cover_in_place(
+        self,
+    ) -> None:
+        row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
+
+        assert row.border.left.width == 3
+        assert row.border.left.color == AMBER_INK
+        assert row.padding.left == 8
+        assert row.padding.right == 10
+
+    def test_a_complete_series_has_the_hairline(self) -> None:
+        row = Rows.build(Rows.data(owned_stamps=5, total_stamps=5))
+
+        assert row.border.left.width == 1
+        assert row.padding.left == 10
