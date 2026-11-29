@@ -26,7 +26,7 @@ is written.
 | Block | Steps | State |
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
-| 1. Collections (overview) | O1–O4 | O1 done · O2–O4 pending |
+| 1. Collections (overview) | O1–O4 | O1–O2 done · O3–O4 pending |
 | 2. Series list | L1–L5 | not started |
 | 3. Series detail | D1–D5 | not started |
 
@@ -101,12 +101,15 @@ slip through afterwards.
     tile. Tests: 25 in
     `test_collection_card.py`; frontend suite **901**.
 
-- [ ] **O2 — four per row and the compact body · S**
+- [x] **O2 — four per row and the compact body · S** — done 2026-11-29
   - `GRID_COLUMNS` → `{"sm": 12, "md": 6, "lg": 4, "xl": 3}`, `GRID_SPACING` 20 → 16.
   - Card body: padding 12/14, spacing 4, three lines (name 16, meta 12, bar + % 12). The
     menu stays on the name line.
   - Tests: the exact `GRID_COLUMNS` dict, the new paddings.
   - Done when eight collections fit in two rows at 1440 and the card is 336.
+  - **Done 2026-11-29.** `GRID_COLUMNS` gains `xl: 3` (four per row from 1200), spacing
+    20 → 16. The card body uses its own 12/14 padding and 4 px spacing, not the shared
+    `CARD_PADDING`; the menu keeps the name line. Suite **902**.
 
 - [ ] **O3 — the count line · XS**
   - The toolbar row becomes a single 14 px count above the grid; `New collection` stays in

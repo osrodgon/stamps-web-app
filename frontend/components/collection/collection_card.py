@@ -19,7 +19,6 @@ import flet as ft
 from components.colors import BG_ALT, DARK_IMG_BG, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
-    CARD_PADDING,
     CARD_SHADOW_BLUR,
     CARD_SHADOW_OPACITY,
     FONT_SIZE_SMALL_HEADING,
@@ -50,7 +49,9 @@ class CollectionCard(ft.Container):
     COVER_TILE_WIDTH: int = 264
     COVER_TILE_HEIGHT: int = 244
     SINGLE_THUMBNAIL_HEIGHT: int = 124
-    THUMBNAIL_SPACING: int = 3
+    BODY_SPACING: int = 4
+    BODY_PADDING_H: int = 12
+    BODY_PADDING_V: int = 14
     PROGRESS_HEIGHT: int = 6
 
     def __init__(
@@ -299,14 +300,16 @@ class CollectionCard(ft.Container):
                     self._summary,
                     ft.Row(
                         controls=[self._progress, self._percentage],
-                        spacing=self.THUMBNAIL_SPACING,
+                        spacing=self.BODY_SPACING,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                 ],
-                spacing=self.THUMBNAIL_SPACING,
+                spacing=self.BODY_SPACING,
                 tight=True,
             ),
-            padding=CARD_PADDING,
+            padding=ft.Padding.symmetric(
+                horizontal=self.BODY_PADDING_H, vertical=self.BODY_PADDING_V
+            ),
         )
 
     # ------------------------------------------------------------------

@@ -59,8 +59,8 @@ class CollectionsPage(StandardPage):
     """
 
     #: One, two or three cards per row.
-    GRID_COLUMNS: dict = {"sm": 12, "md": 6, "lg": 4}
-    GRID_SPACING: int = 20
+    GRID_COLUMNS: dict = {"sm": 12, "md": 6, "lg": 4, "xl": 3}
+    GRID_SPACING: int = 16
 
     def __init__(
         self, page: ft.Page, service: Optional[CollectionService] = None

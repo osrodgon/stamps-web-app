@@ -1134,7 +1134,8 @@ when A is merged into `development`.
       **O1 done (2026-11-29)**: the card collage is a fixed 264×244 tile with one big stamp
       and up to four small ones, the big one painted last over the others, and a single
       cover fills the tile;
-      suite **901**; next is O2. The three variants are compared in
+      suite **901**. **O2 done (2026-11-29)**: four per row from 1200 and a compact body,
+      suite **902**; next is O3. The three variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.
 - [ ] Out of scope for now: the catalogue browser with "Select All in Series"
 
