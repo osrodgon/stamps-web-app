@@ -27,7 +27,7 @@ is written.
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
-| 2. Series list | L1–L5 | L1 done · L2–L5 pending |
+| 2. Series list | L1–L5 | L1–L2 done · L3–L5 pending |
 | 3. Series detail | D1–D5 | not started |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
@@ -151,10 +151,14 @@ slip through afterwards.
     suite **911**. Real page at 1440: rows and pills correct; the test user's series are
     all complete, so the amber edge was only checked by the tests.
 
-- [ ] **L2 — the paginator is pinned · S**
+- [x] **L2 — the paginator is pinned · S** — done 2026-11-29
   - `collection_series_page.py`: the screen is a `Column`; the list is the only `ListView`
     (`expand`), the paginator is its sibling; `PAGE_SCROLL_GUTTER` moves to the list.
   - Done when at 1440×900 and 1366×768 the paginator is visible without scrolling.
+  - **Done 2026-11-29.** The screen is a `Column`; a `ListView` holds the loading, error,
+    empty and rows (the gutter moved there) and the paginator is its sibling, full width.
+    Real pass at 1440×900 and 1366×768: the paginator stays visible while the rows scroll.
+    The open series of the data also showed the amber edge from L1. Suite **914**.
 
 - [ ] **L3 — the summary band · M (backend + frontend)**
   - [ ] Backend: `catalogue`, `total`, `complete`, `open` in the overview; the pinned query

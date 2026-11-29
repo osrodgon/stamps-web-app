@@ -238,8 +238,10 @@ resto. **O4 hecho y overview cerrado**: pasada real a 1440/1200/768, cuatro colu
 y 1200, dos a 768, tile centrado, recuento, cuerpo y hovers correctos; sin cambios. Limitación
 conocida: el Chromium headless no pinta las imágenes de Flutter, así que el collage sale
 vacío en la captura. **L1 hecho**: placa 104, píldora `Complete` / `N missing`, borde ámbar
-en la serie abierta (con padding compensado) y progreso 240; suite **911**. Lo siguiente es
-**L2** (paginador anclado).
+en la serie abierta (con padding compensado) y progreso 240. **L2 hecho**: la lista es lo
+único que scrollea y el paginador queda anclado abajo, comprobado a 1440 y 1366; el borde
+ámbar se vio en una serie abierta. Suite **914**. Lo siguiente es **L3** (banda de resumen,
+con backend).
 
 **Collage de la tarjeta, tres variantes (2026-11-29, sin código)**:
 `collection-card-collage-compare.html` (+ `.png`) pone las tres al lado con los mismos cuatro

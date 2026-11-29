@@ -1140,7 +1140,9 @@ when A is merged into `development`.
       pencil and the bin of `ActionIcon`, suite **904**. **O4 done**: overview closed after
       a real pass at 1440/1200/768 (no fixes; headless Flutter paints no images). **L1
       done (2026-11-29)**: 104 plate, completion pill, amber edge and a 240 progress block,
-      suite **911**; next is L2. The three variants are compared in
+      suite **911**. **L2 done (2026-11-29)**: the paginator is pinned and the rows are the
+      only scroll, checked at 1440 and 1366, suite **914**; next is L3. The three variants
+      are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.
 - [ ] Out of scope for now: the catalogue browser with "Select All in Series"
 

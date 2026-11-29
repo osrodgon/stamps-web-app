@@ -68,13 +68,6 @@ class TestConstruction(PageTest):
         assert len(view.header.left_area.controls) == 1
         assert view.header.center_area.controls == [view._crumbs]
 
-    def test_the_content_scrolls_in_a_list_with_a_gutter(self, view):
-        """A list, not a column: its right padding is where the scrollbar floats."""
-        content = view.content_area.content
-
-        assert isinstance(content, ft.ListView)
-        assert content.padding == ft.Padding.only(right=PAGE_SCROLL_GUTTER)
-
     def test_the_paginator_offers_15_30_and_50(self, view):
         assert [option.key for option in view._pagination._dropdown.options] == [
             "15",
@@ -318,3 +311,38 @@ class TestOpenSeries(PageTest):
         await view._push_issue(3)
 
         page.push_route.assert_awaited_once_with("/collections/7/issues/3")
+
+
+class TestScroll(PageTest):
+    """Only the rows scroll; the paginator is always inside the window."""
+
+    def test_the_screen_is_a_column_that_does_not_scroll(self, view) -> None:
+        column = view.content_area.content
+
+        assert isinstance(column, ft.Column)
+        assert column.scroll is None
+        assert column.expand is True
+
+    def test_the_rows_are_the_only_scrolling_list(self, view) -> None:
+        column = view.content_area.content
+        rows = view._rows_list
+
+        assert isinstance(rows, ft.ListView)
+        assert rows.expand is True
+        assert rows.padding.right == PAGE_SCROLL_GUTTER
+        assert rows is column.controls[2]
+
+    def test_the_states_live_inside_the_list(self, view) -> None:
+        controls = view._rows_list.controls
+
+        assert view._loading in controls
+        assert view._error_box in controls
+        assert view._empty_box in controls
+        assert view._rows_box in controls
+
+    def test_the_paginator_is_a_sibling_of_the_list(self, view) -> None:
+        column = view.content_area.content
+
+        assert view._pagination not in view._rows_list.controls
+        assert column.controls[3] is view._pagination
+        assert view._pagination.margin == 0
