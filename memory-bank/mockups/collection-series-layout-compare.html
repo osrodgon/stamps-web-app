@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — The series screen, two ways</title>
+<style>
+  :root {
+    --bar: #1e2b3c;
+    --page: #f5f6f8;
+    --surface: #fff;
+    --ink: #1f2933;
+    --muted: #6b7280;
+    --line: #e3e7ec;
+    --line-strong: #cfd6df;
+    --sky: #5898d4;
+    --plate: #313131;
+    --mint-bg: #c8e6c9;  --mint-ink: #2e7d32;
+    --amber-bg: #fff8e1; --amber-ink: #ef6c00;
+    --radius: 8px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .10);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 0 40px;
+    background: #e9ecf1; color: var(--ink);
+    font: 14px/1.45 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .window {
+    width: 1440px; height: 820px; margin: 0 auto 28px;
+    display: flex; flex-direction: column;
+    background: var(--page); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 20px 50px rgba(16, 24, 40, .22);
+  }
+  .bar {
+    display: flex; align-items: center; gap: 14px;
+    height: 72px; padding: 0 20px; flex: none;
+    background: var(--bar); color: #fff;
+  }
+  .bar .menu { font-size: 22px; opacity: .9; }
+  .bar .title { font-weight: 400; font-size: 20px; display: flex; align-items: center; gap: 6px; }
+  .bar .title a { color: #90caf9; text-decoration: none; }
+  .bar .title b { color: #fff; font-weight: 700; }
+  .bar .title .sep { color: #b0bec5; }
+  .bar .spacer { flex: 1; }
+  .bar .add {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px;
+    background: none; color: #fff; cursor: pointer;
+  }
+  .bar .add:hover { background: rgba(255, 255, 255, .14); }
+  .bar .add svg { width: 24px; height: 24px; }
+
+  .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 24px 0; }
+  .head { display: flex; align-items: baseline; gap: 12px; flex: none; margin-bottom: 12px; }
+  .head h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+  .head .spacer { flex: 1; }
+
+  .band {
+    flex: none; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .band .stats { display: flex; align-items: center; gap: 22px; padding: 12px 20px; }
+  .ring { position: relative; width: 66px; height: 66px; flex: none; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .pct {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 16px; font-weight: 700;
+  }
+  .stat { padding: 0 0 0 22px; border-left: 1px solid var(--line); }
+  .stat.first { padding-left: 0; border-left: 0; }
+  .stat .label { font-size: 12px; color: var(--muted); }
+  .stat .value { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .sub { font-size: 12px; color: var(--muted); }
+  .stat .sub.good { color: #2e7d32; }
+  .stat .spacer { flex: 1; }
+
+  .band .hair { height: 1px; background: var(--line); margin: 0 20px; }
+  .band .filters { display: flex; align-items: flex-end; gap: 24px; padding: 10px 20px 12px; }
+  .field { display: flex; flex-direction: column; gap: 2px; }
+  .field label { font-size: 12px; color: var(--muted); }
+  .field input, .field select {
+    height: 30px; padding: 0 6px; min-width: 80px;
+    border: 0; border-bottom: 1px solid var(--line-strong); background: transparent;
+    font: inherit; color: var(--ink);
+  }
+  .field.grow { flex: 1; max-width: 320px; }
+  .field.grow input { width: 100%; }
+  .filters .spacer { flex: 1; }
+
+  /* variant B: one row */
+  .band.one .stats { padding: 10px 20px; gap: 18px; }
+  .band.one .stat { padding-left: 18px; }
+  .band.one .stat .value { font-size: 15px; }
+  .band.one .filters { padding: 0 20px 0 0; border-left: 1px solid var(--line); margin-left: auto; }
+  .band.one .filters .field label { font-size: 11px; }
+  .band.one .filters input, .band.one .filters select { height: 28px; }
+
+  /* rows */
+  .rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .row {
+    display: grid; grid-template-columns: 104px minmax(0, 1fr) 250px 108px 132px 26px;
+    align-items: center; column-gap: 18px;
+    padding: 10px 16px 10px 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); position: relative;
+  }
+  .row.open { border-left: 3px solid var(--amber-ink); padding-left: 8px; }
+  .thumb { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 6px;
+    background: var(--plate); overflow: hidden; }
+  .thumb img { max-width: 96px; max-height: 96px; }
+  .ident { min-width: 0; }
+  .ident .year { font-size: 12px; color: var(--muted); }
+  .ident .name { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ident .where { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { display: inline-block; margin-top: 4px; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+  .pill.done { background: var(--mint-bg); color: var(--mint-ink); }
+  .pill.missing { background: var(--amber-bg); color: var(--amber-ink); }
+  .held { display: flex; align-items: baseline; gap: 6px; font-size: 14px; margin-bottom: 7px; }
+  .held b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .held span { color: var(--muted); }
+  .held .right { margin-left: auto; font-weight: 700; }
+  .progress { height: 7px; border-radius: 999px; background: #eceff3; overflow: hidden; }
+  .progress span { display: block; height: 100%; background: var(--sky); border-radius: 999px; }
+  .money { text-align: right; }
+  .money .label { font-size: 12px; color: var(--muted); }
+  .money .value { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; color: #1d3f5c; }
+  .money .value.empty { font-weight: 400; color: #9aa4b2; }
+  .bin { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+    padding: 0; border: 0; background: none; color: #666; cursor: pointer; }
+  .bin svg { width: 24px; height: 24px; }
+
+  .pager {
+    flex: none; display: flex; align-items: center; gap: 12px;
+    margin: 12px -24px 0; padding: 12px 24px;
+    background: var(--surface); border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 14px;
+  }
+  .pager .spacer { flex: 1; }
+  .pager select { height: 30px; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; padding: 0 4px; }
+  .pager .pages { display: flex; gap: 2px; }
+  .pager button { width: 28px; height: 28px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 6px; }
+  .pager button.on { background: var(--sky); color: #fff; }
+
+  .label-above {
+    width: 1440px; margin: 0 auto 8px; font-size: 16px; font-weight: 700; color: #2b3440;
+  }
+  .legend { width: 1440px; margin: 0 auto; color: #2b3440; }
+  .legend h2 { font-size: 16px; margin: 0 0 8px; }
+  .legend p { margin: 0 0 8px; }
+  .legend code { background: #fff; border: 1px solid #d6dbe2; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="label-above">A · Filters in a second row inside the band</div>
+
+<div class="window">
+  <header class="bar">
+    <span class="menu">☰</span>
+    <span class="title"><a href="#">Collections</a><span class="sep">›</span><b>Reinado de Juan Carlos I</b></span>
+    <span class="spacer"></span>
+    <button class="add" title="Add stamps">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    </button>
+  </header>
+
+  <div class="screen">
+    <div class="head"><h1>Reinado de Juan Carlos I</h1></div>
+
+    <section class="band">
+      <div class="stats">
+        <div class="ring">
+          <svg width="66" height="66">
+            <circle cx="33" cy="33" r="29" fill="none" stroke="#eceff3" stroke-width="8"/>
+            <circle cx="33" cy="33" r="29" fill="none" stroke="#5898d4" stroke-width="8"
+                    stroke-dasharray="182.2" stroke-dashoffset="51" stroke-linecap="round"/>
+          </svg>
+          <span class="pct">72%</span>
+        </div>
+        <div class="stat first">
+          <div class="label">Series</div><div class="value">28</div>
+          <div class="sub">25 complete · 3 open</div>
+        </div>
+        <div class="stat">
+          <div class="label">Stamps</div><div class="value">85 / 118</div>
+          <div class="sub">33 still to find</div>
+        </div>
+        <div class="stat">
+          <div class="label">Paid</div><div class="value">1.240,00 €</div>
+        </div>
+        <div class="stat">
+          <div class="label">Catalogue (MNH)</div><div class="value">1.284.700,00 €</div>
+          <div class="sub good">1.283.460,00 € over paid</div>
+        </div>
+      </div>
+      <div class="hair"></div>
+      <div class="filters">
+        <div class="field grow">
+          <label>Series</label>
+          <input type="text" placeholder="Search by name…">
+        </div>
+        <div class="field"><label>From year</label><input type="text" value="1850"></div>
+        <div class="field"><label>To year</label><input type="text" value="2026"></div>
+        <div class="field"><label>Sort</label>
+          <select><option>Date ↑</option><option>Date ↓</option><option>Name</option></select>
+        </div>
+        <span class="spacer"></span>
+      </div>
+    </section>
+
+    <div class="rows">
+      <article class="row">
+        <div class="thumb"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+        <div class="ident">
+          <div class="year">1850 · 1 January 1850</div>
+          <div class="name">Isabel II</div>
+          <div class="where">España · Conjunto filatélico</div>
+          <span class="pill done">Complete</span>
+        </div>
+        <div>
+          <div class="held"><b>5 of 5 stamps</b><span class="right">100%</span></div>
+          <div class="progress"><span style="width:100%"></span></div>
+        </div>
+        <div class="money"><div class="label">Paid</div><div class="value empty">—</div></div>
+        <div class="money"><div class="label">Catalogue (MNH)</div><div class="value">24.300,00 €</div></div>
+        <button class="bin" title="Remove from the collection">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </article>
+
+      <article class="row open">
+        <div class="thumb"><img src="../../frontend/assets/stamps/1852/0012.webp" alt=""></div>
+        <div class="ident">
+          <div class="year">1852 · 1 January 1852</div>
+          <div class="name">Isabel II</div>
+          <div class="where">España · Sello de correo ordinario</div>
+          <span class="pill missing">3 missing</span>
+        </div>
+        <div>
+          <div class="held"><b>3 of 6 stamps</b><span class="right">60%</span></div>
+          <div class="progress"><span style="width:60%"></span></div>
+        </div>
+        <div class="money"><div class="label">Paid</div><div class="value empty">—</div></div>
+        <div class="money"><div class="label">Catalogue (MNH)</div><div class="value">24.600,00 €</div></div>
+        <button class="bin" title="Remove from the collection">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </article>
+
+      <article class="row">
+        <div class="thumb"><img src="../../frontend/assets/stamps/1975/2302.webp" alt=""></div>
+        <div class="ident">
+          <div class="year">1975 · 29 December 1975</div>
+          <div class="name">Proclamación de D. Juan Carlos I</div>
+          <div class="where">España · Sello de correo ordinario</div>
+          <span class="pill done">Complete</span>
+        </div>
+        <div>
+          <div class="held"><b>4 of 4 stamps</b><span class="right">100%</span></div>
+          <div class="progress"><span style="width:100%"></span></div>
+        </div>
+        <div class="money"><div class="label">Paid</div><div class="value empty">—</div></div>
+        <div class="money"><div class="label">Catalogue (MNH)</div><div class="value">1,28 €</div></div>
+        <button class="bin" title="Remove from the collection">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </article>
+    </div>
+
+    <footer class="pager">
+      <span>Series per page:</span>
+      <select><option>15</option><option>30</option><option>50</option></select>
+      <span class="spacer"></span>
+      <span>1–15 of 28</span>
+      <span class="pages">
+        <button>|‹</button><button>‹</button><button class="on">1</button><button>2</button><button>›</button><button>›|</button>
+      </span>
+    </footer>
+  </div>
+</div>
+
+<div class="label-above">B · Filters in the same row as the figures</div>
+
+<div class="window">
+  <header class="bar">
+    <span class="menu">☰</span>
+    <span class="title"><a href="#">Collections</a><span class="sep">›</span><b>Reinado de Juan Carlos I</b></span>
+    <span class="spacer"></span>
+    <button class="add" title="Add stamps">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    </button>
+  </header>
+
+  <div class="screen">
+    <div class="head"><h1>Reinado de Juan Carlos I</h1></div>
+
+    <section class="band one">
+      <div class="stats">
+        <div class="ring">
+          <svg width="66" height="66">
+            <circle cx="33" cy="33" r="29" fill="none" stroke="#eceff3" stroke-width="8"/>
+            <circle cx="33" cy="33" r="29" fill="none" stroke="#5898d4" stroke-width="8"
+                    stroke-dasharray="182.2" stroke-dashoffset="51" stroke-linecap="round"/>
+          </svg>
+          <span class="pct">72%</span>
+        </div>
+        <div class="stat first">
+          <div class="label">Series</div><div class="value">28</div>
+          <div class="sub">25 / 3</div>
+        </div>
+        <div class="stat">
+          <div class="label">Stamps</div><div class="value">85 / 118</div>
+          <div class="sub">33 to find</div>
+        </div>
+        <div class="stat">
+          <div class="label">Paid</div><div class="value">1.240,00 €</div>
+        </div>
+        <div class="stat">
+          <div class="label">Catalogue</div><div class="value">1.284.700,00 €</div>
+        </div>
+        <div class="filters">
+          <div class="field" style="width:180px"><label>Series</label><input type="text" placeholder="Search…"></div>
+          <div class="field" style="width:72px"><label>From</label><input type="text" value="1850"></div>
+          <div class="field" style="width:72px"><label>To</label><input type="text" value="2026"></div>
+          <div class="field" style="width:96px"><label>Sort</label>
+            <select><option>Date ↑</option><option>Name</option></select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="rows">
+      <article class="row">
+        <div class="thumb"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+        <div class="ident">
+          <div class="year">1850 · 1 January 1850</div>
+          <div class="name">Isabel II</div>
+          <div class="where">España · Conjunto filatélico</div>
+          <span class="pill done">Complete</span>
+        </div>
+        <div>
+          <div class="held"><b>5 of 5 stamps</b><span class="right">100%</span></div>
+          <div class="progress"><span style="width:100%"></span></div>
+        </div>
+        <div class="money"><div class="label">Paid</div><div class="value empty">—</div></div>
+        <div class="money"><div class="label">Catalogue (MNH)</div><div class="value">24.300,00 €</div></div>
+        <button class="bin" title="Remove from the collection">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </article>
+
+      <article class="row open">
+        <div class="thumb"><img src="../../frontend/assets/stamps/1852/0012.webp" alt=""></div>
+        <div class="ident">
+          <div class="year">1852 · 1 January 1852</div>
+          <div class="name">Isabel II</div>
+          <div class="where">España · Sello de correo ordinario</div>
+          <span class="pill missing">3 missing</span>
+        </div>
+        <div>
+          <div class="held"><b>3 of 6 stamps</b><span class="right">60%</span></div>
+          <div class="progress"><span style="width:60%"></span></div>
+        </div>
+        <div class="money"><div class="label">Paid</div><div class="value empty">—</div></div>
+        <div class="money"><div class="label">Catalogue (MNH)</div><div class="value">24.600,00 €</div></div>
+        <button class="bin" title="Remove from the collection">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </article>
+
+      <article class="row">
+        <div class="thumb"><img src="../../frontend/assets/stamps/1975/2302.webp" alt=""></div>
+        <div class="ident">
+          <div class="year">1975 · 29 December 1975</div>
+          <div class="name">Proclamación de D. Juan Carlos I</div>
+          <div class="where">España · Sello de correo ordinario</div>
+          <span class="pill done">Complete</span>
+        </div>
+        <div>
+          <div class="held"><b>4 of 4 stamps</b><span class="right">100%</span></div>
+          <div class="progress"><span style="width:100%"></span></div>
+        </div>
+        <div class="money"><div class="label">Paid</div><div class="value empty">—</div></div>
+        <div class="money"><div class="label">Catalogue (MNH)</div><div class="value">1,28 €</div></div>
+        <button class="bin" title="Remove from the collection">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </article>
+    </div>
+
+    <footer class="pager">
+      <span>Series per page:</span>
+      <select><option>15</option><option>30</option><option>50</option></select>
+      <span class="spacer"></span>
+      <span>1–15 of 28</span>
+      <span class="pages">
+        <button>|‹</button><button>‹</button><button class="on">1</button><button>2</button><button>›</button><button>›|</button>
+      </span>
+    </footer>
+  </div>
+</div>
+
+<div class="legend">
+  <h2>What changes</h2>
+  <p><b>The plus in the header</b> is `Add stamps`, an `ActionIcon` with a tooltip, as `New
+    collection` in the overview. The filter card loses its button and the head loses its meta
+    line (<code>Series · Stamps</code>), which the band already says.</p>
+  <p><b>A</b> keeps the figures readable and puts the filters on a second row inside the same
+    card: one card instead of two, ~30 px less and the same filter row. It works at 1024.</p>
+  <p><b>B</b> is compact: the figures and the filters share a row, but the series split and the
+    catalogue-over-paid sub-lines disappear and at 1200 the row gets tight. It is the densest
+    option, not the one I would pick.</p>
+</div>
+
+</body>
+</html>

@@ -19,13 +19,13 @@ import flet as ft
 
 from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
+from components.collection.collection_summary_band import CollectionSummaryBand
 from components.collection.issue_progress_card import IssueProgressCard
 from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
     DEBOUNCE_DELAY,
     FONT_SIZE_DEFAULT,
-    FONT_SIZE_HEADING,
     FONT_SIZE_XS,
     HEADER_HEIGHT,
     PAGE_PADDING,
@@ -39,7 +39,6 @@ from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
-from components.table.column_def import fmt_currency, fmt_number
 from components.table.table_pagination import TablePagination
 from components.templates.standard_page import StandardPage
 from core.severity import Severity
@@ -120,15 +119,17 @@ class CollectionSeriesPage(StandardPage):
         # long names truncate instead of growing the bar.
         self.header.center_area.alignment = ft.MainAxisAlignment.START
         self.header.add_center(self._crumbs)
+        #: The primary action lives in the header, as the overview's new collection.
+        self.header.add_right(
+            IconButton(
+                icon=ft.Icons.ADD,
+                bgcolor=DARK_BLUE_GREY,
+                on_click=self._open_add_dialog,
+                tooltip=_("collections.add_stamps_action"),
+            )
+        )
 
         self.drawer = AppDrawer(on_logout=self.request_logout)
-
-        self._name_text: ft.Text = ft.Text(
-            "", size=FONT_SIZE_HEADING, weight=ft.FontWeight.BOLD
-        )
-        self._summary_text: ft.Text = ft.Text(
-            "", size=FONT_SIZE_DEFAULT, color=GREY_700
-        )
 
         self._name_field: TextField = TextField(
             label=_("collections.filter_series"),
@@ -143,6 +144,7 @@ class CollectionSeriesPage(StandardPage):
         )
         self._to_year: TextField = self._year_field("collections.filter_to_year")
         self._sort: ft.Dropdown = self._build_sort()
+        self._filters: ft.Row = self._build_filters()
 
         self._loading: ft.ProgressBar = ft.ProgressBar(color=SKY_BLUE, visible=False)
         self._empty_text: ft.Text = ft.Text(
@@ -216,19 +218,22 @@ class CollectionSeriesPage(StandardPage):
             spacing=10,
         )
         self._pagination.margin = 0
+        #: The band is filled once the overview row arrives, so the first paint
+        #: does not show a 0% ring.
+        self._summary_band: ft.Container = ft.Container(visible=False)
+        self._column: ft.Column = ft.Column(
+            controls=[
+                self._summary_band,
+                self._rows_list,
+                self._pagination,
+            ],
+            expand=True,
+            spacing=16,
+        )
         self.content_area = ft.Container(
             expand=True,
             padding=PAGE_PADDING,
-            content=ft.Column(
-                controls=[
-                    self._build_header(),
-                    self._build_filters(),
-                    self._rows_list,
-                    self._pagination,
-                ],
-                expand=True,
-                spacing=16,
-            ),
+            content=self._column,
         )
 
         self.main.content = ft.Stack(
@@ -242,57 +247,24 @@ class CollectionSeriesPage(StandardPage):
     # Layout
     # ------------------------------------------------------------------
 
-    def _build_header(self) -> ft.Row:
-        """The collection's name and its figures, as the mockup's head.
+    def _build_filters(self) -> ft.Row:
+        """The filter row, hosted by the summary band (plan L3b).
 
-        The two share the baseline in the mockup. `BASELINE` alignment is out —
-        it needs a `textBaseline` Flet does not send and collapses the page (B4b)
-        — so the meta is lifted by a few pixels instead, which is what the eye
-        reads as the same line.
+        The controls are the house text field and dropdown, so this screen does not
+        invent a second way of drawing a filter. No `wrap`: Flet wraps an `expand`
+        child in an `Expanded`, which is invalid inside a Wrap and leaves Flutter
+        painting its error placeholder over the content.
         """
         return ft.Row(
             controls=[
-                self._name_text,
-                ft.Container(
-                    content=self._summary_text,
-                    padding=ft.Padding.only(bottom=4),
-                ),
+                self._name_field,
+                self._from_year,
+                self._to_year,
+                self._sort,
                 ft.Container(expand=True),
             ],
             spacing=12,
-            vertical_alignment=ft.CrossAxisAlignment.END,
-        )
-
-    def _build_filters(self) -> ft.Container:
-        """The filters in the mockup's card, with the look the rest of the app has.
-
-        The card is only a frame: the controls are the house text field and dropdown,
-        so this screen does not invent a second way of drawing a filter. No `wrap`:
-        Flet wraps an `expand` child in an `Expanded`, which is invalid inside a Wrap
-        and leaves Flutter painting its error placeholder over the content.
-        """
-        return ft.Container(
-            bgcolor=ft.Colors.WHITE,
-            border=ft.Border.all(1, ROW_BORDER),
-            border_radius=CARD_BORDER_RADIUS,
-            padding=ft.Padding.only(left=16, right=16, top=18, bottom=10),
-            content=ft.Row(
-                controls=[
-                    self._name_field,
-                    self._from_year,
-                    self._to_year,
-                    self._sort,
-                    ft.Container(expand=True),
-                    PrimaryButton(
-                        text=_("collections.add_stamps_action"),
-                        icon=ft.Icons.ADD,
-                        on_click=self._open_add_dialog,
-                        expand=False,
-                    ),
-                ],
-                spacing=12,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
     def _year_field(self, label_key: str) -> TextField:
@@ -393,8 +365,10 @@ class CollectionSeriesPage(StandardPage):
             return
 
         self._collection = collection
-        self._name_text.value = collection.get("name") or ""
-        self._summary_text.value = self.summary_label(collection)
+        self._summary_band = CollectionSummaryBand(
+            collection, self._lang, filters=self._filters
+        )
+        self._column.controls[0] = self._summary_band
         CollectionNames.remember(collection.get("id"), collection.get("name") or "")
         self._crumbs.set_text(1, collection.get("name") or "")
         self.main_page.update()
@@ -434,27 +408,6 @@ class CollectionSeriesPage(StandardPage):
         self._page_number = int(pagination.get("page") or self._page_number)
         self._page_size = int(pagination.get("page_size") or self._page_size)
         self._render(payload.get("issues") or [])
-
-    @staticmethod
-    def summary_label(collection: dict) -> str:
-        """The header's figures: series, stamps and, when known, what it cost.
-
-        `paid` is null when no copy of the collection carries a price, and that is
-        not the same as having paid nothing: the part is left out of the sentence.
-        """
-        lang: str = get_language()
-        summary: str = _(
-            "collections.summary",
-            series=fmt_number(int(collection.get("series") or 0), lang, zero="0"),
-            stamps=fmt_number(int(collection.get("stamps") or 0), lang, zero="0"),
-        )
-        paid = collection.get("paid")
-        if paid is None:
-            return summary
-        return (
-            f"{summary} · "
-            f"{_('collections.summary_paid', paid=fmt_currency(paid, lang))}"
-        )
 
     def _render(self, rows: list) -> None:
         """Paint the rows, the empty state and the paginator."""
@@ -585,8 +538,9 @@ class CollectionSeriesPage(StandardPage):
         ).show()
 
     def _after_add(self, created: int, skipped: int) -> None:
-        """Reload the series behind the dialog, so the new ones appear."""
+        """Reload the series and the collection's figures behind the dialog."""
         self._page_number = 1
+        self.main_page.run_task(self._load_collection)
         self.main_page.run_task(self.load_series)
 
     def _ask_remove(self, row: dict) -> None:

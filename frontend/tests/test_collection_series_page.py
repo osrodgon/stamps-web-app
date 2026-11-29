@@ -10,7 +10,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import flet as ft
 import pytest
 
-from components.buttons.primary_button import PrimaryButton
+from components.buttons.icon_button import IconButton
+from components.collection.collection_summary_band import CollectionSummaryBand
 from components.constants import PAGE_SCROLL_GUTTER
 from core.collection_names import CollectionNames
 from components.form.dropdown import Dropdown as HouseDropdown
@@ -68,6 +69,14 @@ class TestConstruction(PageTest):
         assert len(view.header.left_area.controls) == 1
         assert view.header.center_area.controls == [view._crumbs]
 
+    def test_the_add_action_lives_in_the_header(self, view) -> None:
+        action = view.header.right_area.controls[0]
+
+        assert isinstance(action, IconButton)
+        assert action.content.icon == ft.Icons.ADD
+        assert action.tooltip == _("collections.add_stamps_action")
+        assert action.on_click == view._open_add_dialog
+
     def test_the_paginator_offers_15_30_and_50(self, view):
         assert [option.key for option in view._pagination._dropdown.options] == [
             "15",
@@ -77,17 +86,17 @@ class TestConstruction(PageTest):
 
 
 class TestFilters(PageTest):
-    """The filters are the mockup's card, with the controls of the rest of the app."""
+    """The house controls, in a row the summary band hosts (plan L3b)."""
 
-    def test_the_row_inside_the_card_does_not_wrap(self, view):
+    def test_the_row_does_not_wrap(self, view):
         """A wrapping Row with an expand child breaks Flutter (B5)."""
-        card = view._build_filters()
+        row = view._build_filters()
 
-        assert card.content.wrap is not True
+        assert row.wrap is not True
 
-    def test_the_card_carries_the_four_filters_and_the_add_action(self, view):
-        card = view._build_filters()
-        controls = card.content.controls
+    def test_the_row_carries_the_four_filters_and_a_spacer(self, view):
+        row = view._build_filters()
+        controls = row.controls
 
         assert controls[:4] == [
             view._name_field,
@@ -95,8 +104,7 @@ class TestFilters(PageTest):
             view._to_year,
             view._sort,
         ]
-        assert isinstance(controls[-1], PrimaryButton)
-        assert controls[-1].on_click == view._open_add_dialog
+        assert isinstance(controls[-1], ft.Container)
 
     def test_the_two_year_boxes_are_numbers(self, view):
         assert view._from_year.keyboard_type == ft.KeyboardType.NUMBER
@@ -174,59 +182,6 @@ class TestEmptyState(PageTest):
         assert view._rows_box.visible is False
 
 
-class TestSummary(PageTest):
-    """The header's counters come from the overview row."""
-
-    def test_it_passes_both_counts_to_the_key(self, mocker):
-        mocker.patch(
-            "pages.collection.collection_series_page._",
-            side_effect=lambda key, **values: (
-                f"{key}:{values['series']}/{values['stamps']}"
-            ),
-        )
-
-        label = CollectionSeriesPage.summary_label({"series": 3, "stamps": 9})
-
-        assert label == "collections.summary:3/9"
-
-    def test_it_says_what_the_copies_cost(self, mocker):
-        mocker.patch(
-            "pages.collection.collection_series_page._",
-            side_effect=lambda key, **values: (
-                f"{key}:{values.get('paid') or values.get('stamps')}"
-            ),
-        )
-
-        label = CollectionSeriesPage.summary_label(
-            {"series": 3, "stamps": 9, "paid": "1240.00"}
-        )
-
-        assert label.startswith("collections.summary:9 · ")
-        assert "1,240.00" in label
-
-    def test_a_collection_without_prices_leaves_the_part_out(self, mocker):
-        mocker.patch(
-            "pages.collection.collection_series_page._",
-            side_effect=lambda key, **values: (
-                f"{key}:{values['series']}/{values['stamps']}"
-            ),
-        )
-
-        label = CollectionSeriesPage.summary_label(
-            {"series": 1, "stamps": 2, "paid": None}
-        )
-
-        assert "summary_paid" not in label
-
-    def test_an_empty_collection_reads_zero(self, mocker):
-        mocker.patch(
-            "pages.collection.collection_series_page._",
-            side_effect=lambda key, **values: f"{values['series']}/{values['stamps']}",
-        )
-
-        assert CollectionSeriesPage.summary_label({}) == "0/0"
-
-
 class TestRender(PageTest):
     """The rows, the empty state and the paginator follow the data."""
 
@@ -287,10 +242,13 @@ class TestCollectionLoading(PageTest):
 
         await view._load_collection()
 
-        assert view._name_text.value == "Isabel II"
         assert view._crumbs.text(1) == "Isabel II"
         assert CollectionNames.get(7) == "Isabel II"
         assert view._collection is not None
+        assert isinstance(view._summary_band, CollectionSummaryBand)
+        assert view._column.controls[0] is view._summary_band
+        assert view._summary_band.content.controls[-1] is view._filters
+        assert view._filters not in view._column.controls
 
     async def test_a_missing_collection_goes_back_to_the_list(self, view):
         view.show_notification = AsyncMock()
@@ -330,7 +288,7 @@ class TestScroll(PageTest):
         assert isinstance(rows, ft.ListView)
         assert rows.expand is True
         assert rows.padding.right == PAGE_SCROLL_GUTTER
-        assert rows is column.controls[2]
+        assert rows is column.controls[1]
 
     def test_the_states_live_inside_the_list(self, view) -> None:
         controls = view._rows_list.controls
@@ -344,5 +302,19 @@ class TestScroll(PageTest):
         column = view.content_area.content
 
         assert view._pagination not in view._rows_list.controls
-        assert column.controls[3] is view._pagination
+        assert column.controls[2] is view._pagination
         assert view._pagination.margin == 0
+
+
+class TestAfterAdd(PageTest):
+    """The band is refreshed with the rows after adding stamps."""
+
+    def test_it_reloads_the_collection_and_the_series(self, view) -> None:
+        view.main_page.run_task.reset_mock()
+
+        view._after_add(3, 0)
+
+        tasks = [call.args[0] for call in view.main_page.run_task.call_args_list]
+        assert len(tasks) == 2
+        assert view._load_collection in tasks
+        assert view.load_series in tasks

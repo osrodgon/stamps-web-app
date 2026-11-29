@@ -66,6 +66,9 @@ class TestCounters:
             "series": 0,
             "stamps": 0,
             "total": 0,
+            "catalogue": None,
+            "complete": 0,
+            "open": 0,
             "paid": None,
             "covers": [],
         }
@@ -131,6 +134,63 @@ class TestPaid:
         assert Rows.of(rows, overview_catalogue["collection"].pk)["paid"] is None
 
 
+class TestCatalogue:
+    """The catalogue value of what the user owns, each stamp once."""
+
+    def test_it_sums_the_value_of_the_owned_stamps(self, overview_catalogue):
+        Stamp.objects.filter(pk=overview_catalogue["owned"].pk).update(
+            market_value_mnh=Decimal("10.00")
+        )
+        Stamp.objects.filter(pk=overview_catalogue["owned_without_code"].pk).update(
+            market_value_mnh=Decimal("20.50")
+        )
+
+        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
+
+        assert Rows.of(rows, overview_catalogue["collection"].pk)[
+            "catalogue"
+        ] == Decimal("30.50")
+
+    def test_a_quantity_does_not_multiply_the_value(self, overview_catalogue):
+        Stamp.objects.filter(pk=overview_catalogue["owned"].pk).update(
+            market_value_mnh=Decimal("10.00")
+        )
+
+        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
+
+        assert Rows.of(rows, overview_catalogue["collection"].pk)[
+            "catalogue"
+        ] == Decimal("10.00")
+
+    def test_no_values_is_none(self, overview_catalogue):
+        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
+
+        assert Rows.of(rows, overview_catalogue["collection"].pk)["catalogue"] is None
+
+
+class TestCompletion:
+    """How many of the series are complete and how many still miss stamps."""
+
+    def test_both_series_are_open_at_the_start(self, overview_catalogue):
+        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
+
+        row = Rows.of(rows, overview_catalogue["collection"].pk)
+        assert row["complete"] == 0
+        assert row["open"] == 2
+
+    def test_owning_every_stamp_makes_a_series_complete(self, overview_catalogue):
+        CollectionItem.objects.create(
+            collection=overview_catalogue["collection"],
+            stamp=overview_catalogue["not_owned"],
+        )
+
+        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
+
+        row = Rows.of(rows, overview_catalogue["collection"].pk)
+        assert row["complete"] == 1
+        assert row["open"] == 1
+
+
 class TestCovers:
     """Only stamps with a picture code, at most twelve, always the same."""
 
@@ -173,10 +233,10 @@ class TestCovers:
 
 
 class TestQueryCount:
-    """The page costs five queries whatever the number of cards."""
+    """The page costs six queries whatever the number of cards."""
 
-    def test_the_overview_is_five_queries(self, overview_catalogue, django_assert_num_queries):
-        with django_assert_num_queries(5):
+    def test_the_overview_is_six_queries(self, overview_catalogue, django_assert_num_queries):
+        with django_assert_num_queries(6):
             rows = CollectionOverviewService().for_user(overview_catalogue["user"])
 
         assert len(rows) == 2

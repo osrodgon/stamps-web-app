@@ -34,6 +34,21 @@ class CollectionOverviewSerializer(serializers.Serializer):
     total = serializers.IntegerField(
         help_text="How many stamps those series have: the progress bar's denominator."
     )
+    catalogue = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        allow_null=True,
+        help_text=(
+            "Catalogue value of the stamps the user owns, or null when none "
+            "carries value."
+        ),
+    )
+    complete = serializers.IntegerField(
+        help_text="Series of the collection where the user owns every stamp."
+    )
+    open = serializers.IntegerField(
+        help_text="Series of the collection where the user still misses stamps."
+    )
     paid = serializers.DecimalField(
         max_digits=10,
         decimal_places=2,

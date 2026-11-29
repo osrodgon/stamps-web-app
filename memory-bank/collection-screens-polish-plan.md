@@ -98,6 +98,9 @@ Nothing here is implemented yet. The **implementation order and the ticks** live
 12. **Four cards per row from `xl` (1200)**, three from `lg` (992), two from `md` (768),
     one below. The card is not made wider to fit the stamps; the tile is fixed and
     centred, with more air on the wider cards.
+13. **The series screen has no head and no second card.** The collection's name is the
+    breadcrumb's, `Add stamps` is the header's plus, and the band carries the figures with
+    the filters under a hairline (variant A). The old head meta and the filter card are gone.
 
 ## 4. Contract changes
 

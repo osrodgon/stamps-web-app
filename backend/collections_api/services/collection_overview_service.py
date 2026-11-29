@@ -5,7 +5,7 @@ holds, how many stamps the user owns, how many stamps those series have in total
 (the progress bar's denominator), what the copies cost so far, and up to twelve
 stamps to build the collage.
 
-The point of this class is the **cost**: the whole page is five queries, whatever
+The point of this class is the **cost**: the whole page is six queries, whatever
 the number of cards. Doing it per card in the frontend would be an N+1 that grows
 with the collection, and the covers would need a second round trip.
 """
@@ -38,7 +38,8 @@ class CollectionOverviewService:
 
         Returns:
             One dict per collection with `id`, `name`, `series`, `stamps`, `total`,
-            `paid` and `covers`; an empty list when the user has none.
+            `catalogue`, `complete`, `open`, `paid` and `covers`; an empty list when
+            the user has none.
         """
         collections = list(Collection.objects.filter(user=user).order_by("name"))
         if not collections:
@@ -48,10 +49,18 @@ class CollectionOverviewService:
         counts = self.__counts(ids)
         issues = self.__issues(ids)
         stamps_per_issue = self.__stamps_per_issue(issues)
+        owned_per_issue = self.__owned_per_issue(ids)
         covers = self.__covers(ids)
 
         return [
-            self.__row(collection, counts, issues, stamps_per_issue, covers)
+            self.__row(
+                collection,
+                counts,
+                issues,
+                stamps_per_issue,
+                owned_per_issue,
+                covers,
+            )
             for collection in collections
         ]
 
@@ -74,6 +83,7 @@ class CollectionOverviewService:
             .annotate(
                 series=Count("stamp__issue", distinct=True),
                 stamps=Count("stamp", distinct=True),
+                catalogue=Sum("stamp__market_value_mnh"),
                 paid=Sum("price_paid"),
             )
         )
@@ -105,6 +115,19 @@ class CollectionOverviewService:
             .annotate(total=Count("id"))
         )
         return {row["issue_id"]: row["total"] for row in rows}
+
+    @staticmethod
+    def __owned_per_issue(ids: List[int]) -> Dict[int, Dict[int, int]]:
+        """How many stamps the collection owns of each series, in one grouped query."""
+        grouped: Dict[int, Dict[int, int]] = defaultdict(dict)
+        rows = (
+            CollectionItem.objects.filter(collection_id__in=ids)
+            .values("collection_id", "stamp__issue_id")
+            .annotate(owned=Count("stamp", distinct=True))
+        )
+        for row in rows:
+            grouped[row["collection_id"]][row["stamp__issue_id"]] = row["owned"]
+        return grouped
 
     def __covers(self, ids: List[int]) -> Dict[int, List[dict]]:
         """The first `MAX_COVERS` stamps with a picture code, in one query.
@@ -146,13 +169,18 @@ class CollectionOverviewService:
         counts: Dict[int, dict],
         issues: Dict[int, Set[int]],
         stamps_per_issue: Dict[int, int],
+        owned_per_issue: Dict[int, Dict[int, int]],
         covers: Dict[int, List[dict]],
     ) -> dict:
         """One collection with its figures and its covers."""
         counted = counts.get(collection.pk, {})
-        total = sum(
-            stamps_per_issue.get(issue_id, 0)
-            for issue_id in issues.get(collection.pk, ())
+        issue_ids = issues.get(collection.pk, ())
+        owned = owned_per_issue.get(collection.pk, {})
+        total = sum(stamps_per_issue.get(issue_id, 0) for issue_id in issue_ids)
+        complete = sum(
+            1
+            for issue_id in issue_ids
+            if owned.get(issue_id, 0) >= stamps_per_issue.get(issue_id, 0)
         )
         return {
             "id": collection.pk,
@@ -160,6 +188,9 @@ class CollectionOverviewService:
             "series": counted.get("series", 0),
             "stamps": counted.get("stamps", 0),
             "total": total,
+            "catalogue": counted.get("catalogue"),
+            "complete": complete,
+            "open": len(issue_ids) - complete,
             "paid": counted.get("paid"),
             "covers": covers.get(collection.pk, []),
         }
