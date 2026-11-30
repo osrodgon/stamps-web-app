@@ -1152,8 +1152,9 @@ when A is merged into `development`.
       **934**. **L4b done**: chip dots, soft card shadows, the rounded amber strip and a
       full-width filter row, frontend **935**. **Price fix (2026-11-30)**: `price_paid`
       is decimal 3 so 0.018 € can be saved, `fmt_price` shows it exact, totals stay in
-      cents; backend **1881** / frontend **940**; the row's hover shadow was reduced. Next
-      is L5. The A/B
+      cents; backend **1881** / frontend **940**; the row's hover shadow was reduced.
+      **L5 done (2026-11-30)**: the series list is closed after a real pass at 1493/1024,
+      no fixes, frontend **940**; next is D1. The A/B
       comparison is in `memory-bank/mockups/collection-series-layout-compare.html`.
       The three card variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.

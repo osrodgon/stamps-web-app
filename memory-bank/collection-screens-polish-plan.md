@@ -455,6 +455,10 @@ to `collections-overview-v2.html`; suites; memory bank.
 
 ## 10. Log
 
+- 2026-11-30 — **L5 done**, the series list is closed. Real page at 1493×900 and 1024×800:
+  the band with its figures, the full-width filter row and the chips, the rows with their
+  pill/progress/paid/catalogue, the paginator pinned and the no-match empty state without
+  the add action. `Open` and `Complete` filter; no fixes. Frontend suite 940, backend 1881.
 - 2026-11-30 — **L1–L4b done**, the series list is closed except the close-out. The row
   (104 plate, completion pill, amber strip, 240 progress), the pinned paginator, the
   summary band (catalogue/complete/open in the overview, six queries), the filters inside
