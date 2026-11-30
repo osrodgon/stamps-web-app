@@ -1105,6 +1105,30 @@ when A is merged into `development`.
   - [ ] E4 — `Settings` screen, with the view rebuilt when the language changes, M
   - [ ] E5 — rows per page wired to the admin table and the series list, S
   - [ ] E6 — close-out: keys, browser pass, docs, suites, S
+- [x] **Changing series keeps the frame** (2026-11-30, M): the detail no longer rebuilds
+      when the arrows or `[`/`]` move. `route_change` asks the screen first
+      (`takes_route`), and when the route is another series of the same collection it
+      calls `open_route`, which dims the body, fetches the new series in place and lifts
+      the fade — the rule the list uses when it filters, now shared as
+      `StandardPage.show_loading`. The URL still moves with `push_route` (history, back
+      and reload agree), `self.route`/`self._issue_id` are updated, the reference lists
+      are not refetched and the drawer, breadcrumb and keys stay. `RouteResolver.detail_ids()`
+      parses the pattern once. Chromium: one request instead of three, no white frame, the
+      dim visible with the body slowed. 14 tests; frontend **1015**.
+- [x] **Keyboard shortcuts for the collection screens** (2026-11-30, S): `[` and `]` walk
+      the collection, as in DataDesk — one page back and forward in the series list, and the
+      previous and next series in the detail (the same thing the arrows do). Both are taken
+      with modifiers, because a Spanish keyboard types them with AltGr (Ctrl+Alt). Their keys
+      stay with the cursor: the list's three filter fields mark focus, a copy being edited
+      does not walk away, and `core/dialogs.py` (`Dialogs.is_open`, reading Flet's stack and
+      `page.overlay`) stops them while a dialog is on screen. The handler is set in each
+      page's constructor and `route_change` clears it so the next screen does not inherit
+      it. 22 tests; frontend **1001**.
+- [x] **The series list no longer jumps when filtering** (2026-11-30, XS): the thin
+      progress bar is the list's first child, so every request pushed the cards down by
+      the bar plus the 10px spacing and back. The bar now only paints on a blank screen
+      (the cold load) and the list fades instead (`LOADING_DIM`, `animate_opacity`), so a
+      filter moves nothing. 6 tests; frontend **972**.
 - [ ] **B3b-2 — what the series screen still owes its mockup** (deferred 2026-11-27 by
       decision, revisit with real data): the mockup's **numbered paginator** (`TablePagination`
       is the house one, only dressed as a card today), the `h1` at the mockup's **26px**
@@ -1155,12 +1179,19 @@ when A is merged into `development`.
       cents; backend **1881** / frontend **940**; the row's hover shadow was reduced.
       **L5 done (2026-11-30)**: the series list is closed after a real pass at 1493/1024,
       no fixes, frontend **940**. **D1 done**: ExpandableText (expands with max_lines 1000,
-      since Flet treats None as unchanged) and the compact specs card (~234 px), labels
-      uppercased in code, frontend **950**. **D2 done**: the figures moved to the date
+      since Flet treats None as unchanged, and justified by default) and the compact specs
+      card (~234 px), labels uppercased in code, frontend **950**. **D2 done**: the figures moved to the date
       line and the title row is the name plus its actions, frontend **955**. **D3 done**:
       plate 176, the stamp description and the copy row of five (labels uppercased in code),
-      the not-owned block with its caption and the admin's plus, and a fixed copy height so
-      both cards end together, frontend **958** / backend **1882**; next is D4. The A/B
+      the not-owned block with its caption and the admin's plus, a fixed copy height so both
+      cards end together, check/close replacing edit/delete while editing, the note line
+      clamped with an ellipsis and the form labels uppercased, frontend **963** / backend
+      **1882**. **D4 done**: only the
+      stamps scroll, frontend **960**. **D2b done (C)**: the name leaves the body and the
+      arrows/counter/bin share the date line with the read-only chip — at 1024 the long chip
+      pushed the printed figure off it, so the chip says `Catalogue · read only` with the full
+      sentence in its tooltip — frontend **966**; next is D5. The A/B/C head comparison is in
+      `memory-bank/mockups/collection-series-detail-head-compare.html`. The A/B
       comparison is in `memory-bank/mockups/collection-series-layout-compare.html`.
       The three card variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.

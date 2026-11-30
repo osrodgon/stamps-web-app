@@ -54,6 +54,24 @@ class TestBadgesInSubtitle:
         assert subtitle.controls[2].value == "chip"
 
 
+class TestHiddenName:
+    """The detail's breadcrumb already carries the name."""
+
+    def test_hide_name_drops_the_title_row(self) -> None:
+        header = IssueHeaderSection(
+            Headers.data(),
+            "en",
+            hide_action_icons=True,
+            subtitle_trailing=[ft.Text("chip")],
+            badges_in_subtitle=True,
+            hide_name=True,
+        )
+
+        assert header._hide_name is True
+        assert len(header.content.controls) == 1
+        assert header._name_container not in header.content.controls
+
+
 class TestDefault:
     """The admin keeps the layout it has: name, badges and actions on top."""
 

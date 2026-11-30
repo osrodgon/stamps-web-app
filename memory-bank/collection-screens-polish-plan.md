@@ -311,6 +311,24 @@ Browser pass at 1493×900 and 1024×800 with stubbed services, screenshot next t
   `Stamps` stay in place while the cards scroll, and the page itself does not scroll;
   at 1024×700 the fixed part still leaves room for a card and a half.
 
+### D2b — The name goes, the actions move to the date line · S
+
+**Files:** `components/table/issue_detail/issue_header_section.py`,
+`pages/collection/collection_issue_page.py`, their tests, `assets/locales/*.json` (one key)
+and the canonical `mockups/collection-series-detail-v2.html`.
+
+- `IssueHeaderSection(hide_name=True)` returns only the date line; the breadcrumb already
+  carries the series' name.
+- The arrows, the position counter and the bin live **on the date line** (variant C of
+  `mockups/collection-series-detail-head-compare.html`): the row is the date, the three
+  pills, an expanding spacer, the read-only chip, `‹`, the counter, `›` and the bin. No
+  footer, no extra bar, and the header's right area keeps only the add plus.
+- At 1024 the full chip sentence pushed the printed figure off the line, so the chip got a
+  short label (`collections.catalogue_readonly_short`) with the long sentence in its tooltip.
+- The mockup is redrawn the same way; its not-owned card uses the admin's plus.
+- **Tests:** the title row is gone with the flag; the date line holds the chip, the arrows,
+  the counter and the bin; there is no `_footer` any more; the chip's label and tooltip.
+
 ### D5 — Close-out of the detail · S
 
 Browser pass of the real page with stubs at 1493×900 and 1100×800, screenshot next to
@@ -455,20 +473,39 @@ to `collections-overview-v2.html`; suites; memory bank.
 
 ## 10. Log
 
+- 2026-11-30 — **D4 done**. The page is a non-scrolling `Column`; the header, the compact
+  card and the `Stamps` head are fixed and `_stamps_list` — a `ListView` with the gutter —
+  holds the empty text and the cards. Checked at 1493×900 and 1100×800: the header stays
+  while the cards scroll; the page itself does not. Tests 26 in the page; frontend 958 → 960.
 - 2026-11-30 — **D3 done**. The stamp card's plate goes 128 → 176, the description (from the
   payload) sits under the pills with `ExpandableText`, «Your copy» is one row of five (the
   note, when present, is a line below) and a stamp the user does not own is a single line
   with its button. The copy labels are uppercased in the component, and the not-owned block
   keeps the `YOUR COPY` caption with the admin's bare plus (`ActionIcon`, grey → green)
-  instead of a text button. The copy block keeps a fixed `COPY_HEIGHT` so both cards of a row
-  end together (the form drops it while editing). Backend test pins `description` on the
-  detail. Tests 29 in the card;
+  instead of a text button. Editing swaps the pencil and the bin for check/close (save green,
+  cancel red) as the admin's header, and the form loses its bottom buttons. The copy block
+  keeps a fixed `COPY_HEIGHT` so both cards of a row end together (the form drops it while
+  editing). The note line is clamped with an ellipsis and the form's labels are uppercased
+  like the display's. Backend test pins `description` on the detail. Tests 32 in the card;
   frontend 955 → 957, backend 1881 → 1882; checked at 1493.
+- 2026-11-30 — **D2b done, variant C**. The `h1` is gone (`hide_name`), the breadcrumb carries
+  the name, and the arrows/counter/bin share the date line with the read-only chip; the header
+  keeps the add plus. At 1024 the long chip pushed the printed figure off the line, so the chip
+  says `Catalogue · read only` with the full sentence in the tooltip. The canonical detail
+  mockup was redrawn. Frontend 963 → 966.
+- 2026-11-30 — the head comparator gained a third variant, **C**: the arrows, the counter and
+  the bin at the end of the date line, after the chip. It fits at 1440; at 1024 the chip and
+  the actions compete and the chip would have to shrink or move. B stays chosen.
+- 2026-11-30 — detail head without the duplicate name: `mockups/collection-series-detail-head-compare.html`
+  draws A (actions in the header next to the add button) and B (arrows, counter and bin in a
+  footer pinned like the list's paginator). Waiting for the choice; it would be **D2b**.
 - 2026-11-30 — **D2 done**. `IssueHeaderSection(badges_in_subtitle=True)` moves Mint / Used /
   Printed to the date line, with the read-only chip; the title row is the name and the
   arrows/counter/bin, and the name fills it (`expand_loose` off) so D7's ellipsis still
   works. The admin keeps the default. Tests 5; frontend suite 950 → 955; checked at 1493.
-- 2026-11-30 — **D1 done** (and the two things the first look found). The compact labels are
+- 2026-11-30 — **D1 done** (and the two things the first look found). `ExpandableText`
+  justifies the paragraph by default, so the series and stamp descriptions line up with the
+  admin's. The compact labels are
   uppercased in the component (`str.upper()`), not in the locale files; and `more` expands
   with `max_lines=1000`, because Flet treats a property set to `None` as unchanged and the
   clamp stayed at two lines. The expanded card shows the whole description and turns the
@@ -477,6 +514,44 @@ to `collections-overview-v2.html`; suites; memory bank.
   12/14 type, no icons, notes only when present, card margin 0 and 12/6 padding. The
   collection detail passes `compact=True`; the admin keeps its icons and edit mode. The card
   is ~234 px at 1493 (was ~350). Tests 4 + 6; frontend suite 940 → 950.
+- 2026-11-30 — **moving between series keeps the frame, as the list does when it filters**.
+  The detail was rebuilt on every arrow or bracket (`push_route` → `route_change` cleared
+  the views and built a new page), so the body went blank with the thin bar while it made
+  three requests, and the header came back a moment later. Now `route_change` asks the
+  current screen first: `CollectionIssuePage.takes_route(route)` says yes only for another
+  series **of the same collection**, and then `open_route(route)` fetches that series in
+  place — the body dims to 0.5, the new series arrives, it comes back up — exactly what
+  `_set_loading()` does in the list. The route still moves with `push_route`, so the URL,
+  the back button and a reload agree with the screen (`self.route` and `self._issue_id`
+  are the ones updated); the two reference lists are not asked again; the drawer, the
+  breadcrumb and the keyboard handler stay where they are. The loading rule moved to
+  `StandardPage.show_loading(bar, content, loading, has_content)` so the list and the
+  detail cannot drift, and `RouteResolver.detail_ids()` is the single parse of the
+  pattern (the screens now import the resolver, so its page imports are local).
+  Measured in Chromium: `]` costs **one** request instead of three, no white frame in a
+  14-shot burst, and with the body slowed to 1.2 s the dim is the visible state. What the
+  frame does not keep is the inner card (header, specs, cards are rebuilt), by design.
+  14 tests (6 routing/hook in `test_main.py`, 8 in `test_collection_issue_page.py` and
+  the ids); frontend **1001 → 1015**.
+- 2026-11-30 — **`[` and `]` walk the collection, as in DataDesk**. In the series list they
+  page (`]` forward, `[` back, stopping at the ends); in the **detail** they open the next
+  and previous series, the same thing the arrows do. The page takes
+  `page.on_keyboard_event` in its constructor (and `route_change` clears it, so the next
+  screen does not inherit the keys). The keys are taken **with modifiers too**, because a
+  Spanish keyboard types them with AltGr, which arrives as Ctrl+Alt.
+- What keeps its keys is the cursor: the three filter fields of the list mark focus
+  (`on_focus`/`on_blur`), a copy being edited does not walk away (the card exposes
+  `editing`), and a dialog on screen takes them too — `core/dialogs.py` (`Dialogs.is_open`)
+  reads Flet's own stack and the page's overlay, because the house dialogs live in the
+  overlay and the notifications go through `show_dialog`. No hint line yet. 22 tests;
+  frontend **1001**.
+- 2026-11-30 — **the series list stopped jumping when a filter runs**. The thin
+  `ProgressBar` was the first child of the scrolling list, so showing it for every
+  request pushed all the cards down by its height plus the list's 10px spacing and back:
+  two jumps per keystroke, one when it appeared and one when it went. `_set_loading()`
+  now keeps it for a blank screen only (the cold load) and fades the list
+  (`LOADING_DIM` 0.5, `animate_opacity` 180) when there is content, so nothing moves.
+  6 tests in `test_collection_series_page.py`; frontend **972**.
 - 2026-11-30 — **L5 done**, the series list is closed. Real page at 1493×900 and 1024×800:
   the band with its figures, the full-width filter row and the chips, the rows with their
   pill/progress/paid/catalogue, the paginator pinned and the no-match empty state without

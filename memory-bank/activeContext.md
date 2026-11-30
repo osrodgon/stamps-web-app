@@ -255,15 +255,59 @@ queda el sobrante). Backend **1880** / frontend **935**. Lo siguiente es
 **D1 hecho**: `ExpandableText` y la ficha compacta (8 campos en 3 columnas, sin iconos,
 notas sólo si las hay), ~234 px en vez de ~350; el admin no cambia. Los rótulos compactos
 van en mayúsculas con `str.upper()` (no en los locales) y `more` abre con `max_lines=1000`
-(Flet toma `None` como «sin cambio»). Frontend **950**. Lo
+(Flet toma `None` como «sin cambio»). Las descripciones van **justificadas** por defecto en
+`ExpandableText`, igual que en el admin. Frontend **950**. Lo
 **D2 hecho**: las píldoras Mint/Used/Printed están en la línea de la fecha con el chip de
 «catalogue data», y la fila del título es el nombre (con elipsis) y las flechas/papelera. El
 admin no cambia. **D3 hecho**: placa 176, descripción del sello con `more`, «Tu ejemplar» en
 una fila de cinco (rótulos en mayúsculas con `str.upper()`) y el no poseído con su `YOUR COPY`
 y el `+` del admin (gris → verde), no un botón de texto; el bloque de la copia tiene alto
-fijo (100) para que las dos tarjetas de una fila terminen igual. Frontend **958** / backend
-**1882**. Lo
-siguiente es **D4** (sólo scrollean los sellos).
+fijo (100) para que las dos tarjetas de una fila terminen igual. Al editar, el lápiz y la
+papelera se cambian por **check** (guardar, verde) y **close** (cancelar, rojo), como el
+admin, y el formulario ya no lleva botones abajo; la nota se recorta con elipsis en una línea
+y los rótulos del formulario también van en mayúsculas.
+**D4 hecho**: la página no
+scrollea; cabecera, ficha y `Stamps` quedan fijos y sólo se mueven las tarjetas. Frontend
+**966** / backend **1882**. Lo siguiente es **D5** (cierre del detalle).
+
+**Cambiar de serie ya no rehace la pantalla (2026-11-30)**: en el detalle, las flechas y
+`[`/`]` reconstruían la página entera (cuerpo en blanco con la barra fina y tres peticiones).
+Ahora `route_change` pregunta antes a la pantalla (`takes_route`) y, si la ruta es otra serie
+**de la misma colección**, `open_route` la pinta en sitio: atenúa el cuerpo a 0.5, pide la
+serie, la repinta y lo sube a 1 — lo mismo que hace la lista al filtrar, con la regla movida a
+`StandardPage.show_loading`. La URL sigue moviéndose con `push_route` (historial, atrás y
+recarga coinciden), las listas de referencia no se vuelven a pedir y la cabecera, la miga y las
+teclas se quedan. Medido: una petición en vez de tres y ningún frame en blanco. Frontend
+**1015**.
+
+**Teclado en las pantallas de colecciones (2026-11-30)**: `]` y `[` caminan la colección,
+como en DataDesk — página adelante/atrás en la lista y serie siguiente/anterior en el detalle
+(lo mismo que las flechas). Se aceptan con modificadores porque el teclado español las
+escribe con AltGr (Ctrl+Alt). Las teclas se quedan con el cursor: las tres cajas de filtro
+marcan foco, una copia en edición no navega (la tarjeta expone `editing`) y un diálogo en
+pantalla también las retiene (`core/dialogs.py`, `Dialogs.is_open`, que lee la pila de Flet y
+`page.overlay`). El manejador se instala en el constructor de cada página y `route_change` lo
+limpia para que la pantalla siguiente no herede las teclas. Frontend **1001**.
+
+**La lista de series ya no salta al filtrar (2026-11-30)**: la barra fina de progreso era
+el primer hijo de la columna con scroll, así que aparecer en cada petición empujaba todas las
+tarjetas su alto más los 10 px de separación y las devolvía: dos saltos por tecla. Ahora sólo
+se pinta con la pantalla en blanco (la carga fría) y con contenido la lista se atenúa
+(`LOADING_DIM` 0.5 con `animate_opacity`), así que nada se mueve. Frontend **972**.
+
+**Cabecera del detalle, sin nombre duplicado (2026-11-30, sin código)**:
+`collection-series-detail-head-compare.html` (+ `.png`) quita el `h1` que repetía la miga y dibuja
+dos sitios para las acciones. **A** las deja en el `right_area` del header, junto al `+` de
+añadir (como el overview): `+`, `‹`, `1 / 26`, `›` y papelera. **B** deja sólo el `+` arriba y
+baja flechas, contador y papelera a un **footer anclado** bajo las tarjetas, como el paginador
+de la lista; las tarjetas scrollean y el footer se queda. A es más ligera; B da a las acciones
+un sitio estable pero añade una barra y quita alto a las tarjetas. **B elegida e implementada
+(D2b)**: sin `h1`, el nombre en la miga, y flechas/contador/papelera en un footer anclado;
+el header sólo lleva el `+`. El comparador añadía **C**, y **C es la que quedó**: las
+flechas, el contador y la papelera van al final de la **línea de la fecha**, tras el chip,
+sin barra nueva. A 1024 el chip largo empujaba la tirada fuera de la línea, así que su
+rótulo se acortó (`Catalogue · read only` / `Catálogo · sólo lectura`) y la frase entera
+vive en el tooltip. El mockup canónico del detalle está redibujado así.
 
 **Precio con tres decimales (2026-11-30)**: `CollectionItem.price_paid` pasa a
 `max_digits=11, decimal_places=3` (migración local aplicada) para poder guardar 0.018 €

@@ -112,6 +112,24 @@ class TestDisplay:
         assert "QUANTITY" in texts
         assert "LOCATION" in texts
 
+    def test_editing_swaps_the_pencil_and_the_bin_for_accept_and_cancel(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        card._start_edit(None)
+
+        actions = [
+            control
+            for control in Texts.walk(card._copy_box)
+            if isinstance(control, ft.IconButton)
+        ]
+
+        assert [action.icon for action in actions] == [
+            ft.Icons.CHECK,
+            ft.Icons.CLOSE,
+        ]
+        assert actions[0].tooltip == _("collections.save")
+        assert actions[1].tooltip == _("collections.cancel")
+
     def test_a_stamp_without_a_copy_offers_to_add_it(self):
         card = Cards.build()
 
@@ -200,6 +218,17 @@ class TestFormLook:
         assert isinstance(card._paid, HouseTextField)
         assert isinstance(card._note, HouseTextField)
 
+    def test_the_form_labels_are_uppercased(self) -> None:
+        card = Cards.build(Cards.ITEM)
+        card._start_edit(None)
+
+        assert card._quantity.label == _("collections.quantity").upper()
+        assert card._paid.label == _("collections.paid").upper()
+        assert card._date.label == _("collections.acquired").upper()
+        assert card._condition.label == _("collections.condition").upper()
+        assert card._location.label == _("collections.location").upper()
+        assert card._note.label == _("collections.note").upper()
+
     def test_the_selects_are_the_house_dropdowns(self):
         card = Cards.build(Cards.ITEM)
         card._start_edit(None)
@@ -226,6 +255,20 @@ class TestCopyGrid:
 
         assert owned._copy_box.height == CollectionStampCard.COPY_HEIGHT
         assert unowned._copy_box.height == CollectionStampCard.COPY_HEIGHT
+
+    def test_the_note_is_clamped_with_an_ellipsis(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        note = next(
+            control
+            for control in Texts.walk(card._copy_box)
+            if isinstance(control, ft.Text)
+            and control.value == "Small thin on the back"
+        )
+
+        assert note.max_lines == 1
+        assert note.overflow == ft.TextOverflow.ELLIPSIS
+        assert note.expand is True
 
     def test_the_form_keeps_its_own_height(self) -> None:
         card = Cards.build(Cards.ITEM)

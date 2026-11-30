@@ -13,8 +13,6 @@ from typing import Optional
 import flet as ft
 
 from core.urls import URLs
-from pages.collection.collection_issue_page import CollectionIssuePage
-from pages.collection.collection_series_page import CollectionSeriesPage
 
 
 class RouteResolver:
@@ -31,6 +29,28 @@ class RouteResolver:
     )
 
     @classmethod
+    def detail_ids(cls, route: str) -> Optional[tuple[int, int]]:
+        """The collection and series a detail path names, or None.
+
+        The screen also asks this to know whether a route change belongs to it:
+        moving between the series of one collection is a change of parameter,
+        not a change of screen.
+
+        Args:
+            route: the path Flet received.
+
+        Returns:
+            A ``(collection_id, issue_id)`` pair, or None for any other path.
+        """
+        detail = cls.DETAIL.fullmatch(route)
+        if detail is None:
+            return None
+        return (
+            int(detail.group("collection_id")),
+            int(detail.group("issue_id")),
+        )
+
+    @classmethod
     def view(cls, route: str, page: ft.Page) -> Optional[ft.View]:
         """Return the view for a parameterised route, or None.
 
@@ -41,13 +61,14 @@ class RouteResolver:
         Returns:
             The view, or None when the path has no ids this class knows.
         """
-        detail = cls.DETAIL.fullmatch(route)
+        # Imported here: the screens import this class to parse their own route,
+        # so importing them at the top would close the circle.
+        from pages.collection.collection_issue_page import CollectionIssuePage
+        from pages.collection.collection_series_page import CollectionSeriesPage
+
+        detail = cls.detail_ids(route)
         if detail is not None:
-            return CollectionIssuePage(
-                page,
-                int(detail.group("collection_id")),
-                int(detail.group("issue_id")),
-            )
+            return CollectionIssuePage(page, detail[0], detail[1])
 
         series = cls.SERIES.fullmatch(route)
         if series is not None:

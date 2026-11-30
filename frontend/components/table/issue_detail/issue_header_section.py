@@ -42,6 +42,8 @@ class IssueHeaderSection(ft.Container):
         badges_in_subtitle: puts the Mint / Used / Printed badges on the date
             line and leaves the title row to the name and its actions. The
             collection detail turns it on; the admin keeps `False`.
+        hide_name: drops the title row entirely; the name is already in the
+            breadcrumb. The collection detail turns it on.
     """
 
     def __init__(
@@ -56,6 +58,7 @@ class IssueHeaderSection(ft.Container):
         trailing: Optional[list[ft.Control]] = None,
         subtitle_trailing: Optional[list[ft.Control]] = None,
         badges_in_subtitle: bool = False,
+        hide_name: bool = False,
     ) -> None:
         super().__init__()
         self._issue: dict = issue
@@ -68,6 +71,7 @@ class IssueHeaderSection(ft.Container):
         self._trailing: list[ft.Control] = trailing or []
         self._subtitle_trailing: list[ft.Control] = subtitle_trailing or []
         self._badges_in_subtitle: bool = badges_in_subtitle
+        self._hide_name: bool = hide_name
 
         self._original_name: str = self._issue.get("name") or _("ui.no_text_value")
         raw_mint = self._issue.get("market_value_mnh")
@@ -219,6 +223,9 @@ class IssueHeaderSection(ft.Container):
             spacing=16,
             expand=True,
         )
+
+        if self._hide_name:
+            return ft.Column(controls=[self.__subtitle()], spacing=0)
 
         return ft.Column(
             controls=[

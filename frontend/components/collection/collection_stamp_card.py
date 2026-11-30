@@ -22,7 +22,6 @@ import flet as ft
 from components.buttons.action_icon import ActionIcon
 from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
-from components.buttons.primary_button import PrimaryButton
 from components.colors import (
     DARK_IMG_BG,
     GREY_700,
@@ -385,6 +384,7 @@ class CollectionStampCard(ft.Container):
                             max_lines=1,
                             overflow=ft.TextOverflow.ELLIPSIS,
                             tooltip=note,
+                            expand=True,
                         ),
                     ],
                     spacing=6,
@@ -429,23 +429,41 @@ class CollectionStampCard(ft.Container):
                     )
                 ]
             )
-        actions: list[ft.Control] = [
-            ActionIcon(
-                icon=ft.Icons.EDIT,
-                tooltip=_("collections.edit"),
-                hover_color=ft.Colors.ORANGE_700,
-                on_click=self._start_edit,
-            )
-        ]
-        if self._item is not None:
-            actions.append(
+        if self._editing:
+            #: Editing swaps the pencil and the bin for accept and cancel, as the
+            #: admin's header does, so the form needs no buttons of its own.
+            actions: list[ft.Control] = [
                 ActionIcon(
-                    icon=ft.Icons.DELETE,
-                    tooltip=_("collections.remove"),
+                    icon=ft.Icons.CHECK,
+                    tooltip=_("collections.save"),
+                    hover_color=ft.Colors.GREEN_700,
+                    on_click=self._save,
+                ),
+                ActionIcon(
+                    icon=ft.Icons.CLOSE,
+                    tooltip=_("collections.cancel"),
                     hover_color=ft.Colors.RED_700,
-                    on_click=self._confirm_remove,
+                    on_click=self._cancel,
+                ),
+            ]
+        else:
+            actions = [
+                ActionIcon(
+                    icon=ft.Icons.EDIT,
+                    tooltip=_("collections.edit"),
+                    hover_color=ft.Colors.ORANGE_700,
+                    on_click=self._start_edit,
                 )
-            )
+            ]
+            if self._item is not None:
+                actions.append(
+                    ActionIcon(
+                        icon=ft.Icons.DELETE,
+                        tooltip=_("collections.remove"),
+                        hover_color=ft.Colors.RED_700,
+                        on_click=self._confirm_remove,
+                    )
+                )
 
         return ft.Row(
             controls=[
@@ -469,7 +487,7 @@ class CollectionStampCard(ft.Container):
         # the card sits at the bottom of the page: the pencil is clicked and the
         # browser brings the field it focused.
         self._quantity = TextField(
-            label=_("collections.quantity"),
+            label=_("collections.quantity").upper(),
             autofocus=True,
             value=str(self._item.get("quantity") or "")
             if self._item and self._item.get("quantity") is not None
@@ -478,19 +496,19 @@ class CollectionStampCard(ft.Container):
             keyboard_type=ft.KeyboardType.NUMBER,
         )
         self._paid = TextField(
-            label=_("collections.paid"),
+            label=_("collections.paid").upper(),
             value=self._item.get("price_paid") or "" if self._item else "",
             expand=True,
         )
         self._date = DatePickerField(
             page=self._page,
-            label=_("collections.acquired"),
+            label=_("collections.acquired").upper(),
             value=self.__date_value(),
             expand=True,
         )
         self._location = self.__location_field()
         self._note = TextField(
-            label=_("collections.note"),
+            label=_("collections.note").upper(),
             value=self._item.get("note") or "" if self._item else "",
             expand=True,
         )
@@ -507,19 +525,6 @@ class CollectionStampCard(ft.Container):
             else None
         )
 
-        actions = [
-            DefaultButton(
-                text=_("collections.cancel"),
-                on_click=self._cancel,
-                expand=False,
-            ),
-            PrimaryButton(
-                text=_("collections.save"),
-                on_click=self._save,
-                expand=False,
-            ),
-        ]
-
         return ft.Column(
             controls=[
                 self.__caption(),
@@ -533,11 +538,6 @@ class CollectionStampCard(ft.Container):
                 ),
                 *([references_warning] if references_warning is not None else []),
                 self._error,
-                ft.Row(
-                    controls=actions,
-                    spacing=8,
-                    alignment=ft.MainAxisAlignment.END,
-                ),
             ],
             spacing=8,
             tight=True,
@@ -552,7 +552,7 @@ class CollectionStampCard(ft.Container):
         """
         current = (self._item or {}).get("condition_type") or {}
         return Dropdown(
-            label=_("collections.condition"),
+            label=_("collections.condition").upper(),
             expand=True,
             value=str(current["id"]) if current.get("id") else None,
             options=[
@@ -568,7 +568,7 @@ class CollectionStampCard(ft.Container):
         """The location select, with the values the API returned."""
         current = (self._item or {}).get("location") or {}
         return Dropdown(
-            label=_("collections.location"),
+            label=_("collections.location").upper(),
             expand=True,
             value=str(current["id"]) if current.get("id") else None,
             options=[
@@ -587,6 +587,15 @@ class CollectionStampCard(ft.Container):
             return datetime.date.fromisoformat(str(raw))
         except ValueError:
             return None
+
+    @property
+    def editing(self) -> bool:
+        """Whether the copy is open in its form.
+
+        The page asks this before taking the `[` and `]` keys: while a copy is
+        being edited the brackets belong to its fields.
+        """
+        return self._editing
 
     # ------------------------------------------------------------------
     # Actions
