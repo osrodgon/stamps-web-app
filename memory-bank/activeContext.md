@@ -258,7 +258,12 @@ van en mayúsculas con `str.upper()` (no en los locales) y `more` abre con `max_
 (Flet toma `None` como «sin cambio»). Frontend **950**. Lo
 **D2 hecho**: las píldoras Mint/Used/Printed están en la línea de la fecha con el chip de
 «catalogue data», y la fila del título es el nombre (con elipsis) y las flechas/papelera. El
-admin no cambia. Frontend **955**. Lo siguiente es **D3** (la tarjeta del sello).
+admin no cambia. **D3 hecho**: placa 176, descripción del sello con `more`, «Tu ejemplar» en
+una fila de cinco (rótulos en mayúsculas con `str.upper()`) y el no poseído con su `YOUR COPY`
+y el `+` del admin (gris → verde), no un botón de texto; el bloque de la copia tiene alto
+fijo (100) para que las dos tarjetas de una fila terminen igual. Frontend **958** / backend
+**1882**. Lo
+siguiente es **D4** (sólo scrollean los sellos).
 
 **Precio con tres decimales (2026-11-30)**: `CollectionItem.price_paid` pasa a
 `max_digits=11, decimal_places=3` (migración local aplicada) para poder guardar 0.018 €

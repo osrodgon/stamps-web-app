@@ -1157,7 +1157,10 @@ when A is merged into `development`.
       no fixes, frontend **940**. **D1 done**: ExpandableText (expands with max_lines 1000,
       since Flet treats None as unchanged) and the compact specs card (~234 px), labels
       uppercased in code, frontend **950**. **D2 done**: the figures moved to the date
-      line and the title row is the name plus its actions, frontend **955**; next is D3. The A/B
+      line and the title row is the name plus its actions, frontend **955**. **D3 done**:
+      plate 176, the stamp description and the copy row of five (labels uppercased in code),
+      the not-owned block with its caption and the admin's plus, and a fixed copy height so
+      both cards end together, frontend **958** / backend **1882**; next is D4. The A/B
       comparison is in `memory-bank/mockups/collection-series-layout-compare.html`.
       The three card variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.

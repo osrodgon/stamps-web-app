@@ -455,6 +455,15 @@ to `collections-overview-v2.html`; suites; memory bank.
 
 ## 10. Log
 
+- 2026-11-30 — **D3 done**. The stamp card's plate goes 128 → 176, the description (from the
+  payload) sits under the pills with `ExpandableText`, «Your copy» is one row of five (the
+  note, when present, is a line below) and a stamp the user does not own is a single line
+  with its button. The copy labels are uppercased in the component, and the not-owned block
+  keeps the `YOUR COPY` caption with the admin's bare plus (`ActionIcon`, grey → green)
+  instead of a text button. The copy block keeps a fixed `COPY_HEIGHT` so both cards of a row
+  end together (the form drops it while editing). Backend test pins `description` on the
+  detail. Tests 29 in the card;
+  frontend 955 → 957, backend 1881 → 1882; checked at 1493.
 - 2026-11-30 — **D2 done**. `IssueHeaderSection(badges_in_subtitle=True)` moves Mint / Used /
   Printed to the date line, with the read-only chip; the title row is the name and the
   arrows/counter/bin, and the name fills it (`expand_loose` off) so D7's ellipsis still
