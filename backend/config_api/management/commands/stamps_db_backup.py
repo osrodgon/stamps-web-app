@@ -7,41 +7,7 @@ from django.conf import settings
 from django.core.management import BaseCommand, call_command
 from django.core.management.base import CommandError
 
-
-SYSTEM_APPS: list[str] = [
-    "admin",
-    "auth",
-    "contenttypes",
-    "sessions",
-    "rest_framework_api_key",
-]
-
-STAMPS_APPS: list[str] = [
-    "config_api",
-    "stamp_types_api",
-    "locations_api",
-    "print_types_api",
-    "countries_api",
-    "colors_api",
-    "stamps_api",
-    "issues_api",
-    "years_api",
-    "collections_api",
-    "collection_items_api",
-    "condition_types_api",
-    "users_api",
-    "artists_api",
-    "paper_types_api",
-    "printers_api",
-    "ai_api",
-    "health_api",
-]
-
-MODE_MAP: dict[str, list[str]] = {
-    "system": SYSTEM_APPS,
-    "stamps": STAMPS_APPS,
-    "full": SYSTEM_APPS + STAMPS_APPS,
-}
+from config_api.db_groups import AppGroups
 
 BACKUP_DIR: Path = settings.BASE_DIR / "backups"
 
@@ -70,7 +36,7 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--mode",
-            choices=list(MODE_MAP.keys()),
+            choices=list(AppGroups.MODES),
             default="stamps",
             help="What to backup: system, stamps, or full (default: stamps)",
         )
@@ -83,7 +49,7 @@ class Command(BaseCommand):
         """
         stem: str = fp.stem
         parts: list[str] = stem.rsplit("__", 1)
-        if len(parts) == 2 and parts[1] in MODE_MAP:
+        if len(parts) == 2 and parts[1] in AppGroups.MODES:
             return parts[1]
         return "unknown"
 
@@ -92,7 +58,7 @@ class Command(BaseCommand):
         """Extract backup name from filename stem, stripping the type suffix."""
         stem: str = fp.stem
         parts: list[str] = stem.rsplit("__", 1)
-        if len(parts) == 2 and parts[1] in MODE_MAP:
+        if len(parts) == 2 and parts[1] in AppGroups.MODES:
             return parts[0]
         return stem
 
@@ -186,7 +152,7 @@ class Command(BaseCommand):
                 return
 
         # Run dumpdata
-        apps: list[str] = MODE_MAP[mode]
+        apps: tuple[str, ...] = AppGroups.apps(mode)
         self.stdout.write(f"Backing up {len(apps)} app(s) ({mode}) ...")
 
         try:
@@ -196,7 +162,11 @@ class Command(BaseCommand):
                     *apps,
                     stdout=f,
                     indent=2,
+                    # Natural keys on both sides: a `system` or `full` dump
+                    # carries content types and permissions, and with their pks
+                    # it only loads into the database it came from (D5b).
                     natural_foreign=True,
+                    natural_primary=True,
                 )
         except Exception as e:
             if filepath.exists():

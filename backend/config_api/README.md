@@ -159,11 +159,49 @@ The `config_api` app provides several project-specific management commands to he
 ### `python manage.py stamps_setup_postgres`
 Enables necessary PostgreSQL extensions (`unaccent` and `pg_trgm`).
 
-### `python manage.py stamps_clean_migrations`
-Removes all migration files from the local directory structure (excluding `__init__.py`). This is useful when resetting the database schema from scratch.
+### `python manage.py stamps_db_backup [name] [--mode=stamps|system|full]`
+Writes `backups/<name>__<mode>.json` with `dumpdata`. `system` is Django's own tables
+(admin, auth, content types, sessions, API keys), `stamps` the project's data — audit trail
+included — and `full` both; `stamps` is the default. The dump uses natural keys on both
+sides (`--natural-foreign --natural-primary`), which is what makes a `system` dump loadable
+in another database. Without a name it lists what is already there, asks for the
+type and proposes a timestamped name. The file is written **inside the container**
+(`BACKUP_DIR = BASE_DIR/backups`), so copy it out before a redeploy.
+
+### `python manage.py stamps_db_restore [name]`
+Loads a JSON fixture from `backups/`. With no name it lists them (newest first) and asks;
+with a name it still asks for confirmation, because it writes over the running catalogue.
+`loaddata` merges by primary key: it updates the rows the dump carries and leaves alone
+those it does not, so a restore is not a wipe — `stamps_db_reset` is.
+
+Before touching anything it takes a **safety dump** (`prerestore_<timestamp>__full`), and a
+failure there stops the restore; `--no-backup` skips it. `--noinput` skips the question.
+
+A `system` or `full` dump carries `contenttypes` **with their pks**, which depend on the
+order each database created them, so loading one into another database used to fail on the
+unique `(app_label, model)` (the `datadesk`/`ai_api` case). When the fixture carries them
+the command clears the content types first — permissions and the admin log follow by
+cascade — loads with `--ignorenonexistent` (old dumps may name fields that no longer
+exist) and runs `migrate` at the end, which recreates whatever the dump did not know.
+
+### `python manage.py stamps_db_reset`
+Last resort: drops **every** table, rebuilds the schema and leaves it empty, ready for
+`stamps_db_restore` (`full`, `stamps` or `system`) or `stamps_import_csv`. It asks the
+database name to be typed; with `--noinput` it refuses unless `--yes` is passed.
+
+By default it applies the migrations that live in the repository. `--regenerate-migrations`
+deletes the project's migration files, writes them again with `makemigrations` and applies
+them — the four steps for a project that still keeps migrations out of git. It is not part
+of a deployment: the application starts with `manage.py migrate`.
 
 ### `python manage.py stamps_clear_data`
-Safely truncates all domain-specific tables (Stamps, Issues, Collections, etc.) and resets their ID sequences.
+Truncates the catalogue's tables — the `stamps` group of `config_api.db_groups`, the same
+list the backup and the restore use — and resets their sequences. Django's own tables
+(users, permissions, sessions, keys) are kept.
+
+It names the `datadesk` audit trail too, which is now part of a `stamps` backup as well.
+Interactively it offers a backup first and then asks; with `--noinput` it refuses unless
+`--yes` is passed.
 
 ### `python manage.py stamps_import_csv`
 Main data ingestion command. It reads the catalog from `backend/resources/stamps.csv` and populates the database with Years, Issues, Stamps, Colors, etc.

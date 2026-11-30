@@ -1195,6 +1195,102 @@ when A is merged into `development`.
       comparison is in `memory-bank/mockups/collection-series-layout-compare.html`.
       The three card variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.
+
+### D5b — migrations, backups and the maintenance commands (done 2026-11-30)
+
+Production could not apply a schema change and the `system` restore failed. Analysed and
+reproduced in a throwaway database, then implemented; the checklist entry is D5b in
+`collection-screens-checklist.md`.
+
+- **Why `migrate` never worked in production**: (1) `.gitignore` line 70 ignores
+  `migrations/`, and `git ls-files | grep migration` returns only the command that deletes
+  them, so the production image carries no migration at all; (2) `docker-compose.prod.yml`
+  starts `gunicorn` and nothing else — no `migrate` anywhere; (3) `stamps_clean_migrations`
+  (used by `reset_project.sh` and `stamps.sh dev reset`) deletes them on every reset. With
+  no migrations Django treats the apps as unmigrated and only ever creates missing tables
+  (`--run-syncdb`), never an `ALTER`. Trap on top: `clean_migrations` + `makemigrations` +
+  `migrate` over an existing database does nothing, because `django_migrations` still says
+  `0001_initial` is applied and Django compares names, not content.
+- **`migrate --fake-initial` cannot adopt the existing database** (measured): the `0002+`
+  migrations of contrib apps still run, and `contenttypes.0002` tries to drop a `name`
+  column that a syncdb-built table never had (`ProgrammingError`). Faking contrib first
+  (`migrate contenttypes --fake`, `auth`, `admin`, `sessions`,
+  `rest_framework_api_key`) makes it finish, **but silently**: a deliberately dropped
+  `issues_api_issue.updated_at` stayed missing while `--fake-initial` reported success.
+  Anything absorbed into a regenerated `0001` is assumed present just because the table is.
+- **The `system` restore failure** (`duplicate key … (datadesk, datadeskchange)`): the
+  fixture carries content types **with pks**, and production already has that
+  `(app_label, model)` under another pk (pks follow creation order: `datadesk` is 25 on
+  dev, 26 wherever `ai_api` came first). Reproduced with the real dump in a scratch
+  database, and fixed by deleting the content types first — `CASCADE` takes permissions
+  and the admin log with them — loading, and then running `migrate`, which recreates the
+  content types and permissions the dump did not know (4 new ones for `datadesk`).
+- **`--natural-primary` makes new system dumps portable** (measured): with
+  `--natural-foreign --natural-primary`, content types and permissions are written and
+  matched by natural key, and a dump loads into a drifted database with no duplicate.
+  Old dumps keep working with the pre-clean above.
+- **`loaddata` resets the sequences** in Django 6 (11 MB / 12,763 objects in 17 s;
+  `issues_api_issue_id_seq` ends at `max(id)`), so S32's `sqlsequencereset` step is not
+  needed after a restore.
+- **The commands today**: `stamps_db_backup` and `stamps_db_restore` duplicate
+  `SYSTEM_APPS` / `STAMPS_APPS` / `MODE_MAP` and the filename helpers, and `datadesk` is
+  missing from the `stamps` group — the audit trail is never backed up, while
+  `stamps_clear_data` **does** truncate it (it enumerates installed apps), so it is lost
+  for good. The restore takes no safety dump, cannot read an old fixture with a removed
+  field (`--ignorenonexistent` is not passed), runs no `migrate`, claims it "overwrites
+  ALL current data" when `loaddata` only merges, and `_find_backup` falls back to
+  `*{name}*.json`, which can pick the wrong file. `stamps_clear_data` has no confirmation
+  and wipes `config_api` too. `stamps_clean_migrations` deletes any `.py`/`.pyc` under a
+  path containing `migrations` and is the origin of the whole problem. CI never runs
+  `makemigrations --check`, `stamps_setup_postgres` is called nowhere (`unaccent`,
+  `pg_trgm`), `stamps_runclearserver` passes management options to `runserver`, and
+  `pytest.ini` still defines the retired `GEMINI_*` variables.
+- **Decided by the user (2026-11-30)**: the production database is already restored to the
+  latest version, so **no adoption/rebuild step is written**; `datadesk` enters the
+  `stamps` group; `users_api` and `config_api` stay inside `stamps`;
+  `stamps_clean_migrations` leaves the repository.
+- **`stamps_db_reset` written (2026-11-30)**: the last-resort rebuild the first install
+  needs. Drops every table Django knows (`DROP TABLE … CASCADE`, not `DROP SCHEMA`, so the
+  `unaccent`/`pg_trgm` extensions survive), terminates the other gunicorn connections so
+  the drop is not blocked, and applies the migrations; `--regenerate-migrations` deletes the
+  project's own migration files (never a package's) and runs `makemigrations` first — the
+  four steps. The default is to apply the committed migrations, because regenerating was
+  what caused the drift: on an empty database it collapsed `collection_items.0002` into a
+  new `0001`. It refuses when there is nothing to apply, and `--noinput` needs `--yes`;
+  interactively it asks the database name to be typed. Tried in a scratch database: 31
+  tables dropped, 20 files regenerated across 18 apps, same 31 tables back. 15 tests;
+  backend **1897**.
+- **One-time step on the existing production database**: its tables predate the
+  migrations, so `django_migrations` has no record of them and the first start with
+  `migrate` would try to create them again. Run `python manage.py migrate --fake` once
+  (records every migration as applied, executes nothing); later releases apply only the
+  new ones. Written in the README's production section.
+- **In place (2026-11-30)**: `migrations/` left `.gitignore` (the files show as untracked;
+  `git add` is the user's) and `stamps_clean_migrations` is deleted from the repository;
+  the production command is `sh -c "python manage.py migrate --noinput && exec gunicorn …"`;
+  CI runs `makemigrations --check --dry-run`; `config_api.db_groups.AppGroups` is the single
+  registry (datadesk in, `health_api` out) used by backup, restore and clear; backups write
+  natural keys on both sides; the restore takes a safety dump, clears the content types
+  when the dump carries them, loads with `--ignorenonexistent`, runs `migrate` and no longer
+  guesses a name with `*name*`; `clear_data` offers a backup and needs `--yes` with
+  `--noinput`; `stamps_db_reset` is in; `reset_project.sh` and `stamps.sh dev reset` use it;
+  the three READMEs and the deploy notes are updated, and `pytest.ini` lost the retired
+  `GEMINI_*`. Measured in a scratch database: an old `system` dump with content type pks is
+  now restored (26 content types, the 4 `datadesk` permissions back, the admin user intact),
+  and a new `system` dump has no pks on content types or permissions. 18 tests; backend
+  **1915**.
+
+- [x] **D5 — series detail close-out** (2026-11-30, S): the screen was checked against
+      `collection-series-detail-v2.html` at 1493×900 and 1100×800 with the real data and it
+      holds the drawing's shape — no `h1` (the crumb carries the name), the date line with
+      the three pills, the read-only chip, the arrows, the counter and the bin, the compact
+      card, `Stamps` with its summary, two cards per row and the copy as one row of five.
+      Two defects the pass found, both fixed: the date rendered **"29 de December of
+      1975"** because `fmt_date` built the English sentence with the Spanish preposition
+      (`29 December 1975` now, as the mockup draws it, and the Spanish months went
+      lowercase: `junio`); and the stamp card stacked `Face Value` and `Color` on two lines
+      where the mockup has one, which made every card taller than the drawing. Frontend
+      **1015**.
 - [ ] Out of scope for now: the catalogue browser with "Select All in Series"
 
 ### Test debt (frontend)

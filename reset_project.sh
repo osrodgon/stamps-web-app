@@ -15,20 +15,14 @@ python backend/manage.py stamps_delete_superuser admin
 
 # 2. BACKUP DATABASE ADMIN DATA
 echo "📦 Backing up admin data..."
-python backend/manage.py dumpdata admin auth sessions contenttypes rest_framework_api_key --indent 4 > admin_backup.json
+python backend/manage.py dumpdata admin auth sessions contenttypes \
+    rest_framework_api_key --natural-foreign --natural-primary --indent 4 > admin_backup.json
 
-# 3. CLEAN DATABASE AND MIGRATE
-echo "🗑️  Resetting database..."
-python backend/manage.py reset_db --noinput
-
-echo "🧹 Cleaning migrations..."
-python backend/manage.py stamps_clean_migrations
-
-echo "🏗️  Creating new migrations..."
-python backend/manage.py makemigrations
-
-echo "⚙️  Applying migrations..."
-python backend/manage.py migrate
+# 3. DROP EVERY TABLE AND APPLY THE MIGRATIONS
+echo "🗑️  Rebuilding the database from the migrations..."
+# The migrations are committed now: they are the schema, so nothing is
+# regenerated here. `--regenerate-migrations` is the last-resort escape hatch.
+python backend/manage.py stamps_db_reset --noinput --yes
 
 # 4. CREATE DJANGO SUPERUSER
 echo "👤 Creating django superuser (interactive)..."

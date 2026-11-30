@@ -67,7 +67,9 @@ logs/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
-migrations/
+# Migrations are committed: they are the source of truth, and `migrate` runs on
+# deploy. Ignoring them is what kept a schema change from ever reaching
+# production.
 
 # Flask stuff:
 instance/

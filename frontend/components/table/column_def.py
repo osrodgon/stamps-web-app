@@ -120,13 +120,16 @@ def fmt_date(value: str, lang: str) -> str:
     Month names come from locale JSON files (date.months.1-12)
     so they're fully translatable without hardcoding.
 
-    en: "15 of June of 2023"
+    en: "15 June 2023"
     es: "15 de junio de 2023"
+
+    The English form drops the preposition — "15 of June of 2023" was the
+    Spanish sentence with English words — and keeps the day first, which is
+    what the detail's mockup draws.
 
     Args:
         value: ISO date string ("YYYY-MM-DD") or empty/null.
-        lang: Language code. Passed for interface consistency with other
-            formatters but unused internally (locale lookup via _()).
+        lang: Language code (``"en"`` or ``"es"``).
 
     Returns:
         Formatted date string, or "-" if empty, or raw value if unparseable.
@@ -138,8 +141,10 @@ def fmt_date(value: str, lang: str) -> str:
     except (ValueError, TypeError):
         return value or "-"
     month_name: str = _(f"date.months.{dt.month}")
-    of_word: str = _("common.of")
-    return f"{dt.day} {of_word} {month_name} {of_word} {dt.year}"
+    if lang == "es":
+        of_word: str = _("common.of")
+        return f"{dt.day} {of_word} {month_name} {of_word} {dt.year}"
+    return f"{dt.day} {month_name} {dt.year}"
 
 
 # Single source of truth for all table columns.

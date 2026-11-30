@@ -154,12 +154,14 @@ class CollectionStampCard(ft.Container):
                         ),
                         self.__codes(),
                         self.__data_line(
-                            _("stamps.face_value"),
-                            self._stamp.get("face_value") or "-",
-                        ),
-                        self.__data_line(
-                            _("stamps.color"),
-                            ", ".join(self._stamp.get("colors") or []) or "-",
+                            (
+                                _("stamps.face_value"),
+                                self._stamp.get("face_value") or "-",
+                            ),
+                            (
+                                _("stamps.color"),
+                                ", ".join(self._stamp.get("colors") or []) or "-",
+                            ),
                         ),
                         self.__pills(),
                         *(
@@ -224,17 +226,28 @@ class CollectionStampCard(ft.Container):
         )
 
     @staticmethod
-    def __data_line(key: str, value: str) -> ft.Text:
-        """A muted label and its value."""
-        return ft.Text(
-            spans=[
+    def __data_line(*pairs: tuple[str, str]) -> ft.Text:
+        """Muted labels and their values, on one line, as the mockup draws them.
+
+        `Face value 3 pta · Color Multicolor` shares a line: two lines made the
+        card taller than the drawing and pushed the description down.
+        """
+        spans: list[ft.TextSpan] = []
+        for index, (key, value) in enumerate(pairs):
+            if index:
+                spans.append(
+                    ft.TextSpan(" · ", ft.TextStyle(size=FONT_SIZE_XS))
+                )
+            spans.append(
                 ft.TextSpan(
                     f"{key} ",
                     ft.TextStyle(color=GREY_700, size=FONT_SIZE_XS),
-                ),
-                ft.TextSpan(str(value), ft.TextStyle(size=FONT_SIZE_XS)),
-            ],
-        )
+                )
+            )
+            spans.append(ft.TextSpan(str(value), ft.TextStyle(size=FONT_SIZE_XS)))
+        text = ft.Text(spans=spans, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
+        text.tooltip = " · ".join(f"{key} {value}" for key, value in pairs)
+        return text
 
     def __pills(self) -> ft.Row:
         """The catalogue values, as the mockup's pills."""
