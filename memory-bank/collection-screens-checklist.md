@@ -27,7 +27,7 @@ is written.
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
-| 2. Series list | L1–L5 | L1–L4b done · L5 pending |
+| 2. Series list | L1–L5 | done |
 | 3. Series detail | D1–D5 | not started |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
@@ -221,9 +221,16 @@ slip through afterwards.
   - 23 tests in `test_issue_progress_card.py` and 8 in `test_completion_chips.py`; frontend
     **935**. Checked at 1440.
 
-- [ ] **L5 — close-out · S**
+- [x] **L5 — close-out · S** — done 2026-11-30
   - Browser pass at 1493×900 and 1024×800; screenshot next to `collection-series-v2.html`;
     suites; memory bank.
+  - **Done 2026-11-30.** Real page at 1493×900 and 1024×800: breadcrumb and header plus,
+    band with the complete/open split and catalogue-over-paid, full-width filter row with
+    the chips, rows with pill/progress/paid/catalogue, paginator pinned and the no-match
+    empty state without the add action. `Open` and `Complete` filter the list; a name that
+    matches nothing leaves the chips at All and says so. No fixes. Frontend suite **940**;
+    the backend untouched (1881). The no-series empty state is covered by tests (the test
+    account has no empty collection).
 
 ---
 
