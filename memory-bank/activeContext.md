@@ -251,8 +251,12 @@ series» de «sin coincidencias» y el paso real enseñó la serie abierta. **L4
 chips con sus puntos de color, tarjetas con sombra suave y el borde ámbar de la serie abierta
 en una tira recortada por las esquinas; la fila de filtros ocupa todo el ancho (el nombre se
 queda el sobrante). Backend **1880** / frontend **935**. Lo siguiente es
-**L5**, que ya está hecho: la lista se cerró tras la pasada real a 1493 y 1024, sin cambios;
-lo siguiente es **D1** (la ficha compacta del detalle).
+**L5**, que ya está hecho: la lista se cerró tras la pasada real a 1493 y 1024, sin cambios.
+**D1 hecho**: `ExpandableText` y la ficha compacta (8 campos en 3 columnas, sin iconos,
+notas sólo si las hay), ~234 px en vez de ~350; el admin no cambia. Los rótulos compactos
+van en mayúsculas con `str.upper()` (no en los locales) y `more` abre con `max_lines=1000`
+(Flet toma `None` como «sin cambio»). Frontend **950**. Lo
+siguiente es **D2** (las píldoras a la línea de la fecha).
 
 **Precio con tres decimales (2026-11-30)**: `CollectionItem.price_paid` pasa a
 `max_digits=11, decimal_places=3` (migración local aplicada) para poder guardar 0.018 €

@@ -390,7 +390,7 @@ class CollectionIssuePage(StandardPage):
                 ],
                 subtitle_trailing=[self._badge()],
             ),
-            IssueSpecsGrid(issue),
+            IssueSpecsGrid(issue, compact=True),
             self._stamps_head(),
             self._empty_text,
             self._cards_row,

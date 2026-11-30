@@ -1154,7 +1154,9 @@ when A is merged into `development`.
       is decimal 3 so 0.018 € can be saved, `fmt_price` shows it exact, totals stay in
       cents; backend **1881** / frontend **940**; the row's hover shadow was reduced.
       **L5 done (2026-11-30)**: the series list is closed after a real pass at 1493/1024,
-      no fixes, frontend **940**; next is D1. The A/B
+      no fixes, frontend **940**. **D1 done**: ExpandableText (expands with max_lines 1000,
+      since Flet treats None as unchanged) and the compact specs card (~234 px), labels
+      uppercased in code, frontend **950**; next is D2. The A/B
       comparison is in `memory-bank/mockups/collection-series-layout-compare.html`.
       The three card variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.

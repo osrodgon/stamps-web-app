@@ -28,7 +28,7 @@ is written.
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
 | 2. Series list | L1–L5 | done |
-| 3. Series detail | D1–D5 | not started |
+| 3. Series detail | D1–D5 | D1 done · D2–D5 pending |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
 overview or the detail beyond one test that pins `description`.
@@ -236,7 +236,7 @@ slip through afterwards.
 
 ## 3. Series detail (the stamps)
 
-- [ ] **D1 — the series in one short card · M**
+- [x] **D1 — the series in one short card · M** — done 2026-11-30
   - `ExpandableText` (new, `common.more` / `common.less`, `more` under the paragraph) and
     `IssueSpecsGrid(compact=True)`: three columns, label 12, value 14, no icons, notes only
     when there are any. `compact=False` is the admin, untouched.

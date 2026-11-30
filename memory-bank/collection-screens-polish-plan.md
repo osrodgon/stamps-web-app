@@ -455,6 +455,15 @@ to `collections-overview-v2.html`; suites; memory bank.
 
 ## 10. Log
 
+- 2026-11-30 — **D1 done** (and the two things the first look found). The compact labels are
+  uppercased in the component (`str.upper()`), not in the locale files; and `more` expands
+  with `max_lines=1000`, because Flet treats a property set to `None` as unchanged and the
+  clamp stayed at two lines. The expanded card shows the whole description and turns the
+  link into `less`. Checked at 1493. `ExpandableText` (clamped text, `more`/`less` under it, link
+  only for long text) and `IssueSpecsGrid(compact=True)`: eight specs in three columns,
+  12/14 type, no icons, notes only when present, card margin 0 and 12/6 padding. The
+  collection detail passes `compact=True`; the admin keeps its icons and edit mode. The card
+  is ~234 px at 1493 (was ~350). Tests 4 + 6; frontend suite 940 → 950.
 - 2026-11-30 — **L5 done**, the series list is closed. Real page at 1493×900 and 1024×800:
   the band with its figures, the full-width filter row and the chips, the rows with their
   pill/progress/paid/catalogue, the paginator pinned and the no-match empty state without
