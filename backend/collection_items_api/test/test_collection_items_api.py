@@ -194,8 +194,23 @@ class TestUpdateCopy(AbstractApiUnitTest):
         assert response.status_code == status.HTTP_200_OK
 
         item.refresh_from_db()
-        assert str(item.price_paid) == "1.75"
+        assert str(item.price_paid) == "1.750"
         assert item.note == collection_item_put_payload_ok["note"]
+
+    def test_a_third_decimal_is_accepted(self, api_client, collection_items_table, owner):
+        """Three pesetas are 0.018 €, and the price keeps the third decimal."""
+        item = collection_items_table[0]
+
+        response = api_client.put(
+            Api.url(item.id),
+            {"price_paid": "0.018"},
+            format="json",
+            **owner,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        item.refresh_from_db()
+        assert str(item.price_paid) == "0.018"
 
     def test_it_cannot_move_an_item_to_another_collection(
         self, api_client, collection_items_table, collections_table, owner

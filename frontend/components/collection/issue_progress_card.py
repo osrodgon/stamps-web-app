@@ -29,8 +29,8 @@ from components.colors import (
 )
 from components.constants import (
     CARD_BORDER_RADIUS,
-    CARD_SHADOW_BLUR,
-    CARD_SHADOW_OPACITY,
+    SOFT_SHADOW_BLUR,
+    SOFT_SHADOW_OPACITY,
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
@@ -74,6 +74,7 @@ class IssueProgressCard(ft.Container):
         self._on_open: Optional[Callable[[int], None]] = on_open
         self._on_remove: Optional[Callable[[dict], None]] = on_remove
         self._remove_icon: Optional[ActionIcon] = None
+        self._bar: Optional[ft.Container] = None
 
         # Exposed to the tests: what the row painted and what it says.
         self._image: ft.Image = self.__image()
@@ -107,38 +108,43 @@ class IssueProgressCard(ft.Container):
                 on_click=self._handle_remove,
             )
             controls.append(self._remove_icon)
-        self.content = ft.Row(
-            controls=controls,
-            spacing=8,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        )
         is_open = 0 < self.__owned() < self.__total()
-        if is_open:
-            self.padding = ft.Padding(
-                STANDARD_PADDING - 2,
-                STANDARD_PADDING,
-                STANDARD_PADDING,
-                STANDARD_PADDING,
-            )
-        else:
-            self.padding = ft.Padding.symmetric(
+        body = ft.Container(
+            content=ft.Row(
+                controls=controls,
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            padding=ft.Padding.symmetric(
                 horizontal=STANDARD_PADDING, vertical=STANDARD_PADDING
-            )
-        self.bgcolor = ft.Colors.WHITE
+            ),
+        )
         if is_open:
-            self.border = ft.Border(
-                left=ft.BorderSide(3, AMBER_INK),
-                top=ft.BorderSide(1, ROW_BORDER),
-                right=ft.BorderSide(1, ROW_BORDER),
-                bottom=ft.BorderSide(1, ROW_BORDER),
+            #: The amber edge is a strip inside the card, not a border: a border
+            #: keeps its square ends and would step out of the rounded corners.
+            self._bar = ft.Container(
+                left=0,
+                top=0,
+                bottom=0,
+                width=3,
+                bgcolor=AMBER_INK,
+                border_radius=ft.BorderRadius.only(
+                    top_left=CARD_BORDER_RADIUS,
+                    bottom_left=CARD_BORDER_RADIUS,
+                ),
             )
+            self.content = ft.Stack(controls=[self._bar, body])
         else:
-            self.border = ft.Border.all(1, ROW_BORDER)
+            self.content = body
+        self.padding = 0
+        self.bgcolor = ft.Colors.WHITE
+        self.border = ft.Border.all(1, ROW_BORDER)
         self.border_radius = CARD_BORDER_RADIUS
+        self.clip_behavior = ft.ClipBehavior.ANTI_ALIAS
         self.shadow = ft.BoxShadow(
-            blur_radius=CARD_SHADOW_BLUR,
-            color=ft.Colors.with_opacity(CARD_SHADOW_OPACITY, ft.Colors.BLACK),
-            offset=ft.Offset(0, 2),
+            blur_radius=SOFT_SHADOW_BLUR,
+            color=ft.Colors.with_opacity(SOFT_SHADOW_OPACITY, ft.Colors.BLACK),
+            offset=ft.Offset(0, 1),
         )
         if on_open is not None:
             #: No chevron: the row is the link, and the hover is what says so.
@@ -152,11 +158,11 @@ class IssueProgressCard(ft.Container):
         hovered = str(event.data).lower() == "true"
         self.bgcolor = BG_ALT if hovered else ft.Colors.WHITE
         self.shadow = ft.BoxShadow(
-            blur_radius=CARD_SHADOW_BLUR + (10 if hovered else 0),
+            blur_radius=SOFT_SHADOW_BLUR + (4 if hovered else 0),
             color=ft.Colors.with_opacity(
-                CARD_SHADOW_OPACITY + (0.14 if hovered else 0), ft.Colors.BLACK
+                SOFT_SHADOW_OPACITY + (0.04 if hovered else 0), ft.Colors.BLACK
             ),
-            offset=ft.Offset(0, 4 if hovered else 2),
+            offset=ft.Offset(0, 2 if hovered else 1),
         )
         self.update()
 

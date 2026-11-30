@@ -55,6 +55,7 @@ class CollectionItemService(BaseService):
         year: str = "",
         sort_by: str = "date",
         order: str = "asc",
+        completion: str = "all",
     ) -> requests.Response | None:
         """Fetch one page of the series of a collection.
 
@@ -66,6 +67,7 @@ class CollectionItemService(BaseService):
             year: a year or a `start-end` range.
             sort_by: `date` or `name`.
             order: `asc` or `desc`.
+            completion: `all`, `open` or `complete`; `all` is left out of the URL.
 
         Returns:
             Raw requests.Response with `issues` and `pagination`, or None on a
@@ -81,6 +83,8 @@ class CollectionItemService(BaseService):
             params["name"] = name
         if year:
             params["year"] = year
+        if completion and completion != "all":
+            params["completion"] = completion
 
         url = f"{URLs.Backend.collections}{collection_id}/issues/?{urlencode(params)}"
         return await self._make_request(

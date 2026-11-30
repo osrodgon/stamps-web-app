@@ -64,6 +64,31 @@ def fmt_currency(value: Any, lang: str) -> str:
     return formatted
 
 
+def fmt_price(value: Any, lang: str) -> str:
+    """Format a price with up to three decimals, trimming a trailing zero.
+
+    The catalogue and the prices paid are euros, but a historical conversion can
+    need the third decimal (0.018 € is three pesetas). 12.500 is shown as 12.50,
+    and 0.018 keeps its third decimal.
+
+    Args:
+        value: Raw value (string or number). None/empty → "-".
+        lang: Language code ("en" or "es").
+
+    Returns:
+        `€12.50`, `€0.018` or `-` for zero.
+    """
+    val: float = float(value or 0)
+    if val == 0:
+        return "-"
+    formatted: str = f"€{val:,.3f}"
+    if formatted.endswith("0"):
+        formatted = formatted[:-1]
+    if lang == "es":
+        formatted = formatted.replace(",", "X").replace(".", ",").replace("X", ".")
+    return formatted
+
+
 def fmt_number(value: Any, lang: str, zero: str = "-") -> str:
     """Format an integer with locale-aware thousands separator.
 

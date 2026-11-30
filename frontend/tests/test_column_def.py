@@ -2,8 +2,34 @@
 
 import pytest
 
-from components.table.column_def import COLUMNS, ColumnDef, fmt_currency, fmt_date, fmt_number
+from components.table.column_def import (
+    COLUMNS,
+    ColumnDef,
+    fmt_currency,
+    fmt_date,
+    fmt_number,
+    fmt_price,
+)
 from core.translations import set_language
+
+
+class TestFmtPrice:
+    """The price formatter keeps a third decimal when the value needs it."""
+
+    def test_two_decimals_stay_two(self) -> None:
+        assert fmt_price("12.50", "en") == "€12.50"
+
+    def test_the_third_decimal_is_kept(self) -> None:
+        assert fmt_price("0.018", "en") == "€0.018"
+
+    def test_spanish_keeps_the_third_decimal(self) -> None:
+        assert fmt_price("0.018", "es") == "€0,018"
+
+    def test_a_trailing_zero_is_trimmed(self) -> None:
+        assert fmt_price("10.000", "en") == "€10.00"
+
+    def test_zero_is_a_dash(self) -> None:
+        assert fmt_price(0, "en") == "-"
 
 
 class TestFmtCurrency:

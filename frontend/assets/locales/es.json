@@ -163,7 +163,7 @@
         "remove": "Quitar",
         "remove_confirm": "¿Quitar tu ejemplar de «{name}»?",
         "invalid_quantity": "La cantidad debe ser 1 o más.",
-        "invalid_price": "El precio debe ser un número con punto, p. ej. 12.50.",
+        "invalid_price": "El precio debe ser un número con punto, p. ej. 12.50 o 0.018.",
         "references_failed": "Los estados y las ubicaciones no están disponibles: tu ejemplar se guarda sin ellos.",
         "catalogue_readonly": "Datos del catálogo · sólo puedes editar tu ejemplar",
         "empty_stamps": "Esta serie no tiene sellos.",

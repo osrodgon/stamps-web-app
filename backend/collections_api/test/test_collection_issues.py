@@ -216,6 +216,67 @@ class TestFilters:
         assert page["pagination"]["total"] == 4
 
 
+class TestCompletion:
+    """The series can be filtered by what the user still misses."""
+
+    @staticmethod
+    def add_a_stamp(catalogue) -> None:
+        """The first series owns two of its two stamps; a third makes it open."""
+        Stamp.objects.create(
+            issue=catalogue["first"], name="A3", face_value="1"
+        )
+
+    def test_all_is_the_default(self, collection_issues_catalogue):
+        page = CollectionIssuesService().page(
+            collection_issues_catalogue["collection"]
+        )
+
+        assert page["pagination"]["total"] == 4
+
+    def test_open_returns_the_series_with_gaps(
+        self, collection_issues_catalogue
+    ):
+        self.add_a_stamp(collection_issues_catalogue)
+
+        page = CollectionIssuesService().page(
+            collection_issues_catalogue["collection"], completion="open"
+        )
+
+        assert [issue.id for issue in page["issues"]] == [
+            collection_issues_catalogue["first"].id
+        ]
+
+    def test_complete_returns_the_own_whole_series(
+        self, collection_issues_catalogue
+    ):
+        self.add_a_stamp(collection_issues_catalogue)
+
+        page = CollectionIssuesService().page(
+            collection_issues_catalogue["collection"], completion="complete"
+        )
+
+        assert page["pagination"]["total"] == 3
+        assert collection_issues_catalogue["first"].id not in {
+            issue.id for issue in page["issues"]
+        }
+
+    def test_open_and_complete_add_up(self, collection_issues_catalogue):
+        self.add_a_stamp(collection_issues_catalogue)
+        collection = collection_issues_catalogue["collection"]
+
+        opened = CollectionIssuesService().page(collection, completion="open")
+        closed = CollectionIssuesService().page(collection, completion="complete")
+
+        assert opened["pagination"]["total"] + closed["pagination"]["total"] == 4
+
+    def test_an_unknown_value_is_all(self, collection_issues_catalogue):
+        page = CollectionIssuesService().page(
+            collection_issues_catalogue["collection"], completion="zzz"
+        )
+
+        assert page["pagination"]["total"] == 4
+
+
 class TestPagination:
     """15 per page by default, with the block `/issues/` returns."""
 
@@ -310,6 +371,22 @@ class TestEndpoint:
         assert row["cover"] == {"year": 1900, "code": "F-A1"}
         assert row["paid"] == "10.00"
         assert data["pagination"]["total"] == 4
+
+    def test_the_completion_parameter_filters(
+        self, api_client, collection_issues_catalogue, owner
+    ) -> None:
+        Stamp.objects.create(
+            issue=collection_issues_catalogue["first"], name="A3", face_value="1"
+        )
+
+        response = api_client.get(
+            Api.url(collection_issues_catalogue["collection"].pk),
+            {"completion": "open"},
+            **owner,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["data"]["pagination"]["total"] == 1
 
     def test_another_users_collection_is_404(
         self, api_client, collections_table, owner

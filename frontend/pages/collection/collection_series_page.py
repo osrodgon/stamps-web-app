@@ -20,6 +20,7 @@ import flet as ft
 from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
 from components.collection.collection_summary_band import CollectionSummaryBand
+from components.collection.completion_chips import CompletionChips
 from components.collection.issue_progress_card import IssueProgressCard
 from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
@@ -98,6 +99,7 @@ class CollectionSeriesPage(StandardPage):
         self._sort_key: str = self.DEFAULT_SORT
         self._name_filter: str = ""
         self._year_filter: str = ""
+        self._completion: str = "all"
         self._name_task: Optional[asyncio.Task] = None
         self._year_task: Optional[asyncio.Task] = None
 
@@ -144,6 +146,9 @@ class CollectionSeriesPage(StandardPage):
         )
         self._to_year: TextField = self._year_field("collections.filter_to_year")
         self._sort: ft.Dropdown = self._build_sort()
+        self._chips: CompletionChips = CompletionChips(
+            on_change=self._on_completion_change, lang=self._lang
+        )
         self._filters: ft.Row = self._build_filters()
 
         self._loading: ft.ProgressBar = ft.ProgressBar(color=SKY_BLUE, visible=False)
@@ -261,7 +266,7 @@ class CollectionSeriesPage(StandardPage):
                 self._from_year,
                 self._to_year,
                 self._sort,
-                ft.Container(expand=True),
+                self._chips,
             ],
             spacing=12,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -369,6 +374,8 @@ class CollectionSeriesPage(StandardPage):
             collection, self._lang, filters=self._filters
         )
         self._column.controls[0] = self._summary_band
+        self._chips.update_counts(collection)
+        self._chips.set_selected(self._completion)
         CollectionNames.remember(collection.get("id"), collection.get("name") or "")
         self._crumbs.set_text(1, collection.get("name") or "")
         self.main_page.update()
@@ -392,6 +399,7 @@ class CollectionSeriesPage(StandardPage):
             year=self._year_filter,
             sort_by=sort_by,
             order=order,
+            completion=self._completion,
         )
         self._loading.visible = False
 
@@ -422,11 +430,19 @@ class CollectionSeriesPage(StandardPage):
             for row in rows
         ]
         self._rows_box.visible = bool(rows)
+        filtered = bool(
+            self._name_filter
+            or self._year_filter
+            or self._completion != "all"
+        )
         self._empty_text.value = (
             _("collections.empty_series")
-            if self._name_filter or self._year_filter
+            if filtered
             else _("collections.no_series_yet")
         )
+        #: "Add your first stamp" only makes sense when the collection is empty,
+        #: not when the filters matched nothing.
+        self._empty_action.visible = not filtered
         self._empty_text.visible = not rows
         self._empty_box.visible = not rows
         self._pagination.visible = self._total > 0
@@ -447,6 +463,12 @@ class CollectionSeriesPage(StandardPage):
     # ------------------------------------------------------------------
     # Filters and navigation
     # ------------------------------------------------------------------
+
+    def _on_completion_change(self, key: str) -> None:
+        """The chips ask for the list of that completion, from the first page."""
+        self._completion = key
+        self._page_number = 1
+        self.main_page.run_task(self.load_series)
 
     async def _on_name_change(self, event: ft.ControlEvent) -> None:
         """Debounce the name filter."""

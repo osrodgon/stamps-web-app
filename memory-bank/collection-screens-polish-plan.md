@@ -209,6 +209,21 @@ Both annotations already exist in `__queryset()`, so this is a filter, not a que
 - **Tests:** the service sends `completion=open`; the page keeps the key and resets the
   page; the chips paint their counts and the selected state; an unknown key is ignored.
 
+### L4b — The details the pass found · XS
+
+**Files:** `components/collection/completion_chips.py`, `collection_card.py`,
+`issue_progress_card.py`, `collection_summary_band.py`, `collection_stamp_card.py`,
+`components/constants.py`, their tests.
+
+- The chips get the mockup's colour dots: amber for Open, green for Complete, none for All.
+- A new `SOFT_SHADOW_BLUR` 4 / `SOFT_SHADOW_OPACITY` 0.10 replaces the auth cards' 15 /
+  0.2 in the collection cards; the series row keeps its hover one step above (8 / 0.14).
+- The open row's edge is no longer a left border (square ends): a 3 px amber strip inside
+  a `Stack`, with the card clipping to its radius, so the bar follows the corners. The
+  1 px outline stays and the content keeps its position.
+- The filter row fills the card: the trailing expanding spacer is removed, so the series
+  name field takes the leftover width and the chips end at the right edge.
+
 ### L5 — Close-out of the list · S
 
 Browser pass at 1493×900 and 1024×800 with stubbed services, screenshot next to
@@ -440,6 +455,13 @@ to `collections-overview-v2.html`; suites; memory bank.
 
 ## 10. Log
 
+- 2026-11-30 — **L1–L4b done**, the series list is closed except the close-out. The row
+  (104 plate, completion pill, amber strip, 240 progress), the pinned paginator, the
+  summary band (catalogue/complete/open in the overview, six queries), the filters inside
+  the band with Add in the header, no chevron plus a hover, and the completion chips
+  (`completion` on the endpoint) are in. Found on the way: the empty state separates "no
+  series" from "no match"; the card shadows are soft and the amber edge follows the
+  rounded corners. Backend 1880 / frontend 935.
 - 2026-11-29 — plan written from the two mockups; no code touched. Mockups updated to
   draw the app's filled `edit`/`delete` icons and the badges' real look.
 - 2026-11-29 — collage variants: `mockups/collection-card-collage-compare.html` draws A (fixed

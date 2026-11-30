@@ -245,8 +245,21 @@ en la serie abierta (con padding compensado) y progreso 240. **L2 hecho**: la li
 al añadir. Backend **1874** / frontend **922**. **L3b hecho**: elegida la variante A — sin
 cabecera propia, el `+` de añadir en el header y los filtros dentro de la banda bajo una
 hairline; comprobado a 1440 y 1024. **L3c hecho**: fuera el chevron, la fila se abre y lo dice con fondo gris, sombra alzada y
-puntero en hover (ojo: Flet manda el dato como bool, no como string). Frontend **922**. Lo siguiente es **L4** (chips de
-completitud).
+puntero en hover (ojo: Flet manda el dato como bool, no como string). **L4 hecho**: los chips
+`All · Open · Complete` filtran en servidor con `completion`, el estado vacío distingue «sin
+series» de «sin coincidencias» y el paso real enseñó la serie abierta. **L4b hecho**: los
+chips con sus puntos de color, tarjetas con sombra suave y el borde ámbar de la serie abierta
+en una tira recortada por las esquinas; la fila de filtros ocupa todo el ancho (el nombre se
+queda el sobrante). Backend **1880** / frontend **935**. Lo siguiente es
+**L5** (cierre de la lista).
+
+**Precio con tres decimales (2026-11-30)**: `CollectionItem.price_paid` pasa a
+`max_digits=11, decimal_places=3` (migración local aplicada) para poder guardar 0.018 €
+(3 pesetas). Los serializadores del ejemplar aceptan el tercer decimal y la tarjeta lo
+muestra con `fmt_price` (`0.018 €`, sin redondear a 0.02); los totales de serie y
+colección siguen en céntimos. `invalid_price` nombra los dos ejemplos. Migraciones no
+versionadas: el despliegue tiene que generar/aplicar la suya. Backend **1881**, frontend
+**940**. La sombra de hover de la fila baja a +4 / 0.14.
 
 **Layout de la lista de series, dos variantes (2026-11-30, sin código)**:
 `collection-series-layout-compare.html` (+ `.png`) dibuja la propuesta de mover «Add stamps» al
