@@ -1156,7 +1156,8 @@ when A is merged into `development`.
       **L5 done (2026-11-30)**: the series list is closed after a real pass at 1493/1024,
       no fixes, frontend **940**. **D1 done**: ExpandableText (expands with max_lines 1000,
       since Flet treats None as unchanged) and the compact specs card (~234 px), labels
-      uppercased in code, frontend **950**; next is D2. The A/B
+      uppercased in code, frontend **950**. **D2 done**: the figures moved to the date
+      line and the title row is the name plus its actions, frontend **955**; next is D3. The A/B
       comparison is in `memory-bank/mockups/collection-series-layout-compare.html`.
       The three card variants are compared in
       `memory-bank/mockups/collection-card-collage-compare.html`; A was chosen.

@@ -455,6 +455,10 @@ to `collections-overview-v2.html`; suites; memory bank.
 
 ## 10. Log
 
+- 2026-11-30 — **D2 done**. `IssueHeaderSection(badges_in_subtitle=True)` moves Mint / Used /
+  Printed to the date line, with the read-only chip; the title row is the name and the
+  arrows/counter/bin, and the name fills it (`expand_loose` off) so D7's ellipsis still
+  works. The admin keeps the default. Tests 5; frontend suite 950 → 955; checked at 1493.
 - 2026-11-30 — **D1 done** (and the two things the first look found). The compact labels are
   uppercased in the component (`str.upper()`), not in the locale files; and `more` expands
   with `max_lines=1000`, because Flet treats a property set to `None` as unchanged and the

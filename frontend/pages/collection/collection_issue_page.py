@@ -389,6 +389,7 @@ class CollectionIssuePage(StandardPage):
                     ft.Container(width=4),
                 ],
                 subtitle_trailing=[self._badge()],
+                badges_in_subtitle=True,
             ),
             IssueSpecsGrid(issue, compact=True),
             self._stamps_head(),
