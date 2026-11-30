@@ -21,6 +21,7 @@ class ExpandableText(ft.Column):
         text: the paragraph; an empty string paints nothing.
         max_lines: the lines shown while collapsed; two by default.
         size: the text size, 14 by default.
+        text_align: justified by default, as the admin's description.
     """
 
     #: Flet cannot measure lines, so the link appears from this length on.
@@ -31,6 +32,7 @@ class ExpandableText(ft.Column):
         text: str,
         max_lines: int = 2,
         size: int = FONT_SIZE_DEFAULT,
+        text_align: ft.TextAlign = ft.TextAlign.JUSTIFY,
     ) -> None:
         super().__init__()
         self._full_text: str = text or ""
@@ -42,6 +44,7 @@ class ExpandableText(ft.Column):
             max_lines=max_lines,
             overflow=ft.TextOverflow.ELLIPSIS,
             tooltip=self._full_text,
+            text_align=text_align,
         )
         self._link: LinkButton = LinkButton(
             text=_("common.more"),

@@ -130,7 +130,20 @@ async def route_change(e: ft.RouteChangeEvent):
             await page.push_route(URLs.Frontend.login)
         return
 
+    # A screen that can show the new route in place keeps what it has — the
+    # header, the breadcrumb, its keys — and swaps only its body. Moving between
+    # the series of one collection is a parameter change, not a new screen, and
+    # rebuilding it is what made it flash. Any other route is a rebuild.
+    current = page.views[-1] if page.views else None
+    takes_route = getattr(current, "takes_route", None)
+    if takes_route is not None and takes_route(route):
+        await current.open_route(route)
+        return
+
     page.views.clear()
+    # A screen that owns the keyboard takes it in its constructor; leaving it
+    # without clearing would keep its keys alive on the next screen.
+    page.on_keyboard_event = None
     handler = ROUTE_HANDLERS.get(route)
     view = handler(page) if handler else RouteResolver.view(route, page)
 

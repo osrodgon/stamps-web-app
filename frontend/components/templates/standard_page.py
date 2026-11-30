@@ -27,6 +27,8 @@ class StandardPage(ft.View, BaseUI):
     header: ft.Container
     main: ft.Container
     main_page: ft.Page
+    #: How far the content fades while a request is in the air.
+    LOADING_DIM: float = 0.5
     
     def __init__(self, page: ft.Page, header_height: int = HEADER_HEIGHT):
         """
@@ -72,6 +74,30 @@ class StandardPage(ft.View, BaseUI):
         """
         self.header.content = app_header
         return app_header
+
+    def show_loading(
+        self,
+        bar: ft.ProgressBar,
+        content: ft.Control,
+        loading: bool,
+        has_content: bool,
+    ) -> None:
+        """Say a request is running without moving what is already on screen.
+
+        The thin bar is a child of the area being filled, so showing it pushes
+        everything below it: one jump when it appears and another when it goes.
+        It is kept for the blank screen, where nothing can move; once there is
+        something to read, that fades instead.
+
+        Args:
+            bar: the progress bar of the screen.
+            content: what holds the screen's data, and fades.
+            loading: whether a request is in the air.
+            has_content: whether the user already has something on screen.
+        """
+        bar.visible = loading and not has_content
+        content.opacity = self.LOADING_DIM if loading and has_content else 1.0
+
     
     def update_header(self):
         """Update the header to reflect any changes made via add_* methods.

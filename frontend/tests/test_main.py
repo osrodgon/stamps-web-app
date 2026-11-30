@@ -210,7 +210,7 @@ class TestRouteChange:
     @pytest.mark.asyncio
     async def test_known_route_clears_views(self, event_mock: MagicMock) -> None:
         event_mock.page.route = URLs.Frontend.login
-        event_mock.page.views = [MagicMock(), MagicMock()]
+        event_mock.page.views = [MagicMock(spec=ft.View), MagicMock(spec=ft.View)]
         with patch.object(ft, "SharedPreferences") as mock_prefs:
             mock_prefs.return_value = MagicMock()
             mock_prefs.return_value.get = AsyncMock(return_value=None)
@@ -218,6 +218,62 @@ class TestRouteChange:
             await route_change(event_mock)
 
         assert len(event_mock.page.views) == 1
+
+    @pytest.mark.asyncio
+    async def test_a_screen_that_takes_the_route_keeps_its_frame(
+        self, event_mock: MagicMock
+    ) -> None:
+        """Moving between series is a parameter change, not a new screen."""
+        event_mock.page.route = "/collections/7/issues/4"
+        detail = MagicMock(spec=ft.View)
+        detail.takes_route = MagicMock(return_value=True)
+        detail.open_route = AsyncMock()
+        event_mock.page.views = [detail]
+        event_mock.page.on_keyboard_event = "the detail's keys"
+        with patch.object(ft, "SharedPreferences") as mock_prefs:
+            mock_prefs.return_value = MagicMock()
+            mock_prefs.return_value.get = AsyncMock(return_value=None)
+
+            await route_change(event_mock)
+
+        detail.takes_route.assert_called_once_with("/collections/7/issues/4")
+        detail.open_route.assert_awaited_once_with("/collections/7/issues/4")
+        assert event_mock.page.views == [detail]
+        assert event_mock.page.on_keyboard_event == "the detail's keys"
+
+    @pytest.mark.asyncio
+    async def test_a_screen_that_refuses_the_route_is_rebuilt(
+        self, event_mock: MagicMock
+    ) -> None:
+        event_mock.page.route = "/collections/7/issues/4"
+        detail = MagicMock(spec=ft.View)
+        detail.takes_route = MagicMock(return_value=False)
+        detail.open_route = AsyncMock()
+        event_mock.page.views = [detail]
+        with patch.object(ft, "SharedPreferences") as mock_prefs:
+            mock_prefs.return_value = MagicMock()
+            mock_prefs.return_value.get = AsyncMock(return_value=None)
+
+            await route_change(event_mock)
+
+        detail.open_route.assert_not_called()
+        assert len(event_mock.page.views) == 1
+        assert event_mock.page.views[0] is not detail
+
+    @pytest.mark.asyncio
+    async def test_a_new_screen_drops_the_previous_screens_keys(
+        self, event_mock: MagicMock
+    ) -> None:
+        """The series list owns `[` and `]`; the next screen must not inherit them."""
+        event_mock.page.route = URLs.Frontend.login
+        event_mock.page.on_keyboard_event = "the series list's handler"
+        with patch.object(ft, "SharedPreferences") as mock_prefs:
+            mock_prefs.return_value = MagicMock()
+            mock_prefs.return_value.get = AsyncMock(return_value=None)
+
+            await route_change(event_mock)
+
+        assert event_mock.page.on_keyboard_event is None
 
     @pytest.mark.asyncio
     async def test_calls_page_update(self, event_mock: MagicMock) -> None:

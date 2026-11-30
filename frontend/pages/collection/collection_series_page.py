@@ -40,6 +40,7 @@ from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
+from core.dialogs import Dialogs
 from components.table.table_pagination import TablePagination
 from components.templates.standard_page import StandardPage
 from core.severity import Severity
@@ -69,6 +70,8 @@ class CollectionSeriesPage(StandardPage):
 
     PAGE_SIZE: int = 15
     DEFAULT_SORT: str = "date_asc"
+    #: The keyboard's page keys, as in DataDesk's lists.
+    PAGE_KEYS: dict = {"[": -1, "]": 1}
     #: The sort selector's values and what each means for the API.
     SORT_OPTIONS: dict = {
         "date_asc": ("date", "asc"),
@@ -137,6 +140,8 @@ class CollectionSeriesPage(StandardPage):
             label=_("collections.filter_series"),
             hint_text=_("collections.filter_name"),
             on_change=self._on_name_change,
+            on_focus=self._has_focus,
+            on_blur=self._lost_focus,
             expand=True,
         )
         #: The two year boxes of the mockup. Typed, not dragged: a series may be
@@ -150,6 +155,11 @@ class CollectionSeriesPage(StandardPage):
             on_change=self._on_completion_change, lang=self._lang
         )
         self._filters: ft.Row = self._build_filters()
+
+        #: `[` and `]` walk the pages, as DataDesk walks its lists. A field with
+        #: the cursor keeps its brackets, so the handler is off while one is focused.
+        self._field_focused: bool = False
+        self.main_page.on_keyboard_event = self._on_key
 
         self._loading: ft.ProgressBar = ft.ProgressBar(color=SKY_BLUE, visible=False)
         self._empty_text: ft.Text = ft.Text(
@@ -221,6 +231,7 @@ class CollectionSeriesPage(StandardPage):
             expand=True,
             scroll=ft.ScrollMode.ADAPTIVE,
             spacing=10,
+            animate_opacity=180,
         )
         self._pagination.margin = 0
         #: The band is filled once the overview row arrives, so the first paint
@@ -277,6 +288,8 @@ class CollectionSeriesPage(StandardPage):
         return TextField(
             label=_(label_key),
             on_change=self._on_year_change,
+            on_focus=self._has_focus,
+            on_blur=self._lost_focus,
             expand=False,
             width=140,
             keyboard_type=ft.KeyboardType.NUMBER,
@@ -338,17 +351,17 @@ class CollectionSeriesPage(StandardPage):
 
     async def _load_collection(self) -> None:
         """The collection's name and counters, from the overview list."""
-        self._loading.visible = True
         self._error_box.visible = False
+        self._set_loading(True)
         self.main_page.update()
 
         if self._collection_service is None:
-            self._loading.visible = False
+            self._set_loading(False)
             self._show_error()
             return
 
         response = await self._collection_service.get_collections()
-        self._loading.visible = False
+        self._set_loading(False)
 
         if response is None or response.status_code not in (200, 403):
             self._show_error()
@@ -386,8 +399,8 @@ class CollectionSeriesPage(StandardPage):
             self._show_error()
             return
 
-        self._loading.visible = True
         self._error_box.visible = False
+        self._set_loading(True)
         self.main_page.update()
 
         sort_by, order = self.SORT_OPTIONS[self._sort_key]
@@ -401,7 +414,7 @@ class CollectionSeriesPage(StandardPage):
             order=order,
             completion=self._completion,
         )
-        self._loading.visible = False
+        self._set_loading(False)
 
         if response is None or response.status_code not in (200, 403):
             self._show_error()
@@ -452,6 +465,15 @@ class CollectionSeriesPage(StandardPage):
             total=self._total,
         )
         self.main_page.update()
+
+    def _set_loading(self, loading: bool) -> None:
+        """Say a request is running without moving the rows.
+
+        The rule is the shared one (`StandardPage.show_loading`): the thin bar
+        only on a blank screen, the rows faded when there is something to read.
+        """
+        has_content = bool(self._rows_column.controls) or self._empty_box.visible
+        self.show_loading(self._loading, self._rows_list, loading, has_content)
 
     def _show_error(self) -> None:
         """Show the message and the retry button."""
@@ -533,6 +555,40 @@ class CollectionSeriesPage(StandardPage):
             self._sort_key = event.control.value
         self._page_number = 1
         await self.load_series()
+
+    def _has_focus(self, event: ft.ControlEvent) -> None:
+        """A filter field has the cursor, so the brackets belong to it."""
+        self._field_focused = True
+
+    def _lost_focus(self, event: ft.ControlEvent) -> None:
+        """The cursor left the field and the brackets page the list again."""
+        self._field_focused = False
+
+    def _on_key(self, event: ft.KeyboardEvent) -> None:
+        """`[` and `]` walk the pages, as DataDesk walks its lists.
+
+        The two keys are taken with or without modifiers because a Spanish
+        keyboard types them with AltGr, which arrives as Ctrl+Alt; the guard that
+        matters is the cursor: a focused filter field keeps its brackets.
+        """
+        if self._field_focused or Dialogs.is_open(self.main_page):
+            return
+        if event.key not in self.PAGE_KEYS:
+            return
+
+        step = self.PAGE_KEYS[event.key]
+        target = self._page_number + step
+        pages = self._page_count()
+        if target < 1 or target > pages or target == self._page_number:
+            return
+
+        self.main_page.run_task(self._on_page_change, target)
+
+    def _page_count(self) -> int:
+        """How many pages the current filter has."""
+        if self._page_size <= 0:
+            return 1
+        return max(1, (self._total + self._page_size - 1) // self._page_size)
 
     async def _on_page_change(self, page: int) -> None:
         """Ask for another page."""

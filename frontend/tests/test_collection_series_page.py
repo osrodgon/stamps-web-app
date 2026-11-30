@@ -334,6 +334,176 @@ class TestScroll(PageTest):
         assert view._pagination.margin == 0
 
 
+class TestLoading(PageTest):
+    """A request says it is running without moving the rows (2026-11-30).
+
+    The thin bar is the list's first child, so showing it pushed every card down
+    by the bar plus the list's spacing and back: two jumps per filter. The bar is
+    kept for a blank screen and the list fades when there is something on it.
+    """
+
+    def test_with_rows_on_screen_the_list_fades_and_no_bar(self, view) -> None:
+        view._rows_column.controls = [MagicMock()]
+
+        view._set_loading(True)
+
+        assert view._loading.visible is False
+        assert view._rows_list.opacity == CollectionSeriesPage.LOADING_DIM
+
+    def test_with_the_empty_state_on_screen_the_list_fades_too(self, view) -> None:
+        view._empty_box.visible = True
+
+        view._set_loading(True)
+
+        assert view._loading.visible is False
+        assert view._rows_list.opacity == CollectionSeriesPage.LOADING_DIM
+
+    def test_a_blank_screen_gets_the_bar(self, view) -> None:
+        view._rows_column.controls = []
+        view._empty_box.visible = False
+
+        view._set_loading(True)
+
+        assert view._loading.visible is True
+        assert view._rows_list.opacity == 1.0
+
+    def test_finishing_puts_both_back(self, view) -> None:
+        view._rows_column.controls = [MagicMock()]
+        view._set_loading(True)
+
+        view._set_loading(False)
+
+        assert view._loading.visible is False
+        assert view._rows_list.opacity == 1.0
+
+    async def test_a_filter_ends_with_the_rows_whole(self, view) -> None:
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "data": {"issues": [PageTest.row()], "pagination": {"total": 1}}
+        }
+        view._item_service.get_series = AsyncMock(return_value=response)
+        view._pagination.update_state = MagicMock()
+        view._rows_column.controls = [MagicMock()]
+
+        with patch(
+            "components.collection.issue_progress_card.os.path.exists",
+            return_value=False,
+        ):
+            await view.load_series()
+
+        assert view._loading.visible is False
+        assert view._rows_list.opacity == 1.0
+
+    def test_the_fade_is_animated(self, view) -> None:
+        assert view._rows_list.animate_opacity == 180
+
+
+class TestKeyboard(PageTest):
+    """`[` and `]` walk the pages, as DataDesk walks its lists (2026-11-30)."""
+
+    @pytest.fixture(autouse=True)
+    def _forget_the_initial_load(self, view) -> None:
+        # The constructor schedules `read_prefs`; only the keys matter here.
+        view.main_page.run_task.reset_mock()
+
+    @staticmethod
+    def key(name: str, alt: bool = False) -> MagicMock:
+        return MagicMock(key=name, alt=alt, ctrl=alt, shift=False, meta=False)
+
+    def test_the_page_holds_the_handler(self, view, page) -> None:
+        assert page.on_keyboard_event == view._on_key
+
+    def test_the_right_bracket_goes_forward(self, view) -> None:
+        view._total = 25
+        view._page_number = 1
+
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_called_once_with(view._on_page_change, 2)
+
+    def test_the_left_bracket_goes_back(self, view) -> None:
+        view._total = 25
+        view._page_number = 2
+
+        view._on_key(self.key("["))
+
+        view.main_page.run_task.assert_called_once_with(view._on_page_change, 1)
+
+    def test_the_first_page_has_nothing_before_it(self, view) -> None:
+        view._total = 25
+        view._page_number = 1
+
+        view._on_key(self.key("["))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_the_last_page_has_nothing_after_it(self, view) -> None:
+        view._total = 25
+        view._page_number = 2
+
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_a_spanish_keyboard_sends_altgr(self, view) -> None:
+        # AltGr arrives as Ctrl+Alt; the brackets still page, because that is the
+        # only way to type them on an es-ES layout.
+        view._total = 25
+        view._page_number = 1
+
+        view._on_key(self.key("]", alt=True))
+
+        view.main_page.run_task.assert_called_once_with(view._on_page_change, 2)
+
+    def test_a_focused_field_keeps_its_brackets(self, view) -> None:
+        view._total = 25
+        view._page_number = 1
+        view._has_focus(MagicMock())
+
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_leaving_the_field_gives_the_keys_back(self, view) -> None:
+        view._total = 25
+        view._page_number = 1
+        view._has_focus(MagicMock())
+        view._lost_focus(MagicMock())
+
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_called_once_with(view._on_page_change, 2)
+
+    def test_an_open_dialog_keeps_its_brackets(self, view) -> None:
+        view._total = 25
+        view._page_number = 1
+        dialog = MagicMock()
+        dialog.open = True
+        view.main_page.overlay = [dialog]
+
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_another_key_does_nothing(self, view) -> None:
+        view._total = 25
+
+        view._on_key(self.key("a"))
+
+        view.main_page.run_task.assert_not_called()
+
+    @pytest.mark.parametrize(
+        ("total", "size", "pages"),
+        [(25, 15, 2), (30, 15, 2), (31, 15, 3), (1, 15, 1), (0, 15, 1)],
+    )
+    def test_the_page_count(self, view, total, size, pages) -> None:
+        view._total = total
+        view._page_size = size
+
+        assert view._page_count() == pages
+
+
 class TestAfterAdd(PageTest):
     """The band is refreshed with the rows after adding stamps."""
 

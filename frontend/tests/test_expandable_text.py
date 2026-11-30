@@ -20,6 +20,7 @@ class TestExpandableText:
 
         assert block._text.max_lines == 2
         assert block._text.tooltip == LONG
+        assert block._text.text_align == ft.TextAlign.JUSTIFY
         assert block._link.visible is True
         assert block._link.content.value == _("common.more")
 

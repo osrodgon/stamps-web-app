@@ -166,6 +166,7 @@
         "invalid_price": "El precio debe ser un número con punto, p. ej. 12.50 o 0.018.",
         "references_failed": "Los estados y las ubicaciones no están disponibles: tu ejemplar se guarda sin ellos.",
         "catalogue_readonly": "Datos del catálogo · sólo puedes editar tu ejemplar",
+        "catalogue_readonly_short": "Catálogo · sólo lectura",
         "empty_stamps": "Esta serie no tiene sellos.",
         "no_series_yet": "Esta colección todavía no tiene series.",
         "progress": "{owned} de {total} sellos",

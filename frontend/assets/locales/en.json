@@ -166,6 +166,7 @@
         "invalid_price": "The price must be a number with a dot, e.g. 12.50 or 0.018.",
         "references_failed": "Conditions and locations are unavailable: your copy is saved without them.",
         "catalogue_readonly": "Catalogue data · you can only edit your copy",
+        "catalogue_readonly_short": "Catalogue · read only",
         "empty_stamps": "This series has no stamps.",
         "no_series_yet": "This collection has no series yet.",
         "progress": "{owned} of {total} stamps",

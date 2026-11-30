@@ -28,7 +28,7 @@ is written.
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
 | 2. Series list | L1–L5 | done |
-| 3. Series detail | D1–D5 | D1–D3 done · D4–D5 pending |
+| 3. Series detail | D1–D5 | D1–D4 + D2b (C) done · D5 pending |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
 overview or the detail beyond one test that pins `description`.
@@ -264,14 +264,37 @@ slip through afterwards.
     `YOUR COPY` caption and adds with the admin's bare plus (`ActionIcon`, grey → green),
     not a text button. The copy block has a fixed `COPY_HEIGHT` (100), so a card with and
     without a copy end at the same line; the form drops the fixed height. Backend test pins
-    `description` in the detail. Tests: 29 in `test_collection_stamp_card.py`; frontend
-    **958**, backend **1882**.
+    `description` in the detail; the description is justified through `ExpandableText`.
+    Editing swaps the pencil and the bin for **check** (save,
+    green) and **close** (cancel, red), as the admin's header; the form lost its bottom
+    buttons. The note line is one line with an ellipsis (`expand` + `ELLIPSIS` + tooltip) so
+    a long note no longer runs past the card. The form's labels are uppercased too, so the
+    display and the edit mode speak the same. Tests: 32 in `test_collection_stamp_card.py`;
+    frontend **963**, backend **1882**.
 
-- [ ] **D4 — only the stamps scroll · S**
+- [x] **D4 — only the stamps scroll · S** — done 2026-11-30
   - `collection_issue_page.py`: `_detail_box` is a `Column(expand=True)` with the header, the
     compact specs card and the `Stamps` head fixed; the cards live in their own `ListView`
     with the gutter; the page itself does not scroll.
   - Done when at 1493×900 the head stays put while the cards scroll and the page does not.
+  - **Done 2026-11-30.** The page is a non-scrolling `Column` with the loading/error/detail;
+    `_detail_box` keeps the header, the compact card and the `Stamps` head fixed and ends in
+    `_stamps_list`, a `ListView` with the gutter that holds the empty text and the cards.
+    Checked at 1493×900 and 1100×800: the header stays and the cards scroll; the page does
+    not. Tests: 26 in `test_collection_issue_page.py`; frontend **960**.
+
+- [x] **D2b — no duplicate title, actions on the date line · S** — done 2026-11-30
+  - The name leaves the body: `IssueHeaderSection(hide_name=True)` drops the title row and
+    the breadcrumb carries it. The header keeps only the add plus.
+  - The arrows, the `1 / 26` counter and the bin share the **date line** (variant C of
+    `mockups/collection-series-detail-head-compare.html`): after the three pills, a spacer
+    pushes the read-only chip and the actions to the right, so no footer bar is added and the
+    page keeps the height.
+  - The chip's label shrank to `collections.catalogue_readonly_short` (`Catalogue · read
+    only` / `Catálogo · sólo lectura`) — at 1024 the long sentence pushed the printed figure
+    off the line — and the full sentence travels in the chip's tooltip.
+  - Checked in the app at 1493 and 1024; the canonical `collection-series-detail-v2.html` was
+    redrawn the same way (and its not-owned card now uses the plus). Frontend **966**.
 
 - [ ] **D5 — close-out · S**
   - Browser pass at 1493×900 and 1100×800; screenshot next to
