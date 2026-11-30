@@ -104,6 +104,17 @@ class TestGetSeries(ServiceTest):
         assert query["name"] == ["Isabel"]
         assert query["year"] == ["1850-1860"]
 
+    async def test_all_is_left_out_and_a_filter_travels(self, service, response):
+        with patch.object(
+            service, "_make_request", new_callable=AsyncMock, return_value=response
+        ) as mock_request:
+            await service.get_series(7, completion="all")
+            await service.get_series(7, completion="open")
+
+        urls = [call.kwargs["url"] for call in mock_request.call_args_list]
+        assert "completion" not in urls[0]
+        assert "completion=open" in urls[1]
+
     async def test_a_network_error_is_none(self, service):
         with patch.object(
             service, "_make_request", new_callable=AsyncMock, return_value=None

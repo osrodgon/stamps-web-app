@@ -104,7 +104,8 @@ class TestFilters(PageTest):
             view._to_year,
             view._sort,
         ]
-        assert isinstance(controls[-1], ft.Container)
+        assert controls[4] is view._chips
+        assert len(controls) == 5
 
     def test_the_two_year_boxes_are_numbers(self, view):
         assert view._from_year.keyboard_type == ft.KeyboardType.NUMBER
@@ -214,6 +215,7 @@ class TestRender(PageTest):
         assert view._rows_box.visible is False
         assert view._empty_text.visible is True
         assert view._empty_text.value == "collections.no_series_yet"
+        assert view._empty_action.visible is True
         assert view._pagination.visible is False
 
     def test_an_empty_filter_result_says_so(self, view, mocker):
@@ -227,6 +229,21 @@ class TestRender(PageTest):
         view._render([])
 
         assert view._empty_text.value == "collections.empty_series"
+        assert view._empty_action.visible is False
+
+
+    def test_an_empty_completion_result_says_so(self, view, mocker):
+        mocker.patch(
+            "pages.collection.collection_series_page._",
+            side_effect=lambda key, **values: key,
+        )
+        view._pagination.update_state = MagicMock()
+        view._completion = "open"
+
+        view._render([])
+
+        assert view._empty_text.value == "collections.empty_series"
+        assert view._empty_action.visible is False
 
 
 class TestCollectionLoading(PageTest):
@@ -236,7 +253,16 @@ class TestCollectionLoading(PageTest):
         response = MagicMock()
         response.status_code = 200
         response.json.return_value = {
-            "data": [{"id": 7, "name": "Isabel II", "series": 3, "stamps": 9}]
+            "data": [
+                {
+                    "id": 7,
+                    "name": "Isabel II",
+                    "series": 3,
+                    "stamps": 9,
+                    "open": 1,
+                    "complete": 2,
+                }
+            ]
         }
         view._collection_service.get_collections = AsyncMock(return_value=response)
 
@@ -249,6 +275,8 @@ class TestCollectionLoading(PageTest):
         assert view._column.controls[0] is view._summary_band
         assert view._summary_band.content.controls[-1] is view._filters
         assert view._filters not in view._column.controls
+        assert view._chips._counts["open"].value == "1"
+        assert view._chips._counts["complete"].value == "2"
 
     async def test_a_missing_collection_goes_back_to_the_list(self, view):
         view.show_notification = AsyncMock()
@@ -318,3 +346,37 @@ class TestAfterAdd(PageTest):
         assert len(tasks) == 2
         assert view._load_collection in tasks
         assert view.load_series in tasks
+
+
+class TestCompletion(PageTest):
+    """The chips choose what the list asks for."""
+
+    def test_it_starts_on_all(self, view) -> None:
+        assert view._completion == "all"
+
+    def test_choosing_a_chip_resets_the_page_and_reloads(self, view) -> None:
+        view._page_number = 3
+        view.main_page.run_task.reset_mock()
+
+        view._on_completion_change("open")
+
+        tasks = [call.args[0] for call in view.main_page.run_task.call_args_list]
+        assert view._completion == "open"
+        assert view._page_number == 1
+        assert view.load_series in tasks
+
+    async def test_the_load_sends_the_completion(self, view) -> None:
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "data": {"issues": [], "pagination": {"total": 0, "page": 1}}
+        }
+        view._item_service.get_series = AsyncMock(return_value=response)
+        view._pagination.update_state = MagicMock()
+        view._completion = "open"
+
+        await view.load_series()
+
+        assert (
+            view._item_service.get_series.await_args.kwargs["completion"] == "open"
+        )

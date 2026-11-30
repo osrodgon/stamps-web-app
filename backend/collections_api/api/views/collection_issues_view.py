@@ -84,6 +84,13 @@ class CollectionIssuesView(Logger, APIView):
                 description="`asc` (default) or `desc`.",
                 required=False,
             ),
+            OpenApiParameter(
+                name="completion",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                description="`all` (default), `open` or `complete`.",
+                required=False,
+            ),
         ],
         responses={
             status.HTTP_200_OK: standardized_response(
@@ -136,6 +143,7 @@ class CollectionIssuesView(Logger, APIView):
             year=(request.query_params.get("year") or "").strip(),
             sort_by=request.query_params.get("sortBy") or "date",
             order=request.query_params.get("order") or "asc",
+            completion=(request.query_params.get("completion") or "all").strip(),
         )
 
         return Response(

@@ -27,7 +27,7 @@ is written.
 | --- | --- | --- |
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
-| 2. Series list | L1–L5 | L1–L3c done · L4–L5 pending |
+| 2. Series list | L1–L5 | L1–L4b done · L5 pending |
 | 3. Series detail | D1–D5 | not started |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
@@ -195,13 +195,31 @@ slip through afterwards.
   - Tests: 23 in `test_issue_progress_card.py` (hover only when the row can open, shadow up
     and down, pointer); frontend suite **922**.
 
-- [ ] **L4 — `All · Open · Complete` · M (backend + frontend)**
-  - [ ] Backend: `completion=all|open|complete` on `/collections/<pk>/issues/`, whitelisted,
+- [x] **L4 — `All · Open · Complete` · M (backend + frontend)** — done 2026-11-30
+  - [x] Backend: `completion=all|open|complete` on `/collections/<pk>/issues/`, whitelisted,
         `open` + `complete` add up to the total.
-  - [ ] Frontend: `CompletionChips` in the filter card, counts from the overview row; the
+  - [x] Frontend: `CompletionChips` in the filter row, counts from the overview row; the
         service sends the key and the page resets to page 1.
   - Uses `collections.filter_*`.
   - Done when the chips and the band never disagree.
+  - **Done 2026-11-30.** `completion` filters on the existing annotations (two queries
+    still); the chips sit in the band's filter row with their counts from the overview.
+    Real pass at 1440/1024: `Open` selected returns the open series with its amber edge
+    and the band/chips agree. **Found and fixed**: an empty filtered result said "This
+    collection has no series yet" and offered "Add your first stamp"; now it says "No
+    series match these filters" and hides the action. Backend **1880** / frontend **934**.
+
+- [x] **L4b — the details the pass found · XS** — done 2026-11-30
+  - The chips carry the mockup's dots (amber for Open, green for Complete; All has none).
+  - The collection cards use a new soft shadow (`SOFT_SHADOW_BLUR` 4 / 0.10) instead of the
+    auth cards' 15 / 0.2; the rows' hover lifts it only to 8 / 0.14.
+  - The open row's amber edge is a 3 px strip inside a clipped card, so it follows the
+    rounded corners instead of ending square; the 1 px outline is kept and the content does
+    not move.
+  - The filter row fills the card: the trailing expanding spacer is gone, so the series
+    name takes the leftover width and the chips end at the right edge.
+  - 23 tests in `test_issue_progress_card.py` and 8 in `test_completion_chips.py`; frontend
+    **935**. Checked at 1440.
 
 - [ ] **L5 — close-out · S**
   - Browser pass at 1493×900 and 1024×800; screenshot next to `collection-series-v2.html`;

@@ -48,8 +48,8 @@ class CollectionItem(models.Model):
         related_name='collection_items_condition_type'
     )
     
-    price_paid = models.DecimalField(max_digits=10,
-        decimal_places=2,
+    price_paid = models.DecimalField(max_digits=11,
+        decimal_places=3,
         null=True,
         blank=True
     )

@@ -22,8 +22,8 @@ from components.colors import (
 )
 from components.constants import (
     CARD_BORDER_RADIUS,
-    CARD_SHADOW_BLUR,
-    CARD_SHADOW_OPACITY,
+    SOFT_SHADOW_BLUR,
+    SOFT_SHADOW_OPACITY,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
 )
@@ -134,8 +134,8 @@ class CollectionSummaryBand(ft.Container):
         self.border = ft.Border.all(1, ROW_BORDER)
         self.border_radius = CARD_BORDER_RADIUS
         self.shadow = ft.BoxShadow(
-            blur_radius=CARD_SHADOW_BLUR,
-            color=ft.Colors.with_opacity(CARD_SHADOW_OPACITY, ft.Colors.BLACK),
+            blur_radius=SOFT_SHADOW_BLUR,
+            color=ft.Colors.with_opacity(SOFT_SHADOW_OPACITY, ft.Colors.BLACK),
             offset=ft.Offset(0, 2),
         )
         self.visible = self._total > 0

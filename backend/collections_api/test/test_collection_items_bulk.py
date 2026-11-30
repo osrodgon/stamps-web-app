@@ -142,7 +142,7 @@ class TestScopes:
 
         item.refresh_from_db()
         assert item.quantity == 2
-        assert str(item.price_paid) == "7.50"
+        assert str(item.price_paid) == "7.500"
 
     def test_a_new_copy_carries_only_the_collection_and_the_stamp(
         self, collection_issues_catalogue, unowned_stamp

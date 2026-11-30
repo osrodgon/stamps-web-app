@@ -20,8 +20,8 @@ from components.buttons.action_icon import ActionIcon
 from components.colors import BG_ALT, DARK_IMG_BG, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
-    CARD_SHADOW_BLUR,
-    CARD_SHADOW_OPACITY,
+    SOFT_SHADOW_BLUR,
+    SOFT_SHADOW_OPACITY,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
 )
@@ -87,8 +87,8 @@ class CollectionCard(ft.Container):
         self.border_radius = CARD_BORDER_RADIUS
         self.clip_behavior = ft.ClipBehavior.ANTI_ALIAS
         self.shadow = ft.BoxShadow(
-            blur_radius=CARD_SHADOW_BLUR,
-            color=ft.Colors.with_opacity(CARD_SHADOW_OPACITY, ft.Colors.BLACK),
+            blur_radius=SOFT_SHADOW_BLUR,
+            color=ft.Colors.with_opacity(SOFT_SHADOW_OPACITY, ft.Colors.BLACK),
             offset=ft.Offset(0, 2),
         )
         if on_open is not None:

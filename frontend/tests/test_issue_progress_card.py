@@ -128,7 +128,11 @@ class TestFigures:
     @staticmethod
     def __texts(row: IssueProgressCard) -> list[str]:
         """Every text the row painted."""
-        figures = row.content.controls[0].content.controls[3]
+        body = row.content
+        if isinstance(body, ft.Stack):
+            body = body.controls[1]
+        open_area = body.content.controls[0]
+        figures = open_area.content.controls[3]
         return [
             control.value
             for figure in figures.controls
@@ -216,21 +220,21 @@ class TestCompletion:
 
         assert row._completion is None
 
-    def test_an_open_series_has_the_amber_edge_and_keeps_the_cover_in_place(
-        self,
-    ) -> None:
+    def test_an_open_series_has_a_rounded_amber_strip(self) -> None:
         row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
 
-        assert row.border.left.width == 3
-        assert row.border.left.color == AMBER_INK
-        assert row.padding.left == 8
-        assert row.padding.right == 10
+        assert row._bar is not None
+        assert row._bar.width == 3
+        assert row._bar.bgcolor == AMBER_INK
+        assert row._bar.border_radius.top_left == 8
+        assert row.border.left.width == 1
+        assert row.clip_behavior == ft.ClipBehavior.ANTI_ALIAS
 
-    def test_a_complete_series_has_the_hairline(self) -> None:
+    def test_a_complete_series_has_no_strip(self) -> None:
         row = Rows.build(Rows.data(owned_stamps=5, total_stamps=5))
 
+        assert row._bar is None
         assert row.border.left.width == 1
-        assert row.padding.left == 10
 
 
 class TestHover:
@@ -252,7 +256,7 @@ class TestHover:
         row._handle_hover(SimpleNamespace(data=False))
 
         assert row.mouse_cursor == ft.MouseCursor.CLICK
-        assert lifted == base + 10
+        assert lifted == base + 4
         assert hovered_color == BG_ALT
         assert row.bgcolor == ft.Colors.WHITE
         assert row.shadow.blur_radius == base

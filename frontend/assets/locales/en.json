@@ -163,7 +163,7 @@
         "remove": "Remove",
         "remove_confirm": "Remove your copy of \"{name}\"?",
         "invalid_quantity": "The quantity must be 1 or more.",
-        "invalid_price": "The price must be a number with a dot, e.g. 12.50.",
+        "invalid_price": "The price must be a number with a dot, e.g. 12.50 or 0.018.",
         "references_failed": "Conditions and locations are unavailable: your copy is saved without them.",
         "catalogue_readonly": "Catalogue data · you can only edit your copy",
         "empty_stamps": "This series has no stamps.",
