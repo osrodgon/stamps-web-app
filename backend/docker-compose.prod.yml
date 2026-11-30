@@ -7,8 +7,12 @@ services:
       - .env
     ports:
       - "80:8000"
-    # Run Gunicorn
-    command: gunicorn --workers 4 --bind 0.0.0.0:8000 _backend.wsgi:application
+    # The migrations are the schema: apply them, then hand the process to
+    # gunicorn (`exec`, so it stays PID 1 and receives the signals). Idempotent,
+    # and the only migration step a deployment has.
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             exec gunicorn --workers 4 --bind 0.0.0.0:8000 _backend.wsgi:application"
 
     networks:
       - stamps-network

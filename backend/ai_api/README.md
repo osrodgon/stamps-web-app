@@ -237,6 +237,19 @@ evidence. A source that fails is logged and the walk continues.
 endpoint for one series; the command fills the catalogue. There is no queue, no Celery
 and no worker container.
 
+## Probing the sources: `ai_sources_probe`
+
+The diagnostic that produced `memory-bank/ai-sources-spike.md`: it reaches Colnect,
+Delcampe, Iberphil and Fesofi, records what each one answers (status, `robots.txt`,
+response shape) and writes the raw evidence as JSON. It is a one-off tool — the pipeline
+does not call it.
+
+```bash
+python manage.py ai_sources_probe
+python manage.py ai_sources_probe --source fesofi --delay 10
+python manage.py ai_sources_probe --json /tmp/probe.json
+```
+
 ## Tests
 
 ```bash

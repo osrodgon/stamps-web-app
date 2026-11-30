@@ -23,7 +23,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12' # Use your required Python version
+          python-version: '3.13' # Same version as the images (backend/Dockerfile.*)
           
       - name: Install Dependencies
         working-directory: ./backend
@@ -52,6 +52,19 @@ jobs:
       #     pip install flake8
       #     flake8 .
   
+      # ----------------------------------------------------
+      # Every model change must ship its migration
+      # ----------------------------------------------------
+      # The migrations are the schema now: without this, a model edited without
+      # `makemigrations` passes the suite (the test database is built from the
+      # models) and then fails in production, where `migrate` has nothing to
+      # apply. RUNNING_TESTS keeps the settings on SQLite; no connection needed.
+      - name: Check the migrations are up to date
+        working-directory: ./backend
+        env:
+          RUNNING_TESTS: "True"
+        run: python manage.py makemigrations --check --dry-run
+
       # ----------------------------------------------------
       # Run Pytest with Coverage
       # ----------------------------------------------------
@@ -82,7 +95,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13' # Same version as the images (frontend/Dockerfile.*)
           
       - name: Install Frontend Dependencies
         working-directory: ./frontend

@@ -28,7 +28,7 @@ is written.
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
 | 2. Series list | L1–L5 | done |
-| 3. Series detail | D1–D5 | D1–D4 + D2b (C) done · D5 pending |
+| 3. Series detail | D1–D5 | done (D5 closed 2026-11-30) |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
 overview or the detail beyond one test that pins `description`.
@@ -296,9 +296,38 @@ slip through afterwards.
   - Checked in the app at 1493 and 1024; the canonical `collection-series-detail-v2.html` was
     redrawn the same way (and its not-owned card now uses the plus). Frontend **966**.
 
-- [ ] **D5 — close-out · S**
-  - Browser pass at 1493×900 and 1100×800; screenshot next to
-    `collection-series-detail-v2.html`; suites; memory bank.
+- [x] **D5 — close-out · S** — done 2026-11-30
+  - Browser pass at 1493×900 and 1100×800 with the real data. The screen holds the
+    mockup's shape: the crumb carries the name (no `h1`), the date line carries the three
+    pills, the read-only chip, the arrows, `1 / 25` and the bin; the compact card is the
+    same block, the `Stamps` head has its summary beside it, the cards are two per row and
+    the copy is the row of five. At 1100 the print shop wraps, the date line still fits and
+    the copy labels have room.
+  - Two things the pass found and fixed: the date read **"29 de December of 1975"** — the
+    English form was the Spanish sentence with English words (`fmt_date`), now
+    `29 December 1975`, as the mockup draws it, and the Spanish months went lowercase
+    (`junio`, not `Junio`); and the card's `Face Value` / `Color` were two lines where the
+    mockup has one, which made every card taller than the drawing.
+  - Frontend **1015** / backend **1915**.
+
+- [x] **D5b — migrations, backups and the maintenance commands · M (backend)** — done 2026-11-30
+  - The detail close-out grew a second half on 2026-11-30: production cannot migrate a
+    schema change and the `system` restore fails. Diagnosis and decisions are in
+    `progress.md` ("D5b — migrations, backups and the maintenance commands").
+  - **Decisions taken (2026-11-30)**: the production database was already restored to the
+    latest version, so **no adoption step** is written; `datadesk` enters the `stamps`
+    group; `users_api` and `config_api` stay inside `stamps`;
+    `stamps_clean_migrations` leaves the repository.
+  - **`stamps_db_reset` is done (2026-11-30)**: drop every table, then apply the committed
+    migrations; `--regenerate-migrations` adds the clean + `makemigrations` pair. 15 tests.
+  - **Everything else is in**: the migrations are un-ignored (the files are there to
+    `git add`), `stamps_clean_migrations` is gone, the production start runs
+    `migrate --noinput` before `gunicorn`, CI runs `makemigrations --check`, the three
+    commands share `config_api.db_groups.AppGroups`, backups use natural keys on both
+    sides, the restore repairs the content types and runs `migrate`, `clear_data` offers a
+    backup and needs `--yes` with `--noinput`, and the three READMEs describe all of it.
+    Restore of an old `system` dump reproduced and fixed in a scratch database.
+    18 tests; backend **1915**.
 
 ---
 

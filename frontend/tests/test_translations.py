@@ -82,7 +82,7 @@ class TestTranslate:
 
     def test_translate_nested_months_spanish(self) -> None:
         result = Translations.translate("date.months.6", language="es")
-        assert result == "Junio"
+        assert result == "junio"
 
 
 class TestUnderscoreFunction:

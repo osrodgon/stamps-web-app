@@ -270,6 +270,34 @@ y los rótulos del formulario también van en mayúsculas.
 scrollea; cabecera, ficha y `Stamps` quedan fijos y sólo se mueven las tarjetas. Frontend
 **966** / backend **1882**. Lo siguiente es **D5** (cierre del detalle).
 
+**D5b hecho (2026-11-30): migraciones, backups y comandos de mantenimiento.** Las
+migraciones salen del `.gitignore` (los ficheros están en el árbol para `git add`),
+`stamps_clean_migrations` desaparece y el arranque de prod es
+`migrate --noinput && exec gunicorn`, con `makemigrations --check` en CI. `config_api/db_groups.py`
+(`AppGroups`) es la única lista de apps para backup, restore y clear: `datadesk` dentro,
+`health_api` fuera, `users_api` y `config_api` dentro. Los dumps van con claves naturales en
+los dos lados; el restore hace copia previa, borra los content types cuando el fixture los
+trae, carga con `--ignorenonexistent` y ejecuta `migrate` al final —así se arregló el fallo
+real de `system`, reproducido y resuelto en una base de usar y tirar—; `clear_data` ofrece
+backup y exige `--yes` con `--noinput`. **Decidido**: la base de prod ya estaba restaurada,
+así que no hay paso de adopción. Detalle en `progress.md` (D5b) y en la checklist.
+
+**Un paso único en la base de prod (2026-11-30)**: sus tablas son anteriores a las
+migraciones, así que `django_migrations` no las conoce y el primer arranque con `migrate`
+intentaría crearlas otra vez. Antes del primer despliegue con este código hay que ejecutar
+`python manage.py migrate --fake` una vez: marca todas como aplicadas y no toca ninguna
+tabla; después sólo se aplican las nuevas. Está escrito en la sección de producción del
+README.
+
+**`stamps_db_reset`, el último recurso (2026-11-30)**: deja una base vacía con su esquema
+para poder restaurar después (`full`, `stamps` o `system`). Borra todas las tablas
+(`DROP TABLE … CASCADE`, no el esquema, para no llevarse las extensiones), echa a las demás
+conexiones de gunicorn, y aplica las migraciones; `--regenerate-migrations` añade el borrado
+y `makemigrations` —los cuatro pasos— porque regenerar es lo que provocó la deriva: en una
+base vacía colapsa `collection_items.0002` en un `0001` nuevo. `--noinput` exige `--yes` y
+en modo interactivo hay que teclear el nombre de la base. Probado en una base de usar y
+tirar: 31 tablas, 20 ficheros en 18 apps, mismas 31 tablas al final. Backend **1897**.
+
 **Cambiar de serie ya no rehace la pantalla (2026-11-30)**: en el detalle, las flechas y
 `[`/`]` reconstruían la página entera (cuerpo en blanco con la barra fina y tres peticiones).
 Ahora `route_change` pregunta antes a la pantalla (`takes_route`) y, si la ruta es otra serie
