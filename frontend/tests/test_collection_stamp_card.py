@@ -72,6 +72,7 @@ class Cards:
             "market_value_mnh": "300.00",
             "market_value_used": "30.00",
             "issue_year": "1850",
+            "description": "Un sello de prueba. " * 12,
             "item": item,
         }
 
@@ -84,11 +85,11 @@ class Cards:
         return page
 
     @classmethod
-    def build(cls, item: dict = None, **callbacks) -> CollectionStampCard:
+    def build(cls, item: dict = None, stamp: dict = None, **callbacks) -> CollectionStampCard:
         """A card with the callbacks the test needs."""
         return CollectionStampCard(
             cls.page(),
-            cls.stamp(item),
+            stamp if stamp is not None else cls.stamp(item),
             "en",
             condition_types=[{"id": 1, "name": "Mint"}, {"id": 2, "name": "Used"}],
             locations=[{"id": 2, "name": "Album 1"}],
@@ -107,13 +108,24 @@ class TestDisplay:
         assert "Mint" in texts
         assert "Album 1" in texts
         assert "Small thin on the back" in texts
+        assert "CONDITION" in texts
+        assert "QUANTITY" in texts
+        assert "LOCATION" in texts
 
     def test_a_stamp_without_a_copy_offers_to_add_it(self):
         card = Cards.build()
 
         texts = Texts.of(card._copy_box)
+        actions = [
+            control
+            for control in Texts.walk(card._copy_box)
+            if isinstance(control, ft.IconButton)
+        ]
 
-        assert _("collections.add_my_copy") in texts
+        assert _("collections.your_copy").upper() in texts
+        assert _("collections.no_copy") in texts
+        assert [action.icon for action in actions] == [ft.Icons.ADD]
+        assert actions[0].tooltip == _("collections.add_my_copy")
 
     def test_set_item_repaints_and_reports(self):
         changed = MagicMock()
@@ -131,7 +143,7 @@ class TestDisplay:
         card.set_item(None)
 
         assert card.item is None
-        assert _("collections.add_my_copy") in Texts.of(card._copy_box)
+        assert _("collections.no_copy") in Texts.of(card._copy_box)
 
 
 class TestCatalogue:
@@ -148,8 +160,25 @@ class TestCatalogue:
         assert "Negro" in texts
 
     def test_the_picture_is_big_enough_to_read(self):
-        """The mockup's 96 read small in a two-column card; it is 128 now."""
-        assert CollectionStampCard.PLATE_SIZE == 128
+        """The mockup's 96 read small in a two-column card; it is 176 now."""
+        assert CollectionStampCard.PLATE_SIZE == 176
+
+    def test_it_paints_the_description(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        assert any(
+            "Un sello de prueba." in text for text in Texts.of(card.content)
+        )
+
+    def test_a_stamp_without_description_paints_none(self) -> None:
+        data = Cards.stamp()
+        data.pop("description")
+
+        card = Cards.build(stamp=data)
+
+        assert not any(
+            "Un sello de prueba." in text for text in Texts.of(card.content)
+        )
 
     def test_it_shows_both_values_as_pills(self):
         card = Cards.build(Cards.ITEM)
@@ -189,9 +218,23 @@ class TestFormLook:
 
 
 class TestCopyGrid:
-    """Six fields in two rows of three, under the `YOUR COPY` caption."""
+    """Five fields in one row, with the note on its own line."""
 
-    def test_it_is_a_grid_of_six_cells(self):
+    def test_the_copy_block_keeps_its_height_with_or_without_a_copy(self) -> None:
+        owned = Cards.build(Cards.ITEM)
+        unowned = Cards.build()
+
+        assert owned._copy_box.height == CollectionStampCard.COPY_HEIGHT
+        assert unowned._copy_box.height == CollectionStampCard.COPY_HEIGHT
+
+    def test_the_form_keeps_its_own_height(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        card._start_edit(None)
+
+        assert card._copy_box.height is None
+
+    def test_it_is_a_grid_of_five_cells(self):
         card = Cards.build(Cards.ITEM)
 
         rows = [
@@ -202,8 +245,8 @@ class TestCopyGrid:
             and all(isinstance(cell, ft.Column) for cell in control.controls)
         ]
 
-        assert len(rows) == 2
-        assert all(len(row.controls) == 3 for row in rows)
+        assert len(rows) == 1
+        assert len(rows[0].controls) == 5
 
     def test_it_offers_the_pencil_then_the_bin(self):
         """Both icons, the app's look, edit before delete."""
@@ -221,18 +264,6 @@ class TestCopyGrid:
         ]
         assert actions[0].tooltip == _("collections.edit")
         assert actions[1].tooltip == _("collections.remove")
-
-    def test_a_stamp_without_a_copy_offers_no_actions(self):
-        """Nothing to edit and nothing to delete: only the button to add it."""
-        card = Cards.build()
-
-        actions = [
-            control
-            for control in Texts.walk(card._copy_box)
-            if isinstance(control, ft.IconButton)
-        ]
-
-        assert actions == []
 
     def test_the_form_does_not_carry_the_remove_button(self):
         """Removing is the bin beside the pencil, not a button under the fields."""

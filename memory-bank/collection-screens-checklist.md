@@ -28,7 +28,7 @@ is written.
 | 0. Base | X0, K0 | done |
 | 1. Collections (overview) | O1–O4 | done |
 | 2. Series list | L1–L5 | done |
-| 3. Series detail | D1–D5 | D1–D2 done · D3–D5 pending |
+| 3. Series detail | D1–D5 | D1–D3 done · D4–D5 pending |
 
 Suites at the start: **backend 1.869 / frontend 887**. No backend change is needed for the
 overview or the detail beyond one test that pins `description`.
@@ -251,11 +251,21 @@ slip through afterwards.
     False`, so it truncates in the whole row) and the arrows/counter/bin. The admin keeps
     `False`. Checked at 1493. Tests: 5 in `test_issue_header_section.py`; frontend **955**.
 
-- [ ] **D3 — the stamp card · M**
+- [x] **D3 — the stamp card · M** — done 2026-11-30
   - `collection_stamp_card.py`: plate 128 → 176, description with `ExpandableText(max_lines=2)`,
     «Your copy» `CELLS_PER_ROW` 3 → 5, a stamp the user does not own as one row.
   - Backend test: the detail's stamp still carries `description`.
   - Done when the two-per-row card is ~240 tall with the copy included and save/remove work.
+  - **Done 2026-11-30.** Plate 128 → 176 (picture 168), the stamp's description under the
+    pills with `ExpandableText(max_lines=2)`, «Your copy» as one row of five (the note, when
+    it exists, is a line under it) and the not-owned case as one line. Checked at 1493; the
+    description is real and clamps with `more`; the copy labels are uppercased in the
+    component (`str.upper()`), as the compact specs card. The not-owned card keeps the
+    `YOUR COPY` caption and adds with the admin's bare plus (`ActionIcon`, grey → green),
+    not a text button. The copy block has a fixed `COPY_HEIGHT` (100), so a card with and
+    without a copy end at the same line; the form drops the fixed height. Backend test pins
+    `description` in the detail. Tests: 29 in `test_collection_stamp_card.py`; frontend
+    **958**, backend **1882**.
 
 - [ ] **D4 — only the stamps scroll · S**
   - `collection_issue_page.py`: `_detail_box` is a `Column(expand=True)` with the header, the
