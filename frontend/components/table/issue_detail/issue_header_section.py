@@ -39,6 +39,9 @@ class IssueHeaderSection(ft.Container):
             its bin here (plan D2).
         subtitle_trailing: Controls that go at the end of the date line. The
             collection detail puts its read-only chip here.
+        badges_in_subtitle: puts the Mint / Used / Printed badges on the date
+            line and leaves the title row to the name and its actions. The
+            collection detail turns it on; the admin keeps `False`.
     """
 
     def __init__(
@@ -52,6 +55,7 @@ class IssueHeaderSection(ft.Container):
         hide_action_icons: bool = False,
         trailing: Optional[list[ft.Control]] = None,
         subtitle_trailing: Optional[list[ft.Control]] = None,
+        badges_in_subtitle: bool = False,
     ) -> None:
         super().__init__()
         self._issue: dict = issue
@@ -63,6 +67,7 @@ class IssueHeaderSection(ft.Container):
         self._hide_action_icons: bool = hide_action_icons
         self._trailing: list[ft.Control] = trailing or []
         self._subtitle_trailing: list[ft.Control] = subtitle_trailing or []
+        self._badges_in_subtitle: bool = badges_in_subtitle
 
         self._original_name: str = self._issue.get("name") or _("ui.no_text_value")
         raw_mint = self._issue.get("market_value_mnh")
@@ -72,6 +77,9 @@ class IssueHeaderSection(ft.Container):
         raw_total = self._issue.get("total_printed")
         self._original_total_printed: str = str(raw_total) if raw_total is not None else "0"
         self._name_container: ft.Container = self._build_name_control()
+        if badges_in_subtitle:
+            #: The name can take the whole row now: the badges are below.
+            self._name_container.expand_loose = False
         self._name_textfield: Optional[ft.TextField] = None
         self._mint_value_container: Optional[ft.Container] = None
         self._mint_textfield: Optional[ft.TextField] = None
@@ -112,11 +120,22 @@ class IssueHeaderSection(ft.Container):
         )
 
     def __subtitle(self) -> ft.Control:
-        """The date, alone unless something travels with it.
+        """The date, with its badges and/or the read-only chip when asked.
 
-        The collection detail adds its read-only chip here; the admin keeps the
-        plain date it always had, so its layout does not change.
+        The admin keeps the plain date it always had. The collection detail adds
+        its chip, and with `badges_in_subtitle` the three pills travel here too,
+        so the title row is only the name and its actions.
         """
+        if self._badges_in_subtitle and self._badges_row is not None:
+            return ft.Row(
+                controls=[
+                    self._date_container,
+                    self._badges_row,
+                    *self._subtitle_trailing,
+                ],
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            )
         if not self._subtitle_trailing:
             return self._date_container
         return ft.Row(
@@ -206,7 +225,7 @@ class IssueHeaderSection(ft.Container):
                 ft.Row(
                     controls=[
                         self._name_container,
-                        self._badges_row,
+                        *([] if self._badges_in_subtitle else [self._badges_row]),
                         ft.Row(
                             controls=(
                                 self._trailing

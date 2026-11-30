@@ -256,7 +256,9 @@ queda el sobrante). Backend **1880** / frontend **935**. Lo siguiente es
 notas sólo si las hay), ~234 px en vez de ~350; el admin no cambia. Los rótulos compactos
 van en mayúsculas con `str.upper()` (no en los locales) y `more` abre con `max_lines=1000`
 (Flet toma `None` como «sin cambio»). Frontend **950**. Lo
-siguiente es **D2** (las píldoras a la línea de la fecha).
+**D2 hecho**: las píldoras Mint/Used/Printed están en la línea de la fecha con el chip de
+«catalogue data», y la fila del título es el nombre (con elipsis) y las flechas/papelera. El
+admin no cambia. Frontend **955**. Lo siguiente es **D3** (la tarjeta del sello).
 
 **Precio con tres decimales (2026-11-30)**: `CollectionItem.price_paid` pasa a
 `max_digits=11, decimal_places=3` (migración local aplicada) para poder guardar 0.018 €
