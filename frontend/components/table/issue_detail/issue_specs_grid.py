@@ -7,10 +7,12 @@ import flet as ft
 
 from components.colors import GREY_700
 from components.form.auto_complete_field import AutoCompleteField
+from components.text.expandable_text import ExpandableText
 from core.translations import _
 from components.constants import (
     CARD_ELEVATION,
     FONT_SIZE_DEFAULT,
+    FONT_SIZE_XS,
 )
 from services.issue_service import IssueService
 
@@ -79,11 +81,15 @@ class IssueSpecsGrid(ft.Card):
 
     Args:
         issue: Issue data dict.
+        compact: the collection detail's short card: three columns, no icons,
+            clamped description and notes only when present. The admin keeps
+            the default `False` and its edit mode.
     """
 
-    def __init__(self, issue: dict) -> None:
+    def __init__(self, issue: dict, compact: bool = False) -> None:
         super().__init__()
         self._issue: dict = issue
+        self._compact: bool = compact
         self._detail_cells: dict[str, ft.Container] = {}
         self._edit_state: dict[str, dict[str, Any]] = {}
         self._description_container: Optional[ft.Container] = None
@@ -97,7 +103,11 @@ class IssueSpecsGrid(ft.Card):
         self._original_perforation: str = issue.get("perforation") or ""
 
         self.elevation = CARD_ELEVATION
-        self.content = self._build_content()
+        if compact:
+            self.margin = ft.Margin(0, 0, 0, 0)
+        self.content = (
+            self._build_compact_content() if compact else self._build_content()
+        )
 
     def _build_cell(self, icon: str, label: str, value: str, col: Optional[dict] = None) -> ft.Container:
         container = ft.Container(
@@ -217,6 +227,82 @@ class IssueSpecsGrid(ft.Card):
             ),
             padding=16,
         )
+
+    def _build_compact_content(self) -> ft.Container:
+        """The collection detail's short card: eight specs, prose, no icons."""
+        issue = self._issue
+        specs = [
+            (_("common.country"), issue.get("country")),
+            (_("common.stamp_type"), issue.get("stamp_type")),
+            (_("common.printer"), issue.get("printer")),
+            (_("stamps.year"), issue.get("year")),
+            (_("common.perforation"), issue.get("perforation")),
+            (_("common.print_type"), issue.get("print_type")),
+            (_("common.artist"), issue.get("artist")),
+            (_("common.paper_type"), issue.get("paper_type")),
+        ]
+        fields = [
+            self._compact_cell(label, value or "-")
+            for label, value in specs
+        ]
+        controls: list = [
+            ft.ResponsiveRow(
+                controls=fields,
+                run_spacing=6,
+                vertical_alignment=ft.CrossAxisAlignment.START,
+            ),
+        ]
+        description = issue.get("description") or ""
+        if description:
+            controls += [
+                ft.Divider(height=1, thickness=1, color=ft.Colors.GREY_300),
+                ft.Column(
+                    controls=[
+                        ft.Text(
+                            _("common.description").upper(),
+                            size=FONT_SIZE_XS,
+                            color=GREY_700,
+                        ),
+                        ExpandableText(description, max_lines=2),
+                    ],
+                    spacing=2,
+                ),
+            ]
+        notes = (issue.get("note") or "").strip()
+        if notes:
+            controls += [
+                ft.Column(
+                    controls=[
+                        ft.Text(
+                            _("common.notes").upper(),
+                            size=FONT_SIZE_XS,
+                            color=GREY_700,
+                        ),
+                        ExpandableText(notes, max_lines=2),
+                    ],
+                    spacing=2,
+                ),
+            ]
+        return ft.Container(
+            content=ft.Column(controls=controls, spacing=4, tight=True),
+            padding=ft.Padding.symmetric(horizontal=12, vertical=6),
+        )
+
+    @staticmethod
+    def _compact_cell(label: str, value: str) -> ft.Container:
+        """One spec of the short card: a small label over its value."""
+        cell = ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(label.upper(), size=FONT_SIZE_XS, color=GREY_700),
+                    ft.Text(value, size=FONT_SIZE_DEFAULT),
+                ],
+                spacing=2,
+                tight=True,
+            ),
+        )
+        cell.col = {"sm": 12, "md": 4}
+        return cell
 
     # --- Edit mode ---
 
