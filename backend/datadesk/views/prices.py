@@ -20,7 +20,7 @@ from django.utils.translation import get_language, gettext_lazy as _
 from django.views.generic import TemplateView
 
 from datadesk.mixins import DataDeskAccessMixin
-from datadesk.prices import PriceQueue
+from datadesk.prices import PriceQueue, PriceTotals
 from datadesk.service import Issue, serialize_stamp, stamp_queryset
 from datadesk.texts import date_text
 
@@ -60,6 +60,7 @@ class PricesView(DataDeskAccessMixin, TemplateView):
         if issue is None:
             return self.empty_context()
 
+        stamps = list(stamp_queryset(issue.pk))
         return {
             "issue": issue,
             "date_text": date_text(issue.date) if issue.date else "",
@@ -67,7 +68,8 @@ class PricesView(DataDeskAccessMixin, TemplateView):
                 "mnh": _amount(issue.market_value_mnh),
                 "used": _amount(issue.market_value_used),
             },
-            "stamps": self.__stamps(issue),
+            "totals": PriceTotals(stamps, issue).as_dict(),
+            "stamps": self.__stamps(stamps, issue),
             "navigation": self.__navigation(issue),
             "queue": self.__counts(),
             "everything": self.everything,
@@ -82,10 +84,10 @@ class PricesView(DataDeskAccessMixin, TemplateView):
             "everything": self.everything,
         }
 
-    def __stamps(self, issue: Issue) -> list[dict[str, Any]]:
+    def __stamps(self, stamps: list, issue: Issue) -> list[dict[str, Any]]:
         """The stamps of the series, each with its two boxes and its picture."""
         rows = []
-        for stamp in stamp_queryset(issue.pk):
+        for stamp in stamps:
             row = serialize_stamp(stamp, issue)
             row["image_url"] = (
                 reverse("datadesk:stamp_image", args=[row["id"]])
@@ -143,6 +145,12 @@ class PricesView(DataDeskAccessMixin, TemplateView):
                 "nothing": str(_("There is nothing to save.")),
                 "failed": str(_("The prices could not be saved.")),
                 "invalid": str(_("That is not a price.")),
+                "sumOfStamps": str(_("Sum of the stamps.")),
+                "useSum": str(_("Use the sum (%(value)s)")),
+                # Both forms travel: the count is only known in the browser, as
+                # the table is typed. Picking one here would say "1 stamps".
+                "missingOne": str(_("%(count)s stamp without a price")),
+                "missingMany": str(_("%(count)s stamps without a price")),
                 "dirty": str(_("There are prices typed but not saved on this series.")),
             },
         }

@@ -1016,14 +1016,6 @@ msgid "Used price, whole series"
 msgstr "Used price, whole series"
 
 #. datadesk/templates/datadesk/prices.html
-msgid ""
-"The two prices of the series describe the complete set; the ones of each "
-"stamp, the piece on its own."
-msgstr ""
-"The two prices of the series describe the complete set; the ones of each "
-"stamp, the piece on its own."
-
-#. datadesk/templates/datadesk/prices.html
 msgid "No picture"
 msgstr "No picture"
 
@@ -1098,3 +1090,25 @@ msgid "%(count)s stamp"
 msgid_plural "%(count)s stamps"
 msgstr[0] "%(count)s stamp"
 msgstr[1] "%(count)s stamps"
+
+msgid "Series prices"
+msgstr "Series prices"
+
+msgid ""
+"Type the stamps first: the series prices are the sum of what you type, and "
+"you can override them."
+msgstr ""
+"Type the stamps first: the series prices are the sum of what you type, and "
+"you can override them."
+
+msgid "Sum of the stamps."
+msgstr "Sum of the stamps."
+
+msgid "Use the sum (%(value)s)"
+msgstr "Use the sum (%(value)s)"
+
+msgid "%(count)s stamp without a price"
+msgstr "%(count)s stamp without a price"
+
+msgid "%(count)s stamps without a price"
+msgstr "%(count)s stamps without a price"

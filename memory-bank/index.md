@@ -24,9 +24,14 @@ read this before writing anything.
 you need to choose a task.
 
 ### Plans
-Only one plan is still open: **`user-settings-plan.md`** (E0–E6: the `Settings` and `Profile`
-entries of the drawer). A new piece of work gets its plan here while it is being built; when it
-closes, the plan moves to `archive/`.
+Two are open:
+
+- **`datadesk-research-plan.md`** — the AI API inside DataDesk: look a series up, review the
+  proposal, update it or create it (R0–R7; the first version searches by name).
+- **`user-settings-plan.md`** — E0–E6, the `Settings` and `Profile` entries of the drawer.
+
+A new piece of work gets its plan here while it is being built; when it closes, the plan moves
+to `archive/`.
 
 ### `frontend-testing-patterns.md`
 How the frontend suite is written: mocking, fixtures, what can and cannot be built without a page.

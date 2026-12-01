@@ -39,6 +39,11 @@ log: `archive/datadesk-implementation-plan.md`.
 
 ### AI API inside DataDesk
 
+**Planned in `datadesk-research-plan.md`** (2026-12-01): R0 mockup · R1 the pipeline to a
+service · R2 the screen by name, updating · R3 create · R4 blocks by name · R5 lookup by
+Fesofi code · R6 blocks by range · R7 keep the evidence. The first version starts on R0–R2.
+
+
 - [ ] **Research a series from DataDesk and apply what the sources support** (asked 2026-12-01).
       The AI API works and no app calls it: `POST /api/v1/issues/extraction/` returns the facts, the
       observations with the page behind each one, the valuation by condition and the `gaps`, but it
@@ -156,6 +161,17 @@ boxes, and an empty box writes `NULL` and shows `—`.
   with real data: the focus lands on the first empty box, `Enter` jumps to the
   next stamp, and `Ctrl+Enter` posts the change set and follows to the next
   pending series.
+- **The set closes the series** (2026-12-01, the same day): the two series prices moved from the
+  head to under the stamp table and are now **the sum of the stamps by default** — new over new,
+  used over used — which is how a catalogue prices a set. Three situations on screen: *computed*
+  (muted box, the figure follows the table), *overridden* (typed by hand, with `Use the sum (5,45 €)`
+  to come back) and *incomplete* (one stamp still missing, so no total at all: a partial sum reads
+  as a complete one). A stored figure is never thrown away by an incomplete sum. The rule lives in
+  `PriceTotals` and the browser repeats it while typing. The focus now lands on the first stamp.
+  Found while checking: the note was repainted on every keystroke and on the blur the click itself
+  causes, so the "use the sum" link was replaced before the click landed — it listens on
+  `mousedown` now. 5 tests more, backend **1.989**; checked in Chromium: two stamps at 3,00 + 2,00
+  write 5,00 in the series, and typing 9,99 writes 9,99 instead.
 - The mockup is still in `memory-bank/mockups/datadesk-prices.html` (with its
   `.png`); by the house rule it goes when the screen is accepted.
 - Not covered on purpose: reading a scan or a PDF, more than one edition at a

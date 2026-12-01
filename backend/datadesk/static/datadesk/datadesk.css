@@ -2535,6 +2535,50 @@ textarea.dd-input {
   color: var(--dd-soft);
 }
 
+/* The total of the table, between the rows and the footer: the set closes the
+ * series. A computed figure is muted — it is the screen's, not the editor's —
+ * and turns ink as soon as it is typed over. */
+.dd-prices-total {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--dd-s4);
+  flex-wrap: wrap;
+  padding: var(--dd-s3) var(--dd-s4);
+  border-top: 1px solid var(--dd-line);
+  background: var(--dd-commitbar-bg);
+}
+
+.dd-prices-total-label {
+  align-self: center;
+  margin-right: auto;
+}
+
+.dd-price-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dd-s1);
+}
+
+.dd-suffix {
+  color: var(--dd-soft);
+  font-size: var(--dd-text-sm);
+}
+
+.dd-price-field.is-computed .dd-price-input {
+  color: var(--dd-soft);
+  background: #f7f9fb;
+}
+
+.dd-prices-total-note {
+  flex-basis: 100%;
+  margin: 0;
+  min-height: 1em;
+}
+
+.dd-prices-total-note a {
+  text-decoration: underline;
+}
+
 .dd-prices-foot {
   display: flex;
   align-items: center;
