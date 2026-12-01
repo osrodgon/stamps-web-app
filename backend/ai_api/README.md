@@ -12,6 +12,9 @@ and it is not allowed to invent a code, a date or a price.
 - **Endpoint:** `POST /stamps-backend/api/v1/issues/extraction/`
 - **Auth:** master key only (`Authorization: API-KEY <key>` with `X_API_MASTER_KEY`);
   the view is deliberately **not** in `USER_VIEWS`.
+- **Pipeline:** `ai_api/services/research.py` — `SeriesResearch().research(name, date)`.
+  The view validates the payload, calls it and maps its errors; DataDesk calls the same
+  service in process, with no HTTP and no key.
 - **Cost per request:** a handful of catalogue calls, one shop lookup and one search
   per priced stamp, one or more LLM calls. `AI_PRICE_STAMPS` and the budget in
   `AI_BUDGET_*` are what keep that finite.
@@ -257,7 +260,9 @@ python -m pytest ai_api -q
 ```
 
 The suite never touches the network: every HTTP test uses `httpx.MockTransport`, and
-the view tests stub `FesofiCatalogue`, `FilateliaCatalogue` and `SearchPrices`.
+the pipeline tests stub `FesofiCatalogue`, `FilateliaCatalogue`, `SearchService` and
+`SearchPrices` in `ai_api.services.research` — the module the pipeline lives in, not the
+view, which now only calls it.
 
 ## What this module does not do
 

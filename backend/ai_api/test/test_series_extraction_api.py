@@ -45,13 +45,13 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         search.prices.return_value = []
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=stub,
         ), patch(
-            'ai_api.api.views.series_extraction_view.FilateliaCatalogue',
+            'ai_api.services.research.FilateliaCatalogue',
             return_value=shop,
         ), patch(
-            'ai_api.api.views.series_extraction_view.SearchPrices',
+            'ai_api.services.research.SearchPrices',
             return_value=search,
         ):
             yield stub
@@ -78,9 +78,9 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         mock_service = Mock()
         mock_service.series_extract.return_value = series_extraction_response_data
         
-        with patch('ai_api.api.views.series_extraction_view.SearchService', return_value=mock_search_service), \
-            patch('ai_api.api.views.series_extraction_view.ScrapingService', return_value=mock_scraping_service), \
-            patch('ai_api.api.views.series_extraction_view.LLMService', return_value=mock_service):
+        with patch('ai_api.services.research.SearchService', return_value=mock_search_service), \
+            patch('ai_api.services.research.ScrapingService', return_value=mock_scraping_service), \
+            patch('ai_api.services.research.LLMService', return_value=mock_service):
             response = api_client.post(self.__get_url(), series_extraction_request_payload_ok, format='json')
 
         assert response.json()['success'] == True
@@ -205,9 +205,9 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         mock_llm_service = Mock()
         mock_llm_service.series_extract.side_effect = Exception(Messages.AI.error())
         
-        with patch('ai_api.api.views.series_extraction_view.SearchService', return_value=mock_search_service), \
-            patch('ai_api.api.views.series_extraction_view.ScrapingService', return_value=mock_scraping_service), \
-            patch('ai_api.api.views.series_extraction_view.LLMService', return_value=mock_llm_service):
+        with patch('ai_api.services.research.SearchService', return_value=mock_search_service), \
+            patch('ai_api.services.research.ScrapingService', return_value=mock_scraping_service), \
+            patch('ai_api.services.research.LLMService', return_value=mock_llm_service):
             
             response = api_client.post(self.__get_url(), series_extraction_request_payload_ok, format='json')
 
@@ -239,9 +239,9 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         mock_llm_service = Mock()
         mock_llm_service.series_extract.return_value = {"invalid": "data"}  # Missing required fields
         
-        with patch('ai_api.api.views.series_extraction_view.SearchService', return_value=mock_search_service), \
-            patch('ai_api.api.views.series_extraction_view.ScrapingService', return_value=mock_scraping_service), \
-            patch('ai_api.api.views.series_extraction_view.LLMService', return_value=mock_llm_service):
+        with patch('ai_api.services.research.SearchService', return_value=mock_search_service), \
+            patch('ai_api.services.research.ScrapingService', return_value=mock_scraping_service), \
+            patch('ai_api.services.research.LLMService', return_value=mock_llm_service):
             
             response = api_client.post(self.__get_url(), series_extraction_request_payload_ok, format='json')
 
@@ -274,9 +274,9 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         mock_llm_service = Mock()
         mock_llm_service.series_extract.side_effect = ValueError(Messages.failed())
         
-        with patch('ai_api.api.views.series_extraction_view.SearchService', return_value=mock_search_service), \
-            patch('ai_api.api.views.series_extraction_view.ScrapingService', return_value=mock_scraping_service), \
-            patch('ai_api.api.views.series_extraction_view.LLMService', return_value=mock_llm_service):
+        with patch('ai_api.services.research.SearchService', return_value=mock_search_service), \
+            patch('ai_api.services.research.ScrapingService', return_value=mock_scraping_service), \
+            patch('ai_api.services.research.LLMService', return_value=mock_llm_service):
             response = api_client.post(self.__get_url(), series_extraction_request_payload_ok, format='json')
 
         assert response.json()['success'] == False
@@ -312,9 +312,9 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "date": "0"
         }
         
-        with patch('ai_api.api.views.series_extraction_view.SearchService', return_value=mock_search_service), \
-            patch('ai_api.api.views.series_extraction_view.ScrapingService', return_value=mock_scraping_service), \
-            patch('ai_api.api.views.series_extraction_view.LLMService', return_value=mock_service):
+        with patch('ai_api.services.research.SearchService', return_value=mock_search_service), \
+            patch('ai_api.services.research.ScrapingService', return_value=mock_scraping_service), \
+            patch('ai_api.services.research.LLMService', return_value=mock_service):
             response = api_client.post(self.__get_url(), test_data, format='json')
 
         assert response.json()['success'] == True
@@ -365,15 +365,15 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.ScrapingService',
+            'ai_api.services.research.ScrapingService',
             return_value=scraping,
         ), patch(
-            'ai_api.api.views.series_extraction_view.SearchService',
+            'ai_api.services.research.SearchService',
         ) as search_class, patch(
-            'ai_api.api.views.series_extraction_view.LLMService',
+            'ai_api.services.research.LLMService',
             return_value=llm,
         ):
             response = api_client.post(
@@ -412,14 +412,14 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.SearchService', return_value=search
+            'ai_api.services.research.SearchService', return_value=search
         ), patch(
-            'ai_api.api.views.series_extraction_view.ScrapingService', return_value=scraping
+            'ai_api.services.research.ScrapingService', return_value=scraping
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -445,10 +445,10 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         search.find_series_url.return_value = None
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.SearchService', return_value=search
+            'ai_api.services.research.SearchService', return_value=search
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -490,13 +490,13 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.FilateliaCatalogue',
+            'ai_api.services.research.FilateliaCatalogue',
             return_value=shop,
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -548,16 +548,16 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.FilateliaCatalogue',
+            'ai_api.services.research.FilateliaCatalogue',
             return_value=shop,
         ), patch(
-            'ai_api.api.views.series_extraction_view.SearchPrices',
+            'ai_api.services.research.SearchPrices',
             return_value=search,
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -598,14 +598,14 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.Budget', return_value=exhausted
+            'ai_api.services.research.Budget', return_value=exhausted
         ), patch(
-            'ai_api.api.views.series_extraction_view.FilateliaCatalogue'
+            'ai_api.services.research.FilateliaCatalogue'
         ) as shop_class, patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -645,13 +645,13 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.FilateliaCatalogue',
+            'ai_api.services.research.FilateliaCatalogue',
             return_value=shop,
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -688,16 +688,16 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.FilateliaCatalogue',
+            'ai_api.services.research.FilateliaCatalogue',
             return_value=shop,
         ), patch(
-            'ai_api.api.views.series_extraction_view.SearchPrices',
+            'ai_api.services.research.SearchPrices',
             return_value=search_prices,
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -738,16 +738,16 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.FilateliaCatalogue',
+            'ai_api.services.research.FilateliaCatalogue',
             return_value=shop,
         ), patch(
-            'ai_api.api.views.series_extraction_view.SearchPrices',
+            'ai_api.services.research.SearchPrices',
             return_value=search_prices,
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -781,12 +781,12 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.FilateliaCatalogue'
+            'ai_api.services.research.FilateliaCatalogue'
         ) as shop_class, patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -829,10 +829,10 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = invented
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -867,10 +867,10 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.FesofiCatalogue',
+            'ai_api.services.research.FesofiCatalogue',
             return_value=catalogue,
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -899,11 +899,11 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.SearchService', return_value=search
+            'ai_api.services.research.SearchService', return_value=search
         ), patch(
-            'ai_api.api.views.series_extraction_view.ScrapingService', return_value=scraping
+            'ai_api.services.research.ScrapingService', return_value=scraping
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService', return_value=llm
+            'ai_api.services.research.LLMService', return_value=llm
         ):
             response = api_client.post(
                 self.__get_url(), series_extraction_request_payload_ok, format='json'
@@ -939,8 +939,8 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
 
         test_data = {"name": "http://169.254.169.254/latest/meta-data/", "date": "0"}
 
-        with patch('ai_api.api.views.series_extraction_view.ScrapingService', return_value=mock_scraping_service), \
-            patch('ai_api.api.views.series_extraction_view.LLMService', return_value=mock_service):
+        with patch('ai_api.services.research.ScrapingService', return_value=mock_scraping_service), \
+            patch('ai_api.services.research.LLMService', return_value=mock_service):
             response = api_client.post(self.__get_url(), test_data, format='json')
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -974,9 +974,9 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "date": "2023"
         }
         
-        with patch('ai_api.api.views.series_extraction_view.SearchService', return_value=mock_search_service), \
-            patch('ai_api.api.views.series_extraction_view.ScrapingService', return_value=mock_scraping_service), \
-            patch('ai_api.api.views.series_extraction_view.LLMService', return_value=mock_service):
+        with patch('ai_api.services.research.SearchService', return_value=mock_search_service), \
+            patch('ai_api.services.research.ScrapingService', return_value=mock_scraping_service), \
+            patch('ai_api.services.research.LLMService', return_value=mock_service):
             response = api_client.post(self.__get_url(), test_data, format='json')
 
         assert response.json()['success'] == True
@@ -1010,7 +1010,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         mock_search_service.find_series_url.side_effect = SourceUnavailable("down")
 
         with patch(
-            'ai_api.api.views.series_extraction_view.SearchService',
+            'ai_api.services.research.SearchService',
             return_value=mock_search_service,
         ):
             response = api_client.post(
@@ -1028,7 +1028,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         self.permission(granted=True)
 
         with patch(
-            'ai_api.api.views.series_extraction_view.SearchService',
+            'ai_api.services.research.SearchService',
             side_effect=SourceConfigurationError("SERPER_URL is required"),
         ):
             response = api_client.post(
@@ -1062,13 +1062,13 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         mock_service.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            'ai_api.api.views.series_extraction_view.SearchService',
+            'ai_api.services.research.SearchService',
             return_value=mock_search_service,
         ), patch(
-            'ai_api.api.views.series_extraction_view.ScrapingService',
+            'ai_api.services.research.ScrapingService',
             return_value=mock_scraping_service,
         ), patch(
-            'ai_api.api.views.series_extraction_view.LLMService',
+            'ai_api.services.research.LLMService',
             return_value=mock_service,
         ):
             response = api_client.post(
