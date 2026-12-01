@@ -1,0 +1,102 @@
+"""Which series still owe catalogue prices, and where the screen stands.
+
+The catalogue is a book: the prices in it have to be typed. The entry screen
+therefore reads a series at a time, in the order the workbench lists them, and
+walks itself to the next one that still has a gap. This module answers the three
+questions the screen asks — who is pending, how many are left, and where the open
+series sits — so the query lives in one place and the view only builds URLs (a
+service never reverses: S30c paid for that lesson).
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from django.db.models import Exists, OuterRef, Q, QuerySet
+
+from datadesk.service import Issue, issue_queryset
+from stamps_api.models import Stamp
+
+
+class PriceQueue:
+    """The series still owed catalogue prices, oldest period first.
+
+    Args:
+        everything: when True the queue is every series instead of the pending
+            ones, which is how a price that is already written gets corrected.
+    """
+
+    def __init__(self, everything: bool = False) -> None:
+        self.everything = everything
+
+    @staticmethod
+    def incomplete() -> Q:
+        """A series with a price still missing — its own, or one of its stamps'.
+
+        The series carries two prices of its own (what the whole set is worth)
+        and every stamp carries another two, so "pending" is any of them empty.
+        An ``Exists`` and not a join: a series is pending once whatever the number
+        of stamps it has.
+        """
+        stamp_gap = Q(
+            Exists(
+                Stamp.objects.filter(issue=OuterRef("pk")).filter(
+                    Q(market_value_mnh__isnull=True)
+                    | Q(market_value_used__isnull=True)
+                )
+            )
+        )
+        return (
+            Q(market_value_mnh__isnull=True)
+            | Q(market_value_used__isnull=True)
+            | stamp_gap
+        )
+
+    def queryset(self) -> QuerySet[Issue]:
+        """The queue, in the workbench's chronological order."""
+        issues = issue_queryset()
+        if self.everything:
+            return issues
+        return issues.filter(self.incomplete())
+
+    def series_count(self) -> int:
+        """How many series are in the queue."""
+        return self.queryset().count()
+
+    def stamp_count(self) -> int:
+        """How many stamps of those series are missing a price."""
+        return (
+            Stamp.objects.filter(issue__in=self.queryset().values("pk"))
+            .filter(
+                Q(market_value_mnh__isnull=True) | Q(market_value_used__isnull=True)
+            )
+            .count()
+        )
+
+    def first(self) -> Optional[Issue]:
+        """The first series of the queue, or None when it is empty."""
+        return self.queryset().first()
+
+    def position(self, issue: Issue) -> dict[str, Optional[int]]:
+        """Where the series sits in the queue, and its two neighbours' ids.
+
+        One query over the queue's ids: the screen says ``3 / 1.204`` and offers
+        the arrows, and the arrows must walk the list the counter counted — the
+        same reason ``neighbours_of_issue()`` exists for the workspace.
+
+        A series outside the queue (a finished one opened on purpose) answers
+        position 0 and no neighbours, so the screen says so instead of inventing
+        a place for it.
+        """
+        ids = list(self.queryset().values_list("pk", flat=True))
+        try:
+            index = ids.index(issue.pk)
+        except ValueError:
+            return {"position": 0, "total": len(ids), "previous": None, "next": None}
+
+        return {
+            "position": index + 1,
+            "total": len(ids),
+            "previous": ids[index - 1] if index > 0 else None,
+            "next": ids[index + 1] if index + 1 < len(ids) else None,
+        }

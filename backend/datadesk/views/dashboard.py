@@ -13,6 +13,7 @@ from django.utils.translation import ngettext
 from django.views.generic import TemplateView
 
 from datadesk.mixins import DataDeskAccessMixin
+from datadesk.prices import PriceQueue
 from datadesk.service import STAMPS, QueueCard, dashboard_queues
 from issues_api.models import Issue
 from stamps_api.models import Stamp
@@ -36,12 +37,34 @@ class DashboardView(DataDeskAccessMixin, TemplateView):
             cards=[card for card in cards if card["count"]],
             clear=[card for card in cards if not card["count"]],
             open_issues=sum(1 for card in cards if card["count"]),
+            prices=_prices(),
             totals={
                 "issues": _number(Issue.objects.count()),
                 "stamps": _number(Stamp.objects.count()),
             },
         )
         return context
+
+
+def _prices() -> dict[str, Any]:
+    """The catalogue-price queue: how many series and how many stamps are left.
+
+    It is not one of `QUEUES` because those open the workbench with a filter and
+    this one opens its own screen — a distinct door, and a counter that counts
+    something else (a series is pending when any of its four prices is missing).
+    """
+    queue = PriceQueue()
+    series = queue.series_count()
+    if not series:
+        return {"series": 0}
+    return {
+        "series": series,
+        "series_text": _number(series),
+        "stamps_text": ngettext(
+            "%(count)s stamp to type", "%(count)s stamps to type", queue.stamp_count()
+        )
+        % {"count": _number(queue.stamp_count())},
+    }
 
 
 def _card(row: QueueCard) -> dict[str, Any]:

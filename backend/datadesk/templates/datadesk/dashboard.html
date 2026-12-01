@@ -42,6 +42,21 @@
       </div>
     {% endif %}
 
+    {% comment %}
+      The catalogue prices are their own door: they open a screen of their own,
+      not the workbench with a filter, so they are not one of the queue cards.
+    {% endcomment %}
+    {% if prices.series %}
+      <h2 class="dd-label dd-section-title">{% translate "Catalogue prices" %}</h2>
+      <div class="dd-cards">
+        <a class="dd-card" href="{% url 'datadesk:prices_start' %}">
+          <span class="dd-card-label">{% translate "Series without catalogue prices" %}</span>
+          <span class="dd-card-value">{{ prices.series_text }}</span>
+          <span class="dd-card-note">{{ prices.stamps_text }}</span>
+        </a>
+      </div>
+    {% endif %}
+
     {% if clear %}
       <p class="dd-hint dd-dash-clear">
         {% translate "Nothing missing here:" %}
@@ -52,6 +67,7 @@
     <p class="dd-actions">
       <a class="dd-btn dd-btn-dark" href="{% url 'datadesk:issues' %}">{% translate "Open the issues workbench" %}</a>
       <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:issue_new' %}">{% translate "New series" %}</a>
+      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:prices_start' %}">{% translate "Catalogue prices" %}</a>
       <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:lookups' %}">{% translate "Reference tables" %}</a>
       <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:activity' %}">{% translate "Activity" %}</a>
     </p>

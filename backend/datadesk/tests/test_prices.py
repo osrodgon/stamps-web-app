@@ -1,0 +1,342 @@
+"""The catalogue-price entry screen: the queue, the page and the write.
+
+The screen exists because the catalogue is a book. What these tests pin is the
+three things that make it usable: which series are pending (and that the ones
+already done are out), that the page opens on the first one and walks to the next,
+and that what is typed goes through the same `/apply` every other screen uses —
+including a cleared box, which has to write `NULL` and not zero.
+"""
+
+import json
+from decimal import Decimal
+
+import pytest
+from django.test import Client, override_settings
+
+from issues_api.models import Issue
+from stamps_api.models import Stamp
+from years_api.models import Year
+
+PRICES_URL = "/datadesk/prices/"
+SERIES_URL = "/datadesk/prices/{pk}/"
+APPLY_URL = "/datadesk/apply"
+
+
+@pytest.fixture
+def staff_client(mounted, django_user_model) -> Client:
+    """A logged-in staff client."""
+    django_user_model.objects.create_user(
+        username="curator", password="s3cret-pass", is_staff=True
+    )
+    client = Client()
+    client.login(username="curator", password="s3cret-pass")
+    return client
+
+
+@pytest.fixture
+def catalogue(db) -> dict:
+    """Three series: one priced, one missing the series' own, one missing a stamp's.
+
+    The two pending ones are out of alphabetical order on purpose, so the tests
+    can tell the chronological order apart from the name order.
+    """
+    year = Year.objects.create(year=1987)
+
+    priced = Issue.objects.create(
+        year=year,
+        date="1987-01-10",
+        name="Aaa priced",
+        market_value_mnh=Decimal("9.00"),
+        market_value_used=Decimal("3.20"),
+    )
+    series_gap = Issue.objects.create(
+        year=year, date="1987-05-12", name="Zzz series gap"
+    )
+    stamp_gap = Issue.objects.create(
+        year=year,
+        date="1987-06-01",
+        name="Mmm stamp gap",
+        market_value_mnh=Decimal("12.00"),
+        market_value_used=Decimal("4.00"),
+    )
+
+    Stamp.objects.create(
+        issue=priced,
+        name="Priced",
+        face_value="1",
+        edifil_code="3000",
+        market_value_mnh=Decimal("4.20"),
+        market_value_used=Decimal("1.50"),
+    )
+    Stamp.objects.create(issue=series_gap, name="A", face_value="1", edifil_code="3001")
+    Stamp.objects.create(issue=stamp_gap, name="B", face_value="1", edifil_code="3002")
+    Stamp.objects.create(
+        issue=stamp_gap,
+        name="C",
+        face_value="1",
+        edifil_code="3003",
+        market_value_mnh=Decimal("2.00"),
+    )
+
+    return {"priced": priced, "series_gap": series_gap, "stamp_gap": stamp_gap}
+
+
+@pytest.mark.django_db
+class TestTheQueue:
+    """Which series still owe a price, in which order, and where one sits."""
+
+    def test_a_series_without_its_own_prices_is_pending(self, catalogue) -> None:
+        from datadesk.prices import PriceQueue
+
+        assert set(PriceQueue().queryset().values_list("pk", flat=True)) == {
+            catalogue["series_gap"].pk,
+            catalogue["stamp_gap"].pk,
+        }
+
+    def test_a_stamp_with_a_price_missing_makes_the_series_pending(
+        self, catalogue
+    ) -> None:
+        """`stamp_gap` has its own two prices; one of its stamps does not."""
+        from datadesk.prices import PriceQueue
+
+        assert catalogue["stamp_gap"].pk in PriceQueue().queryset().values_list(
+            "pk", flat=True
+        )
+
+    def test_a_priced_series_is_out(self, catalogue) -> None:
+        from datadesk.prices import PriceQueue
+
+        assert catalogue["priced"].pk not in PriceQueue().queryset().values_list(
+            "pk", flat=True
+        )
+
+    def test_the_order_is_the_workbench_one(self, catalogue) -> None:
+        """Chronological, not alphabetical: May before June, whatever the name."""
+        from datadesk.prices import PriceQueue
+
+        assert list(PriceQueue().queryset().values_list("pk", flat=True)) == [
+            catalogue["series_gap"].pk,
+            catalogue["stamp_gap"].pk,
+        ]
+
+    def test_everything_includes_the_series_already_done(self, catalogue) -> None:
+        from datadesk.prices import PriceQueue
+
+        assert PriceQueue(everything=True).series_count() == 3
+
+    def test_the_counts_are_series_and_stamps(self, catalogue) -> None:
+        """Two series pending, and only the stamps with a box empty are counted."""
+        from datadesk.prices import PriceQueue
+
+        queue = PriceQueue()
+
+        assert queue.series_count() == 2
+        assert queue.stamp_count() == 3
+
+    def test_the_first_one_is_the_oldest_pending(self, catalogue) -> None:
+        from datadesk.prices import PriceQueue
+
+        assert PriceQueue().first().pk == catalogue["series_gap"].pk
+
+    def test_the_position_walks_the_queue(self, catalogue) -> None:
+        from datadesk.prices import PriceQueue
+
+        place = PriceQueue().position(catalogue["stamp_gap"])
+
+        assert place["position"] == 2
+        assert place["total"] == 2
+        assert place["previous"] == catalogue["series_gap"].pk
+        assert place["next"] is None
+
+    def test_a_series_outside_the_queue_has_no_place(self, catalogue) -> None:
+        """A finished series opened on purpose says so instead of inventing one."""
+        from datadesk.prices import PriceQueue
+
+        place = PriceQueue().position(catalogue["priced"])
+
+        assert place["position"] == 0
+        assert place["previous"] is None
+
+
+@pytest.mark.django_db
+class TestTheScreen:
+    """The page: it opens on the first pending series and shows four boxes a stamp."""
+
+    def test_the_gate(self, mounted) -> None:
+        answer = Client().get(PRICES_URL)
+
+        assert answer.status_code == 302
+        assert "login" in answer["Location"]
+
+    def test_it_sends_the_browser_to_the_first_pending(
+        self, staff_client, catalogue
+    ) -> None:
+        answer = staff_client.get(PRICES_URL)
+
+        assert answer.status_code == 302
+        assert answer["Location"] == SERIES_URL.format(
+            pk=catalogue["series_gap"].pk
+        )
+
+    def test_the_series_shows_its_own_two_prices(self, staff_client, catalogue) -> None:
+        answer = staff_client.get(
+            SERIES_URL.format(pk=catalogue["stamp_gap"].pk)
+        )
+
+        content = answer.content.decode()
+        assert answer.status_code == 200
+        assert 'id="series-mnh"' in content
+        assert 'id="series-used"' in content
+
+    def test_an_empty_box_shows_a_dash(self, staff_client, catalogue) -> None:
+        """A price nobody has looked at is not zero."""
+        answer = staff_client.get(
+            SERIES_URL.format(pk=catalogue["series_gap"].pk)
+        )
+
+        assert 'placeholder="—"' in answer.content.decode()
+
+    def test_a_row_per_stamp(self, staff_client, catalogue) -> None:
+        answer = staff_client.get(
+            SERIES_URL.format(pk=catalogue["stamp_gap"].pk)
+        )
+
+        content = answer.content.decode()
+        assert content.count('class="dd-prices-row"') == 2
+        assert "3002" in content and "3003" in content
+
+    def test_the_queue_counter_is_on_screen(self, staff_client, catalogue) -> None:
+        answer = staff_client.get(
+            SERIES_URL.format(pk=catalogue["stamp_gap"].pk)
+        )
+
+        assert answer.context["queue"]["series"] == 2
+        assert answer.context["queue"]["total_series"] == 3
+
+    def test_everything_opens_a_finished_series(self, staff_client, catalogue) -> None:
+        answer = staff_client.get(
+            SERIES_URL.format(pk=catalogue["priced"].pk) + "?all=1"
+        )
+
+        assert answer.status_code == 200
+        assert answer.context["issue"].pk == catalogue["priced"].pk
+
+    def test_a_queue_with_nothing_left_says_so(self, staff_client, catalogue) -> None:
+        Issue.objects.update(
+            market_value_mnh=Decimal("1.00"), market_value_used=Decimal("1.00")
+        )
+        Stamp.objects.update(
+            market_value_mnh=Decimal("1.00"), market_value_used=Decimal("1.00")
+        )
+
+        answer = staff_client.get(PRICES_URL)
+
+        assert answer.status_code == 200
+        assert answer.context["issue"] is None
+
+    def test_the_dashboard_has_its_card(self, staff_client, catalogue) -> None:
+        answer = staff_client.get("/datadesk/")
+
+        assert answer.context["prices"]["series"] == 2
+        assert "/datadesk/prices/" in answer.content.decode()
+
+    @override_settings(DATADESK_CATALOGUE_EDITION="Edifil 2027")
+    def test_the_edition_is_shown_when_configured(
+        self, staff_client, catalogue
+    ) -> None:
+        answer = staff_client.get(
+            SERIES_URL.format(pk=catalogue["series_gap"].pk)
+        )
+
+        assert "Edifil 2027" in answer.content.decode()
+
+
+@pytest.mark.django_db
+class TestSaving:
+    """The screen writes through `/apply`, like every other screen in DataDesk."""
+
+    @staticmethod
+    def apply(client: Client, changes: list) -> dict:
+        return client.post(
+            APPLY_URL,
+            data=json.dumps({"changes": changes}),
+            content_type="application/json",
+        ).json()
+
+    def test_the_series_prices_are_written(self, staff_client, catalogue) -> None:
+        issue = catalogue["series_gap"]
+
+        answer = self.apply(
+            staff_client,
+            [
+                {
+                    "model": "issue",
+                    "op": "update",
+                    "object_id": issue.pk,
+                    "patch": {
+                        "market_value_mnh": "9.00",
+                        "market_value_used": "3.20",
+                    },
+                }
+            ],
+        )
+
+        issue.refresh_from_db()
+        assert answer["success"] is True
+        assert issue.market_value_mnh == Decimal("9.00")
+        assert issue.market_value_used == Decimal("3.20")
+
+    def test_a_stamp_price_is_written(self, staff_client, catalogue) -> None:
+        stamp = Stamp.objects.get(edifil_code="3002")
+
+        self.apply(
+            staff_client,
+            [
+                {
+                    "model": "stamp",
+                    "op": "update",
+                    "object_id": stamp.pk,
+                    "patch": {"market_value_used": "1.10"},
+                }
+            ],
+        )
+
+        stamp.refresh_from_db()
+        assert stamp.market_value_used == Decimal("1.10")
+
+    def test_clearing_a_box_writes_null(self, staff_client, catalogue) -> None:
+        """An empty box is a price nobody has looked at, not a zero."""
+        stamp = Stamp.objects.get(edifil_code="3003")
+
+        self.apply(
+            staff_client,
+            [
+                {
+                    "model": "stamp",
+                    "op": "update",
+                    "object_id": stamp.pk,
+                    "patch": {"market_value_mnh": None},
+                }
+            ],
+        )
+
+        stamp.refresh_from_db()
+        assert stamp.market_value_mnh is None
+
+    def test_the_write_leaves_an_audit_row(self, staff_client, catalogue) -> None:
+        from datadesk.models import DataDeskChange
+
+        issue = catalogue["series_gap"]
+        self.apply(
+            staff_client,
+            [
+                {
+                    "model": "issue",
+                    "op": "update",
+                    "object_id": issue.pk,
+                    "patch": {"market_value_mnh": "9.00"},
+                }
+            ],
+        )
+
+        assert DataDeskChange.objects.filter(object_id=str(issue.pk)).exists()
