@@ -8,7 +8,8 @@ what holds — update the series that exists or create the one that does not.
 **R1 done** — the pipeline is `ai_api/services/research.py` and the view only calls it.
 **R2 done** — `/datadesk/research/` researches by name, matches the series and writes what
 is ticked. **R3 done** — when nothing matches, the same panel creates the series and its
-stamps. Next: R4 (blocks by name). The first version uses what the AI API already does (search by name); the
+stamps. **R4 done** — a list of names runs one request per line and writes only the defaults.
+Next: R5 (lookup by Fesofi code). The first version uses what the AI API already does (search by name); the
 Fesofi-code lookup and the block by range come after.
 
 ## 1. What it is, and what it is not
@@ -189,7 +190,7 @@ afterwards, as `mode=new` does today.
 - Checked with the real API on `castillos 2007` (in the catalogue, not in the database):
   the panel offers `Create the series (7)` and the row says the face value will be empty.
 
-### R4 — blocks by a list of names · M
+### R4 — blocks by a list of names · M · **done 2026-12-01**
 
 A pasted list of names (one per line) runs the research one by one **from the browser**,
 with a progress line, the count of requests before it starts, a stop button, and a
@@ -197,6 +198,22 @@ per-series result (updated / skipped / failed). Each series is applied as it arr
 
 - Acceptance: ten names are ten requests; stopping keeps what was already applied; a
   failed research does not stop the loop; the summary says what happened to each name.
+
+**What building it settled** (2026-12-01):
+
+- **The defaults are `Proposal.ticks()`**, one method the panel and the batch share: fields the
+  series has empty and stamps it already has. The batch is "accept the defaults", never a
+  create and never an overwrite.
+- The loop is the browser, one `POST /datadesk/research/one` per line, so the pipeline's
+  budget covers one series and `Stop` keeps what is already written. Each series is **its own
+  commit**.
+- Every row says `updated` / `skipped` / `failed` **with the reason**, and the labels come from
+  the server: the script paints text it did not write.
+- Checked in Chromium with two lines: `zzz-no-existe-2026` → *Not in the catalogue* with the
+  pipeline's own message, `isabel ii 1850` → *Updated* with a link to the series, and the
+  summary `1 updated · 1 skipped · 0 failed`. That first run failed with a 500 and taught
+  something: `JsonPostView` has no `Logger`, so the error branch itself crashed; the view now
+  mixes it in, and a model answer with broken JSON lands on the row as `failed`.
 
 ### R5 — search by Fesofi code (needs `ai_api`) · S
 

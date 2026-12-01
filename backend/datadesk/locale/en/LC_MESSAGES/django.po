@@ -1273,3 +1273,83 @@ msgid "The series was created with %(count)s stamps."
 msgid_plural "The series was created with %(count)s stamps."
 msgstr[0] "The series was created with %(count)s stamps."
 msgstr[1] "The series was created with %(count)s stamps."
+
+msgid "A list of series"
+msgstr "A list of series"
+
+msgid ""
+"One per line, with the year if you have it. Each line is one request and can"
+" spend model calls; a line is only written when the series exists and has "
+"something empty to fill — nothing is created and nothing is overwritten "
+"here."
+msgstr ""
+"One per line, with the year if you have it. Each line is one request and can"
+" spend model calls; a line is only written when the series exists and has "
+"something empty to fill — nothing is created and nothing is overwritten "
+"here."
+
+msgid "Series, one per line"
+msgstr "Series, one per line"
+
+msgid "Research the list"
+msgstr "Research the list"
+
+msgid "Stop"
+msgstr "Stop"
+
+msgid "skipped"
+msgstr "skipped"
+
+msgid "failed"
+msgstr "failed"
+
+msgid "stopped"
+msgstr "stopped"
+
+msgid "Not in the catalogue"
+msgstr "Not in the catalogue"
+
+msgid "The sources could not be reached"
+msgstr "The sources could not be reached"
+
+msgid "The research could not be completed"
+msgstr "The research could not be completed"
+
+msgid "The model answer could not be used."
+msgstr "The model answer could not be used."
+
+msgid "Not in the database"
+msgstr "Not in the database"
+
+msgid "No series matches that name."
+msgstr "No series matches that name."
+
+msgid "Two candidates"
+msgstr "Two candidates"
+
+msgid "More than one series could be the one; research it on its own."
+msgstr "More than one series could be the one; research it on its own."
+
+msgid "Nothing to write"
+msgstr "Nothing to write"
+
+msgid "Every field it could fill already has a value."
+msgstr "Every field it could fill already has a value."
+
+msgid "Refused"
+msgstr "Refused"
+
+msgid "Applied."
+msgstr "Applied."
+
+msgid "Updated"
+msgstr "Updated"
+
+msgid "Navidad 1986\\nCastillos 2007"
+msgstr "Navidad 1986\\nCastillos 2007"
+
+msgid "This field is required."
+msgstr "This field is required."
+
+msgid "lines"
+msgstr "lines"

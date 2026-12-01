@@ -19,6 +19,7 @@ from stamps_api.models import Stamp
 from years_api.models import Year
 
 RESEARCH_URL = "/datadesk/research/"
+BATCH_URL = "/datadesk/research/one"
 
 
 @pytest.fixture
@@ -217,6 +218,121 @@ class TestTheProposal:
         assert changes[0]["patch"]["printer"] == 9
         assert ("printer", "FNMT") in resolved
         assert ("artist", "n/a") not in resolved
+
+
+@pytest.mark.django_db
+class TestTheBatch:
+    """R4: one line at a time, and only the defaults are written."""
+
+    def test_the_defaults_are_only_empty_fields_and_existing_stamps(
+        self, series, answer
+    ) -> None:
+        """`ticks()` is the rule the batch and the panel share."""
+        proposal = Proposal(answer, series["issue"])
+
+        facts, stamps = proposal.ticks()
+
+        assert "perforation" in facts
+        assert "name" not in facts
+        assert stamps == {series["stamp"].pk}
+
+    def test_an_unmatched_name_is_skipped_not_created(
+        self, staff_client, answer
+    ) -> None:
+        answer["issue_name"] = "No existe"
+        answer["stamps"] = []
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "no existe"}),
+                content_type="application/json",
+            )
+
+        assert page.json()["status"] == "skipped"
+        assert not Issue.objects.filter(name="No existe").exists()
+
+    def test_two_candidates_are_skipped(self, staff_client, series, answer) -> None:
+        other = Issue.objects.create(
+            year=Year.objects.get(year=2007), name="Otro", date=date(2007, 5, 5)
+        )
+        Stamp.objects.create(issue=other, name="X", face_value="1", fesofi_code="7001")
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "castillos"}),
+                content_type="application/json",
+            )
+
+        assert page.json()["status"] == "skipped"
+        assert page.json()["label"] == "Two candidates"
+
+    def test_a_series_with_nothing_to_write_writes_nothing(
+        self, staff_client, series, answer
+    ) -> None:
+        series["issue"].perforation = "13 1/4 x 13"
+        series["issue"].total_printed = 100000
+        series["issue"].note = "x"
+        series["issue"].description = "y"
+        series["issue"].printer = None
+        series["issue"].save()
+        answer["printer"] = "n/a"
+        answer["print_type"] = "n/a"
+        answer["perforation"] = "13 1/4 x 13"
+        answer["total_printed"] = 100000
+        answer["notes"] = "x"
+        answer["description"] = "y"
+        answer["stamps"] = []
+        series["stamp"].market_value_mnh = Decimal("2.50")
+        series["stamp"].market_value_used = Decimal("1.25")
+        series["stamp"].description = "z"
+        series["stamp"].save()
+
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "castillos"}),
+                content_type="application/json",
+            )
+
+        assert page.json()["status"] == "skipped"
+        assert page.json()["label"] == "Nothing to write"
+
+    def test_a_series_gets_the_defaults_and_one_commit(
+        self, staff_client, series, answer
+    ) -> None:
+        from datadesk.models import DataDeskChange
+
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "castillos"}),
+                content_type="application/json",
+            )
+
+        body = page.json()
+        series["issue"].refresh_from_db()
+        series["stamp"].refresh_from_db()
+        assert body["status"] == "updated"
+        assert body["applied"] == 2
+        assert series["issue"].perforation == "13 1/4 x 13"
+        assert series["issue"].name == "Castillos"  # no se pisa
+        assert series["stamp"].market_value_mnh == Decimal("2.50")
+        assert DataDeskChange.objects.filter(object_id=str(series["issue"].pk)).exists()
+
+    def test_the_gate(self, mounted) -> None:
+        answer = Client().post(
+            BATCH_URL, data=json.dumps({"query": "x"}),
+            content_type="application/json",
+        )
+
+        assert answer.status_code == 302
+
+    def test_an_empty_query_is_refused(self, staff_client) -> None:
+        answer = staff_client.post(
+            BATCH_URL, data=json.dumps({"query": ""}), content_type="application/json"
+        )
+
+        assert answer.status_code == 400
 
 
 @pytest.mark.django_db

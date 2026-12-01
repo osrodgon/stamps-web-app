@@ -20,9 +20,9 @@ from django.views.generic import TemplateView
 
 from common.log.logger import Logger
 from datadesk.mixins import DataDeskAccessMixin
-from datadesk.research import Creation, Proposal, SeriesMatch
+from datadesk.research import Creation, LookupResolver, Proposal, SeriesMatch
 from datadesk.service import Issue
-from datadesk.write import WriteError, apply_changes, create_lookup, create_series
+from datadesk.write import WriteError, apply_changes, create_series
 from ai_api.services.research import SeriesResearch
 from ai_api.sources.errors import SourceError, SourceNotFound
 
@@ -112,10 +112,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             context["proposal"] = proposal
             context["facts"] = proposal.facts()
             context["stamps"] = proposal.stamps()
-            context["count"] = proposal.count(
-                {fact.key for fact in proposal.facts() if fact.ticked},
-                {row["row"].pk for row in proposal.stamps() if row["ticked"] and row["row"]},
-            )
+            context["count"] = proposal.count(*proposal.ticks())
             request.session[SESSION_KEY] = json.dumps(answer, default=str)
 
         return self.render_to_response(context)
@@ -246,7 +243,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
 
     def __resolve(self, key: str, name: str) -> int:
         """Turns a name from the sources into the id of a reference row."""
-        return create_lookup(key, name, self.request.user).row.pk
+        return LookupResolver(self.request.user)(key, name)
 
     def __researched(
         self, request: HttpRequest, issue: Issue, error: Any

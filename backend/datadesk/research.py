@@ -22,6 +22,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 from django.utils.translation import gettext_lazy as _
 from datadesk.texts import date_text
 
+from datadesk.write import create_lookup
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 
@@ -71,6 +72,24 @@ FACT_FIELDS: Sequence[tuple[str, Any, Optional[str]]] = (
     ("description", _("Description"), None),
     ("note", _("Notes"), None),
 )
+
+
+class LookupResolver:
+    """Turns a name from the sources into the id of a reference row.
+
+    The row is created when it is new, through the same writer the rest of
+    DataDesk uses, so the audit trail knows about it.
+
+    Args:
+        user: Who is doing it, for the audit trail.
+    """
+
+    def __init__(self, user: Any) -> None:
+        self.user = user
+
+    def __call__(self, key: str, name: str) -> int:
+        """The id of the row `name` of the lookup `key`."""
+        return create_lookup(key, name, self.user).row.pk
 
 
 class SeriesMatch:
@@ -386,6 +405,20 @@ class Proposal:
     def sources(self) -> List[Dict[str, Any]]:
         """What each source answered, in the order the API lists them."""
         return [row for row in self.answer.get("sources") or [] if isinstance(row, dict)]
+
+    def ticks(self) -> tuple[Set[str], Set[int]]:
+        """The rows the panel ticks on its own, and the batch takes as its rule.
+
+        A field is ticked when the series has nothing there; a stamp, when it is
+        already in the series. That is the whole of "the defaults": nothing that
+        overwrites and nothing that creates, so a batch of them is a decision a
+        person can describe in one sentence.
+        """
+        facts = {fact.key for fact in self.facts() if fact.ticked}
+        stamps = {
+            row["row"].pk for row in self.stamps() if row["row"] is not None and row["ticked"]
+        }
+        return facts, stamps
 
     def count(self, facts: Set[str], stamps: Set[int]) -> int:
         """How many rows a set of ticks would write."""
