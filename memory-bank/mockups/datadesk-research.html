@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DataDesk — Investigar una serie (mockup R0)</title>
+<style>
+/* ---------------------------------------------------------------------------
+ * Mockup de la pantalla de investigación (plan R0).
+ *
+ * Tokens, tipografía y formas de `backend/datadesk/static/datadesk/datadesk.css`
+ * (S28): Inter, controles de 34 px, radio 8/12, escala de seis tamaños, ritmo de
+ * 4 px y las dos sombras. Tres estados conmutables: la pregunta, la propuesta y
+ * el resultado.
+ * ------------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../backend/datadesk/static/datadesk/vendor/inter-latin-var.woff2") format("woff2");
+}
+
+:root {
+  --dd-ink: #12161c;
+  --dd-muted: #667085;
+  --dd-soft: #6b7280;
+  --dd-line: #e6e9ee;
+  --dd-line-strong: #d3d9e1;
+  --dd-bg: #f5f6f8;
+  --dd-surface: #fff;
+  --dd-plate: #404954;
+  --dd-plate-edge: #b6c0cc;
+  --dd-navy: #232f3e;
+  --dd-navy-hover: #1a2531;
+  --dd-green: #1e8e3e;
+  --dd-green-soft: #eef7ee;
+  --dd-amber: #f0b429;
+  --dd-amber-soft: #fff8e1;
+  --dd-red: #c5221f;
+  --dd-red-soft: #fdecec;
+  --dd-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dd-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dd-text-xl: 22px;
+  --dd-text-lg: 16px;
+  --dd-text: 14px;
+  --dd-text-sm: 13px;
+  --dd-text-xs: 12px;
+  --dd-label: 11px;
+  --dd-s1: 4px;
+  --dd-s2: 8px;
+  --dd-s3: 12px;
+  --dd-s4: 16px;
+  --dd-s6: 24px;
+  --dd-topbar-height: 52px;
+  --dd-radius: 8px;
+  --dd-radius-card: 12px;
+  --dd-btn-height: 32px;
+  --dd-input-height: 34px;
+  --dd-shadow-rest: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+  --dd-ring: 0 0 0 3px rgba(35, 47, 62, .12);
+  --dd-ease: 120ms ease;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--dd-bg);
+  color: var(--dd-ink);
+  font: var(--dd-text) / 1.5 var(--dd-font);
+}
+a { color: var(--dd-navy); text-decoration: none; }
+
+/* --- barra y miga ------------------------------------------------------ */
+.dd-topbar {
+  display: flex; align-items: center; gap: 18px;
+  height: var(--dd-topbar-height); padding: 0 16px;
+  background: var(--dd-navy); color: #fff;
+}
+.dd-brand { font-size: var(--dd-text); font-weight: 700; letter-spacing: .3px; color: #fff; }
+.dd-brand span { color: #8fd18f; }
+.dd-crumbs {
+  min-width: 0; overflow: hidden; font-size: var(--dd-text-lg); color: #aab4c0;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.dd-crumbs b { color: #fff; font-weight: 600; }
+.dd-crumb-sep { padding: 0 6px; color: #6f7a86; }
+.dd-topbar-right {
+  display: flex; align-items: center; gap: 14px; margin-left: auto;
+  font-size: var(--dd-text-xs); color: #c3ccd6;
+}
+
+/* --- página ------------------------------------------------------------ */
+.dd-page { max-width: 1100px; margin: 0 auto; padding: var(--dd-s4); display: grid; gap: var(--dd-s4); }
+.dd-card {
+  background: var(--dd-surface);
+  border-radius: var(--dd-radius-card);
+  box-shadow: var(--dd-shadow-rest);
+}
+
+/* conmutador del mockup, no de la pantalla */
+.switch {
+  display: flex; gap: var(--dd-s2); align-items: center;
+  max-width: 1100px; margin: var(--dd-s4) auto 0; padding: 0 var(--dd-s4);
+}
+.switch span { font-size: var(--dd-text-xs); color: var(--dd-muted); margin-right: auto; }
+.switch button {
+  font: inherit; font-size: var(--dd-text-sm);
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--dd-line-strong); background: var(--dd-surface);
+  color: var(--dd-muted); cursor: pointer;
+}
+.switch button.on { background: var(--dd-navy); border-color: var(--dd-navy); color: #fff; }
+
+/* --- estado 1: la pregunta -------------------------------------------- */
+.ask { padding: var(--dd-s4); display: grid; gap: var(--dd-s3); }
+.ask h1 { margin: 0; font-size: var(--dd-text-xl); font-weight: 700; line-height: 1.2; }
+.ask p { margin: 0; }
+.ask-row { display: flex; gap: var(--dd-s3); align-items: flex-end; }
+
+/* --- controles de la casa --------------------------------------------- */
+.dd-label {
+  display: block;
+  font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--dd-soft);
+}
+.dd-input {
+  height: var(--dd-input-height);
+  padding: 0 10px;
+  border: 1px solid var(--dd-line-strong);
+  border-radius: var(--dd-radius);
+  background: var(--dd-surface);
+  font: inherit; color: var(--dd-ink);
+  width: 100%;
+}
+.dd-input:focus { outline: none; border-color: var(--dd-navy); box-shadow: var(--dd-ring); }
+.field { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.field.year { flex: 0 0 120px; }
+
+.dd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--dd-btn-height); padding: 0 12px;
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius);
+  background: var(--dd-surface); color: var(--dd-ink);
+  font: inherit; font-size: var(--dd-text-sm); font-weight: 500;
+  cursor: pointer; text-decoration: none;
+}
+.dd-btn:hover { border-color: var(--dd-soft); }
+.dd-btn-primary { background: var(--dd-navy); border-color: var(--dd-navy); color: #fff; }
+.dd-btn-primary:hover { background: var(--dd-navy-hover); border-color: var(--dd-navy-hover); }
+.dd-btn-ghost { border-color: transparent; color: var(--dd-muted); }
+.dd-btn-ghost:hover { border-color: var(--dd-line-strong); color: var(--dd-ink); }
+.dd-hint { font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.dd-kbd {
+  font-family: var(--dd-font-mono); font-size: var(--dd-text-xs);
+  padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--dd-line-strong); background: #f7f9fb; color: var(--dd-muted);
+}
+
+.dd-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: var(--dd-text-xs); font-weight: 600;
+  background: #eef1f5; color: #3b4652;
+}
+.dd-chip-green { background: var(--dd-green-soft); color: var(--dd-green); }
+.dd-chip-amber { background: var(--dd-amber-soft); color: #8a6100; }
+.dd-chip-red { background: var(--dd-red-soft); color: var(--dd-red); }
+.dd-chip-grey { background: #eceff3; color: var(--dd-soft); }
+.dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+
+/* --- estado 2: la propuesta ------------------------------------------- */
+.prop-head {
+  display: flex; gap: var(--dd-s4); align-items: flex-start;
+  padding: var(--dd-s4) var(--dd-s4) var(--dd-s3);
+}
+.prop-id { min-width: 0; }
+.prop-name { margin: 0; font-size: var(--dd-text-xl); font-weight: 700; line-height: 1.2; }
+.prop-meta { margin: var(--dd-s1) 0 0; font-size: var(--dd-text-sm); color: var(--dd-muted); }
+.prop-chips { margin: var(--dd-s2) 0 0; display: flex; gap: var(--dd-s2); flex-wrap: wrap; }
+.prop-match { margin-left: auto; text-align: right; display: grid; gap: var(--dd-s1); }
+.prop-match .dd-hint { max-width: 240px; }
+
+.block { padding: 0 var(--dd-s4) var(--dd-s3); }
+.block-head {
+  display: flex; align-items: baseline; gap: var(--dd-s2);
+  padding: var(--dd-s3) 0 var(--dd-s2);
+  border-top: 1px solid var(--dd-line);
+}
+.block-head h2 {
+  margin: 0; font-size: var(--dd-label); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--dd-soft);
+}
+.block-head .right { margin-left: auto; }
+
+/* fuentes */
+.sources { display: flex; gap: var(--dd-s2); flex-wrap: wrap; }
+.source {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--dd-line); font-size: var(--dd-text-xs);
+}
+.source.ok { color: var(--dd-green); border-color: #cfe8d5; background: var(--dd-green-soft); }
+.source.empty { color: #8a6100; border-color: #f2e0b0; background: var(--dd-amber-soft); }
+.source.skipped { color: var(--dd-soft); background: #f4f6f8; }
+
+/* hechos */
+.facts { width: 100%; border-collapse: collapse; font-size: var(--dd-text-sm); }
+.facts th {
+  padding: var(--dd-s2) 0; text-align: left;
+  font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--dd-soft);
+  border-bottom: 1px solid var(--dd-line);
+}
+.facts td { padding: var(--dd-s2) var(--dd-s3) var(--dd-s2) 0; border-bottom: 1px solid var(--dd-line); vertical-align: top; }
+.facts tr:last-child td { border-bottom: 0; }
+.facts .field-name { width: 130px; color: var(--dd-soft); }
+.facts .incoming { width: 34%; }
+.facts .current { width: 34%; }
+.facts .action { width: 72px; text-align: center; }
+.dd-check {
+  width: 16px; height: 16px; margin: 0; cursor: pointer;
+  accent-color: var(--dd-navy);
+}
+.check-cell { display: grid; place-items: center; }
+.stamp-desc { margin-top: 2px; }
+.same { color: var(--dd-soft); }
+.new-value { font-weight: 600; }
+/* El valor de la fuente que no se va a usar queda en gris, no tachado: tacharlo
+ * se lee como si el dato fuera falso, y lo que pasa es que no se escribe. */
+.kept { color: var(--dd-soft); }
+.prose {
+  margin: var(--dd-s2) 0 0;
+  padding: var(--dd-s2) var(--dd-s3);
+  border-radius: var(--dd-radius);
+  background: #f7f9fb;
+  font-size: var(--dd-text-sm);
+}
+.prose .tag { margin-left: var(--dd-s2); }
+
+/* sellos */
+.stamps { width: 100%; border-collapse: collapse; font-size: var(--dd-text-sm); }
+.stamps th {
+  padding: var(--dd-s2) var(--dd-s3) var(--dd-s2) 0; text-align: left;
+  font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--dd-soft);
+  border-bottom: 1px solid var(--dd-line);
+}
+.stamps td { padding: var(--dd-s2) var(--dd-s3) var(--dd-s2) 0; border-bottom: 1px solid var(--dd-line); vertical-align: middle; }
+.stamps tr:last-child td { border-bottom: 0; }
+.stamps .money { text-align: right; width: 120px; }
+.stamps .num { font-family: var(--dd-font-mono); font-size: var(--dd-text-sm); }
+.plate {
+  display: inline-grid; place-items: center;
+  width: 42px; height: 46px; border-radius: 6px;
+  background: var(--dd-plate); box-shadow: inset 0 0 0 1px var(--dd-plate-edge);
+  overflow: hidden; vertical-align: middle;
+}
+.plate img { width: 100%; height: 100%; object-fit: contain; }
+.stamps .photo { width: 54px; }
+.small { font-size: var(--dd-text-xs); color: var(--dd-muted); }
+
+/* huecos */
+.gaps { margin: 0; padding-left: 18px; font-size: var(--dd-text-sm); color: var(--dd-muted); }
+.gaps li { margin-bottom: 2px; }
+
+/* pie de la propuesta */
+.prop-foot {
+  display: flex; align-items: center; gap: var(--dd-s3); flex-wrap: wrap;
+  padding: var(--dd-s3) var(--dd-s4);
+  border-top: 1px solid var(--dd-line);
+  background: var(--dd-commitbar-bg, #fbfcfd);
+  border-radius: 0 0 var(--dd-radius-card) var(--dd-radius-card);
+}
+.prop-foot .right { margin-left: auto; display: flex; gap: var(--dd-s2); align-items: center; }
+
+/* --- estado 3: el resultado ------------------------------------------- */
+.result { padding: var(--dd-s4); display: grid; gap: var(--dd-s3); }
+.result h1 { margin: 0; font-size: var(--dd-text-xl); font-weight: 700; }
+.result-list { margin: 0; padding-left: 18px; font-size: var(--dd-text-sm); }
+.result-list li { margin-bottom: 2px; }
+.banner {
+  display: flex; gap: var(--dd-s2); align-items: flex-start;
+  padding: var(--dd-s3); border-radius: var(--dd-radius);
+  font-size: var(--dd-text-sm);
+}
+.banner.ok { background: var(--dd-green-soft); color: #1b5e2a; }
+.banner.error { background: var(--dd-red-soft); color: #8c1d18; }
+
+/* --- notas del mockup -------------------------------------------------- */
+.mock-note { max-width: 1100px; margin: 0 auto var(--dd-s6); padding: 0 var(--dd-s4); font-size: var(--dd-text-sm); color: var(--dd-muted); line-height: 1.6; }
+.mock-note h2 { font-size: var(--dd-text); color: var(--dd-ink); margin: var(--dd-s4) 0 var(--dd-s1); }
+.mock-note ul { margin: 0; padding-left: 18px; }
+.mock-note code { font-family: var(--dd-font-mono); font-size: var(--dd-text-xs); background: #eef1f5; padding: 1px 4px; border-radius: 4px; }
+
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="dd-topbar">
+  <a class="dd-brand" href="#">Data<span>Desk</span></a>
+  <nav class="dd-crumbs">
+    <a href="#">Series</a><span class="dd-crumb-sep">/</span>
+    <b>Investigar una serie</b>
+  </nav>
+  <div class="dd-topbar-right"><span>admin</span><span class="dd-crumb-sep">|</span><span>ES · EN</span></div>
+</header>
+
+<!-- conmutador: solo del mockup -->
+<div class="switch">
+  <span>Estados del mockup</span>
+  <button type="button" data-state="ask" class="on">1 · la pregunta</button>
+  <button type="button" data-state="proposal">2 · la propuesta</button>
+  <button type="button" data-state="result">3 · el resultado</button>
+</div>
+
+<main class="dd-page">
+
+  <!-- =============== 1 · LA PREGUNTA =============== -->
+  <section class="dd-card ask" id="state-ask">
+    <h1>Investigar una serie</h1>
+    <p class="dd-hint">
+      Se busca por nombre en el catálogo de Fesofi y se lee lo que las fuentes digan.
+      Tú decides después qué se queda.
+    </p>
+    <div class="ask-row">
+      <label class="field">
+        <span class="dd-label">Serie o motivo</span>
+        <input class="dd-input" value="navidad 1986" autocomplete="off">
+      </label>
+      <label class="field year">
+        <span class="dd-label">Año</span>
+        <input class="dd-input" value="1986" inputmode="numeric">
+      </label>
+      <button class="dd-btn dd-btn-primary" type="button">Investigar</button>
+    </div>
+    <p class="dd-hint">
+      Una petición tarda entre 10 y 25 s y gasta una o más llamadas al modelo; si se acaba el
+      presupuesto, la respuesta llega marcada como <b>parcial</b>.
+    </p>
+  </section>
+
+  <!-- =============== 2 · LA PROPUESTA =============== -->
+  <section class="dd-card" id="state-proposal" hidden>
+
+    <div class="prop-head">
+      <div class="prop-id">
+        <h1 class="prop-name">Navidad</h1>
+        <p class="prop-meta">España · 16 noviembre 1986 · 2 sellos · tirada 4.000.000</p>
+        <p class="prop-chips">
+          <span class="dd-chip">Edifil 2867–2868</span>
+          <span class="dd-chip">Fesofi 2884–2883</span>
+          <span class="dd-chip dd-chip-green">está en la base: Navidad (1986)</span>
+        </p>
+      </div>
+      <div class="prop-match">
+        <span class="dd-chip dd-chip-green">emparejada por código Fesofi</span>
+        <span class="dd-hint">2884 ya está en la base y pertenece a esta serie.</span>
+      </div>
+    </div>
+
+    <!-- fuentes -->
+    <div class="block">
+      <div class="block-head">
+        <h2>De dónde viene</h2>
+        <span class="right dd-hint">4 fuentes · 1,8 s</span>
+      </div>
+      <div class="sources">
+        <span class="source ok"><span class="dot"></span>Fesofi · catálogo</span>
+        <span class="source ok"><span class="dot"></span>Filatelia · 2 precios</span>
+        <span class="source ok"><span class="dot"></span>Búsqueda · 4 anuncios</span>
+        <span class="source empty"><span class="dot"></span>Fichas · sin condición</span>
+      </div>
+    </div>
+
+    <!-- hechos -->
+    <div class="block">
+      <div class="block-head">
+        <h2>Lo que se escribiría</h2>
+        <span class="right dd-hint">7 campos · 2 ya tienen valor: tú decides si se pisan</span>
+      </div>
+      <table class="facts">
+        <thead>
+          <tr>
+            <th class="field-name">Campo</th>
+            <th class="incoming">De las fuentes</th>
+            <th class="current">En la serie ahora</th>
+            <th class="action">Escribir</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="field-name">Nombre</td>
+            <td class="incoming kept">Navidad</td>
+            <td class="current">Navidad</td>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check"></span></td>
+          </tr>
+          <tr>
+            <td class="field-name">Fecha</td>
+            <td class="incoming kept">16 noviembre 1986</td>
+            <td class="current">16 noviembre 1986</td>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check"></span></td>
+          </tr>
+          <tr>
+            <td class="field-name">Imprenta</td>
+            <td class="incoming new-value">Fábrica Nacional de Moneda y Timbre</td>
+            <td class="current">—</td>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check" checked></span></td>
+          </tr>
+          <tr>
+            <td class="field-name">Sistema de impresión</td>
+            <td class="incoming new-value">Offset</td>
+            <td class="current">—</td>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check" checked></span></td>
+          </tr>
+          <tr>
+            <td class="field-name">Dentado</td>
+            <td class="incoming new-value">13 3/4</td>
+            <td class="current">—</td>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check" checked></span></td>
+          </tr>
+          <tr>
+            <td class="field-name">Tirada</td>
+            <td class="incoming kept">4.000.000</td>
+            <td class="current">6.000.000</td>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check"></span></td>
+          </tr>
+          <tr>
+            <td class="field-name">Artista</td>
+            <td class="incoming same">n/a — esta ficha no lo trae</td>
+            <td class="current">—</td>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check"></span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="prose">
+        <b>Descripción</b>
+        <span class="tag dd-chip dd-chip-amber">la escribe el modelo</span><br>
+        Navidad de 1986 dedicada a la Natividad, con dos valores de 17 pesetas impresos en
+        offset por la Fábrica Nacional de Moneda y Timbre…
+      </p>
+    </div>
+
+    <!-- sellos -->
+    <div class="block">
+      <div class="block-head">
+        <h2>Sellos y precios</h2>
+        <span class="right dd-hint">6 observaciones · media recortada, n = 3 y 1</span>
+      </div>
+      <table class="stamps">
+        <thead>
+          <tr>
+            <th class="action">Escribir</th><th></th><th>Edifil</th><th>Fesofi</th>
+            <th>Nombre y descripción</th><th>Color</th>
+            <th class="money">Nuevo</th><th class="money">Usado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check" checked></span></td>
+            <td class="photo"><span class="plate"><img src="../../frontend/assets/stamps/1986/2867.webp" alt=""></span></td>
+            <td class="num">2867</td>
+            <td class="num">2884</td>
+            <td>
+              Natividad. Toledo
+              <div class="small stamp-desc">
+                Motivo navideño con la adoración de los pastores, grabado por la FNMT; dentado 13 3/4.
+              </div>
+              <div class="small">17 PTA · ya en la base · descripción vacía, se escribiría</div>
+            </td>
+            <td>Multicolor</td>
+            <td class="money"><b>4,45 €</b><div class="small">n = 4 · MNH</div></td>
+            <td class="money">—<div class="small">sin condición</div></td>
+          </tr>
+          <tr>
+            <td class="action"><span class="check-cell"><input type="checkbox" class="dd-check" checked></span></td>
+            <td class="photo"><span class="plate"><img src="../../frontend/assets/stamps/1986/2868.webp" alt=""></span></td>
+            <td class="num">2868</td>
+            <td class="num">2883</td>
+            <td>
+              La Sagrada Familia. Valladolid
+              <div class="small stamp-desc">
+                Vista del templo de la Sagrada Familia en el reverso de la emisión navideña de 1986.
+              </div>
+              <div class="small">17 PTA · ya en la base · descripción vacía, se escribiría</div>
+            </td>
+            <td>Multicolor</td>
+            <td class="money"><b>2,90 €</b><div class="small">n = 1 · oferta</div></td>
+            <td class="money">—<div class="small">sin condición</div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- huecos -->
+    <div class="block">
+      <div class="block-head">
+        <h2>Lo que ninguna fuente sostiene</h2>
+        <span class="right dd-hint">no se escribe</span>
+      </div>
+      <ul class="gaps">
+        <li><b>artista</b>: esta ficha no trae grabador — el catálogo lo pone en unas series y
+          en otras no, así que el hueco es de este sello, no de la fuente.</li>
+        <li><b>tipo de papel</b>: no hay atributo que lo diga; sólo aparece en la descripción de
+          algunas series, y aquí no viene.</li>
+        <li><b>precio usado</b>: las ofertas encontradas no dicen el estado de la pieza.</li>
+      </ul>
+    </div>
+
+    <div class="prop-foot">
+      <p class="dd-hint" style="margin:0">
+        Escribe <b>un commit</b>: la actividad lo enseña y se puede revertir.
+      </p>
+      <div class="right">
+        <button class="dd-btn dd-btn-ghost" type="button">Descartar</button>
+        <button class="dd-btn dd-btn-primary" type="button">
+          Aplicar 7 campos y 2 precios
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============== 3 · EL RESULTADO =============== -->
+  <section class="dd-card result" id="state-result" hidden>
+    <h1>Navidad (1986)</h1>
+    <div class="banner ok">
+      <span class="dot"></span>
+      <span>
+        Aplicado: <b>5 campos</b> en la serie y <b>2 precios</b> en sus sellos.
+        2 campos se quedaron como estaban y 3 huecos siguen abiertos.
+      </span>
+    </div>
+    <ul class="result-list">
+      <li>Imprenta · Sistema de impresión · Dentado → escritos.</li>
+      <li>2867 nuevo 4,45 € · 2868 nuevo 2,90 € → escritos.</li>
+      <li>Tirada → se quedó tu 6.000.000.</li>
+      <li>Artista, papel y precio usado → sin fuente; nada que escribir.</li>
+    </ul>
+    <div class="banner error">
+      <span class="dot"></span>
+      <span>
+        <b>Un precio se quedó fuera</b>: 1.200.000,00 € no cabe en la columna de
+        precios. Corrige la cifra o descarta ese sello; el resto está guardado.
+      </span>
+    </div>
+    <div class="ask-row">
+      <a class="dd-btn" href="#">↗ Abrir la serie</a>
+      <a class="dd-btn dd-btn-ghost" href="#">Investigar otra</a>
+      <a class="dd-btn dd-btn-ghost" href="#">Ver el commit en la actividad</a>
+    </div>
+  </section>
+
+</main>
+
+<section class="mock-note">
+  <h2>Qué enseña este dibujo</h2>
+  <ul>
+    <li><b>El estado 2 es la pantalla.</b> Lo que decide si esto sirve es que se vea, de un
+      vistazo, qué se va a escribir, qué ya estaba y qué no lo sostiene nadie.</li>
+    <li><b>La identidad se dice en voz alta</b> —«emparejada por código Fesofi»— porque un
+      nombre de serie de tienda se repite por años y confundir dos «Navidad» escribe datos en
+      la serie equivocada.</li>
+    <li><b>Cada fuente con su estado</b>: una respuesta vacía es información, y esconderla
+      hace creer que se buscó y no había nada.</li>
+    <li><b>Cada campo se decide</b>: la casilla de la derecha viene marcada cuando el campo
+      está vacío y desmarcada cuando ya tiene valor, así que pisar la tirada del catálogo es
+      una decisión tuya, no una regla escondida. Lo que no está marcado no se escribe.</li>
+    <li><b>La descripción del sello también entra</b>: viene de la ficha del catálogo y se
+      escribe en el sello cuando la casilla de esa fila está marcada, igual que sus precios.</li>
+    <li><b>Los precios llevan su muestra y su condición</b> (`n = 4 · MNH`): un 4,45 € con
+      cuatro observaciones no es lo mismo que con una oferta sin estado.</li>
+    <li><b>La descripción de la serie va marcada como del modelo</b>, no como cita del
+      catálogo; la de cada sello es texto de la ficha y se distingue de la serie.</li>
+    <li><b>Los huecos se listan</b>, no se rellenan — y dicen de quién son: el grabador y el
+      papel existen en el catálogo, pero no en todas las fichas, así que el hueco es de este
+      sello y no de la fuente.</li>
+    <li><b>El resultado admite un rechazo parcial</b>: lo que entró, lo que no y por qué.</li>
+  </ul>
+</section>
+
+<script>
+  const buttons = Array.from(document.querySelectorAll(".switch button"));
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      buttons.forEach((other) => other.classList.toggle("on", other === button));
+      ["ask", "proposal", "result"].forEach((state) => {
+        document.getElementById(`state-${state}`).hidden =
+          state !== button.dataset.state;
+      });
+    });
+  });
+</script>
+</body>
+</html>

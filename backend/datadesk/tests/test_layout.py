@@ -73,6 +73,68 @@ class TestDashboardOnTheBaseLayout:
         assert "<b>Dashboard</b>" in content
 
 
+class TestTheTopbar:
+    """The bar has two sizes and no more: the brand and everything else.
+
+    It used to carry three — the brand at 14, the language and the user at 12 and
+    a bordered `.dd-btn` for "Sign out" at 13 with a 32px box — so the right side
+    was taller and busier than the rest of a 52px strip (2026-12-01).
+    """
+
+    @pytest.fixture
+    def topbar_html(self, mounted, django_user_model) -> str:
+        """`base.html` rendered for a signed-in user, who is what fills the bar."""
+        django_user_model.objects.create_user(
+            username="curator", password="s3cret-pass", is_staff=True
+        )
+        return self.__render()
+
+    @staticmethod
+    def __render() -> str:
+        from django.contrib.auth import get_user_model
+
+        request = RequestFactory().get("/datadesk/")
+        request.user = get_user_model().objects.get(username="curator")
+        with override_settings(
+            DATADESK_ENABLED=True, STORAGES=UNHASHED_STATIC_STORAGES
+        ):
+            return render_to_string("datadesk/base.html", request=request)
+
+    def stylesheet(self) -> str:
+        path = settings.BASE_DIR / "datadesk" / "static" / "datadesk"
+        return (path / "datadesk.css").read_text(encoding="utf-8")
+
+    def rule(self, selector: str) -> str:
+        return self.stylesheet().split(selector + " {", 1)[1].split("}", 1)[0]
+
+    def test_the_brand_is_the_body_size(self) -> None:
+        assert "font-size: var(--dd-text)" in self.rule(".dd-brand")
+
+    def test_the_path_and_the_screen_share_the_bar_size(self) -> None:
+        """One size for the whole path; the screen is bolder and white, not bigger."""
+        assert "font-size: var(--dd-text-lg)" in self.rule(".dd-crumbs")
+
+    def test_the_utilities_are_the_small_size(self) -> None:
+        for selector in (".dd-topbar-right", ".dd-topbar-link"):
+            assert "font-size: var(--dd-text-xs)" in self.rule(selector)
+
+    def test_the_sign_out_is_a_link_and_not_a_button(self, topbar_html: str) -> None:
+        """A bordered button in the bar was the third size; a link is a link."""
+        assert 'class="dd-topbar-link"' in topbar_html
+        header = topbar_html.split('class="dd-topbar"')[1].split("</header>")[0]
+
+        assert "dd-btn" not in header
+
+    def test_the_bar_declares_one_size_for_everything(self) -> None:
+        """The path, the current screen and the separator are the bar's size.
+
+        The current screen is told apart by colour and weight; a bigger word in
+        the middle of the bar read as a second title.
+        """
+        for selector in (".dd-crumb-sep", ".dd-crumbs b"):
+            assert "font-size" not in self.rule(selector)
+
+
 class TestTheRefusedCellMark:
     """The ring is painted inside the cell, so the next row covered its bottom.
 

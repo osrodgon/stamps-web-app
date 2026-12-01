@@ -20,7 +20,7 @@
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <div class="dd-app">
     <header class="dd-topbar">
-      <a class="dd-brand" href="{% url 'datadesk:dashboard' %}">DataDesk<span>.</span></a>
+      <a class="dd-brand" href="{% url 'datadesk:dashboard' %}">Data<span>Desk</span></a>
       <div class="dd-crumbs">{% block breadcrumbs %}{% endblock %}</div>
       <div class="dd-topbar-right">
         {% block topbar_actions %}{% endblock %}
@@ -38,7 +38,7 @@
           <span class="dd-user">{{ user.get_username }}</span>
           <form class="dd-logout" method="post" action="{% url 'datadesk:logout' %}">
             {% csrf_token %}
-            <button type="submit" class="dd-btn dd-btn-ghost">{% translate "Sign out" %}</button>
+            <button type="submit" class="dd-topbar-link">{% translate "Sign out" %}</button>
           </form>
         {% endif %}
       </div>

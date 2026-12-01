@@ -159,11 +159,13 @@ a {
 }
 
 /* A long series name truncates instead of pushing the right side of the bar:
- * the current screen is the title, not a reason to overflow. */
+ * the current screen is the title, not a reason to overflow. The path and the
+ * current screen share one size — the bar's identity line — and the screen is
+ * told apart by colour and weight, not by growing (2026-12-01). */
 .dd-crumbs {
   min-width: 0;
   overflow: hidden;
-  font-size: var(--dd-text-xs);
+  font-size: var(--dd-text-lg);
   color: #aab4c0;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -171,7 +173,6 @@ a {
 
 .dd-crumbs b {
   color: #fff;
-  font-size: var(--dd-text-lg);
   font-weight: 600;
 }
 
@@ -218,6 +219,34 @@ a {
 
 .dd-lang-sep {
   color: #4a5a6d;
+}
+
+/* The bar carries two sizes and no more: the brand at the body size, everything
+ * else at the small one. A bordered `.dd-btn` for "Sign out" made the right side
+ * taller than the rest and put three sizes in a 52px strip — the language, the
+ * user and a 13px button (2026-12-01). A link here is a link. */
+.dd-topbar-link {
+  font: inherit;
+  font-size: var(--dd-text-xs);
+  color: #c3ccd6;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dd-ease);
+}
+
+.dd-topbar-link:hover,
+.dd-topbar-link:focus-visible {
+  color: #fff;
+}
+
+/* The name sits between two controls and never wraps: it is not the screen. */
+.dd-user {
+  font-size: var(--dd-text-xs);
+  color: #8b98a6;
+  white-space: nowrap;
 }
 
 .dd-main {

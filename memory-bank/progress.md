@@ -39,9 +39,11 @@ log: `archive/datadesk-implementation-plan.md`.
 
 ### AI API inside DataDesk
 
-**Planned in `datadesk-research-plan.md`** (2026-12-01): R0 mockup · R1 the pipeline to a
-service · R2 the screen by name, updating · R3 create · R4 blocks by name · R5 lookup by
-Fesofi code · R6 blocks by range · R7 keep the evidence. The first version starts on R0–R2.
+**Planned in `datadesk-research-plan.md`** (2026-12-01): **R0 done** (the mockup,
+`memory-bank/mockups/datadesk-research.html`; revised the same day: a checkbox per field and
+per stamp, and the stamp description in the row) · R1 the pipeline to a service · R2 the screen
+by name, updating · R3 create · R4 blocks by name · R5 lookup by Fesofi code · R6 blocks by
+range · R7 keep the evidence. Next: R1.
 
 
 - [ ] **Research a series from DataDesk and apply what the sources support** (asked 2026-12-01).
@@ -135,6 +137,18 @@ with merge · dashboard queues · activity log and revert · close-out · visual
 type scale, stamp delete, new reference row, moving between series, polishing) · S29–S38 (picture
 pane, "see affected series", the window fitting again, adding a stamp to a series, formats,
 colours in the pane, the order inside a date, one control look, our own calendar).
+
+### The topbar, one size (2026-12-01)
+
+The bar carried three sizes: the brand at 14, the language and the user at 12, and a bordered
+`.dd-btn` for "Sign out" at 13 with a 32px box that made the right side taller than the rest of
+a 52px strip. The sign-out is a `.dd-topbar-link` now — a link, the same size and colour as the
+language — and the brand says **Data<span>Desk</span>** with the second half in green, as the
+mockups drew it. The path and the current screen share **one size, 16** (the bar's identity line): the screen is
+told apart by colour and weight, not by growing. The utilities — language, user, sign out — stay at
+12. Five pins in `test_layout` (`TestTheTopbar`): the brand at the body size, the path at the large
+one, the utilities at the small one, neither the separator nor the current screen declaring a size,
+and the sign-out is not a button. Backend **1.993**.
 
 ### S39 — catalogue price entry screen (2026-12-01)
 
