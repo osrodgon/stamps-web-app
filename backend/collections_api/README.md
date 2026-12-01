@@ -35,6 +35,10 @@ The `Collection` model represents a user's personal stamp collection.
 Retrieves a list of all collections for the authenticated user.
 
 *   **Summary:** List All Collections
+*   **Order:** the collection holding the **oldest stamp** comes first — a collection covers a
+    period and, for one country, periods do not overlap, so the list reads from the oldest period to
+    the newest. A collection with nothing in it has no period and goes last; the series' date, the
+    name and the id close the order so two cards never swap places between loads.
 *   **Success Response (200 OK):**
     A JSON array of collection objects. The `user` field is represented by the username string.
     ```json

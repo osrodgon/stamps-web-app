@@ -275,7 +275,7 @@ class TestMissingDataReport:
 class TestLookupRegistry:
     """Every registered lookup exists and points at real relations."""
 
-    def test_the_eight_editable_lookups_are_registered(self) -> None:
+    def test_the_ten_editable_lookups_are_registered(self) -> None:
         assert set(LOOKUPS) == {
             "year",
             "country",
@@ -285,10 +285,14 @@ class TestLookupRegistry:
             "paper_type",
             "print_type",
             "stamp_type",
+            "condition",
+            "location",
         }
 
-    def test_condition_type_stays_out(self) -> None:
-        assert "condition_type" not in LOOKUPS
+    def test_the_copies_lookups_are_not_series_attributes(self) -> None:
+        """The workbench cannot filter by a condition: it belongs to a copy."""
+        assert LOOKUPS["condition"].series_linked is False
+        assert LOOKUPS["location"].series_linked is False
 
     def test_each_lookup_points_at_a_real_column(self) -> None:
         for key, lookup in LOOKUPS.items():

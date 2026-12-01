@@ -137,7 +137,7 @@ class CollectionSeriesPage(StandardPage):
         self.drawer = AppDrawer(on_logout=self.request_logout)
 
         self._name_field: TextField = TextField(
-            label=_("collections.filter_series"),
+            label=_("collections.filter_series").upper(),
             hint_text=_("collections.filter_name"),
             on_change=self._on_name_change,
             on_focus=self._has_focus,
@@ -286,7 +286,7 @@ class CollectionSeriesPage(StandardPage):
     def _year_field(self, label_key: str) -> TextField:
         """One year box: a number, as wide as four digits and its label."""
         return TextField(
-            label=_(label_key),
+            label=_(label_key).upper(),
             on_change=self._on_year_change,
             on_focus=self._has_focus,
             on_blur=self._lost_focus,
@@ -303,7 +303,7 @@ class CollectionSeriesPage(StandardPage):
         put three controls of two shapes on one line.
         """
         return Dropdown(
-            label=_("collections.filter_sort"),
+            label=_("collections.filter_sort").upper(),
             options=[
                 ft.dropdown.Option(
                     key="date_asc", text=_("collections.sort_date_asc")
@@ -550,9 +550,14 @@ class CollectionSeriesPage(StandardPage):
         return int(text)
 
     async def _on_sort_change(self, event: ft.ControlEvent) -> None:
-        """Apply the chosen order and go back to the first page."""
-        if event.control.value in self.SORT_OPTIONS:
-            self._sort_key = event.control.value
+        """Apply the chosen order and go back to the first page.
+
+        The dropdown fires `on_select`, which carries the key of the option in
+        `event.data`; reading only `event.control.value` left the sort mute.
+        """
+        chosen = str(event.data or event.control.value or "")
+        if chosen in self.SORT_OPTIONS:
+            self._sort_key = chosen
         self._page_number = 1
         await self.load_series()
 
@@ -565,12 +570,23 @@ class CollectionSeriesPage(StandardPage):
         self._field_focused = False
 
     def _on_key(self, event: ft.KeyboardEvent) -> None:
-        """`[` and `]` walk the pages, as DataDesk walks its lists.
+        """`[` and `]` walk the pages and `Esc` goes back to the overview.
 
         The two keys are taken with or without modifiers because a Spanish
         keyboard types them with AltGr, which arrives as Ctrl+Alt; the guard that
-        matters is the cursor: a focused filter field keeps its brackets.
+        matters is the cursor: a focused filter field keeps its keys. `Esc`
+        closes the dialog on screen first, and a field being typed in keeps it.
         """
+        if event.key == "Escape":
+            if self._field_focused:
+                return
+            if Dialogs.close(self.main_page):
+                return
+            self.main_page.run_task(
+                self.main_page.push_route, URLs.Frontend.collections
+            )
+            return
+
         if self._field_focused or Dialogs.is_open(self.main_page):
             return
         if event.key not in self.PAGE_KEYS:

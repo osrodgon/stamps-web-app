@@ -12,7 +12,6 @@ import flet as ft
 import pytest
 
 from components.collection.collection_card import CollectionCard
-from components.colors import DARK_IMG_BG
 from core.translations import _
 from settings import NO_STAMP
 
@@ -39,7 +38,7 @@ class Cards:
     @staticmethod
     def slots(card: CollectionCard) -> list:
         """The collage's slot containers, in paint order."""
-        return card.content.controls[0].content.content.controls
+        return card.content.controls[0].content.controls
 
     @staticmethod
     def build(
@@ -64,7 +63,7 @@ class Cards:
 
 
 class TestCover:
-    """The collage paints up to six existing files, or the placeholder."""
+    """Up to three stamps on the band, one per cell, none of them hidden."""
 
     def test_no_covers_shows_the_placeholder(self):
         card = Cards.build(Cards.data(covers=0))
@@ -73,94 +72,126 @@ class TestCover:
         assert card._images[0].src == NO_STAMP
         assert card._images[0].opacity == 0.55
 
-    def test_one_cover_fills_the_tile(self):
-        """A collection with a single stamp shows it big, not as a thumbnail."""
+    def test_one_cover_takes_the_middle(self):
+        """A collection with a single stamp shows it centred, turned a little."""
         card = Cards.build(Cards.data(covers=1))
+        cell = Cards.slots(card)[0]
 
         assert len(card._images) == 1
-        assert (card._images[0].width, card._images[0].height) == (252, 232)
+        assert cell.expand == 1
+        assert cell.rotate.angle == -0.06
         assert card._images[0].src.endswith("C0.webp")
 
-    def test_every_picture_is_contained_in_its_slot(self) -> None:
-        """The slots are placed at pixel offsets; the piece stays undistorted."""
-        card = Cards.build(Cards.data(covers=5))
-
-        assert all(image.fit == ft.BoxFit.CONTAIN for image in card._images)
-        assert all(image.width and image.height for image in card._images)
-
-    def test_four_covers_pile_one_big_and_three_small(self) -> None:
-        """The big one top-left, one small under it and two on the right."""
-        card = Cards.build(Cards.data(covers=4))
-
-        assert [
-            (slot.left, slot.top, slot.width, slot.height)
-            for slot in Cards.slots(card)
-        ] == [
-            (104, 6, 154, 116),
-            (104, 120, 154, 116),
-            (6, 132, 154, 106),
-            (6, 6, 154, 148),
-        ]
-
-    def test_the_big_stamp_is_painted_last_and_covers_the_seam(self) -> None:
-        """Later children paint on top; the big covers the right column and the small."""
-        card = Cards.build(Cards.data(covers=4))
-        slots = Cards.slots(card)
-        big = slots[-1]
-
-        assert big.left + big.width > slots[0].left
-        assert big.top + big.height > slots[2].top
-
-    def test_five_covers_add_a_third_slot_on_the_right(self) -> None:
-        card = Cards.build(Cards.data(covers=5))
-
-        assert [
-            (slot.left, slot.top, slot.width, slot.height)
-            for slot in Cards.slots(card)
-        ] == [
-            (104, 6, 154, 78),
-            (104, 82, 154, 78),
-            (104, 158, 154, 78),
-            (6, 132, 154, 106),
-            (6, 6, 154, 148),
-        ]
-
-    def test_three_covers_use_the_full_left_column(self) -> None:
+    def test_three_covers_divide_the_band(self):
+        """Equal cells, a turn each, and the middle one bigger."""
         card = Cards.build(Cards.data(covers=3))
 
         assert [
-            (slot.left, slot.top, slot.width, slot.height)
-            for slot in Cards.slots(card)
+            (cell.expand, cell.rotate.angle, cell.margin.top, cell.alignment)
+            for cell in Cards.slots(card)
         ] == [
-            (104, 6, 154, 116),
-            (104, 120, 154, 116),
-            (6, 6, 154, 232),
+            (1, -0.17, 10, ft.Alignment.CENTER_LEFT),
+            (1, 0.0, 0, ft.Alignment.CENTER),
+            (1, 0.17, 16, ft.Alignment.CENTER_RIGHT),
         ]
 
-    def test_two_covers_are_the_big_one_and_one_more(self) -> None:
+    def test_two_covers_sit_side_by_side(self):
         card = Cards.build(Cards.data(covers=2))
 
         assert [
-            (slot.left, slot.top, slot.width, slot.height)
-            for slot in Cards.slots(card)
+            (cell.expand, cell.rotate.angle, cell.margin.top)
+            for cell in Cards.slots(card)
         ] == [
-            (104, 6, 154, 232),
-            (6, 6, 154, 232),
+            (1, -0.07, 0),
+            (1, 0.07, 14),
         ]
 
-    def test_the_tile_is_a_fixed_plate(self) -> None:
-        card = Cards.build(Cards.data(covers=4))
+    def test_the_angles_are_fixed_per_position(self) -> None:
+        """Four cards in a row must not move: the same cells every load."""
+        first = Cards.build(Cards.data(covers=3))
+        second = Cards.build(Cards.data(covers=3))
+
+        assert [cell.rotate.angle for cell in Cards.slots(first)] == [
+            cell.rotate.angle for cell in Cards.slots(second)
+        ]
+
+    def test_every_picture_is_sized_by_area(self) -> None:
+        """The piece grows over its cell by the root of its aspect ratio.
+
+        The files cannot be read here (the paths are mocked), so the average stamp
+        is assumed and the zoom is exactly `ZOOM`.
+        """
+        card = Cards.build(Cards.data(covers=3))
+
+        assert all(image.fit == ft.BoxFit.CONTAIN for image in card._images)
+        for cell in Cards.slots(card):
+            assert cell.content.scale.scale == pytest.approx(CollectionCard.ZOOM)
+            assert cell.content.scale.alignment == cell.alignment
+
+    def test_a_wide_stamp_grows_and_a_tall_one_shrinks(self) -> None:
+        """Area, not width: the flat one is scaled up and the tall one down."""
+        wide = CollectionCard._zoom(1.15)
+        tall = CollectionCard._zoom(0.72)
+
+        assert wide > CollectionCard.ZOOM > tall
+
+    def test_the_extreme_ratios_are_clamped(self) -> None:
+        """A 1.4 landscape would swallow its neighbours at its true ratio."""
+        assert CollectionCard.MIN_ASPECT <= CollectionCard.DEFAULT_ASPECT
+        assert CollectionCard.MAX_ASPECT >= CollectionCard.DEFAULT_ASPECT
+        width = round(150 * CollectionCard.MAX_ASPECT ** 0.5)
+        assert width < 150 * 1.4 ** 0.5
+
+    def test_the_aspect_ratio_is_read_once_per_file(self, tmp_path, mocker) -> None:
+        """A portrait and a landscape get different widths at the same height."""
+        CollectionCard._ASPECTS.clear()
+        picture = mocker.patch(
+            "components.collection.collection_card.Picture.open"
+        )
+        picture.return_value.__enter__.return_value.size = (100, 200)
+
+        aspect = CollectionCard._aspect("1850", "C0")
+
+        assert aspect == 0.5
+        CollectionCard._aspect("1850", "C0")
+        assert picture.call_count == 1
+
+    def test_an_unreadable_file_falls_back_to_the_average(self, mocker) -> None:
+        CollectionCard._ASPECTS.clear()
+        mocker.patch(
+            "components.collection.collection_card.Picture.open",
+            side_effect=OSError,
+        )
+
+        assert CollectionCard._aspect("1850", "nope") == CollectionCard.DEFAULT_ASPECT
+
+    def test_the_shadow_is_the_stamp_itself_tinted(self) -> None:
+        """A box shadow paints the container's rectangle; the silhouette does not.
+
+        Each cell stacks a tinted black copy of the picture two pixels lower. The
+        blur was removed after seeing it (it read as a band, not a shadow) and the
+        tint came down to a quarter, so it is a hard edge and not a smudge.
+        """
+        card = Cards.build(Cards.data(covers=3))
+
+        for cell in Cards.slots(card):
+            stacked = cell.content.content.controls
+            shadow, stamp = stacked[0], stacked[-1]
+            assert shadow.blur is None
+            assert shadow.margin.top == 2
+            assert shadow.content.color == ft.Colors.with_opacity(0.25, ft.Colors.BLACK)
+            assert shadow.content.color_blend_mode is ft.BlendMode.SRC_IN
+            assert shadow.content.src == stamp.src
+            assert cell.shadow is None
+
+    def test_the_band_has_no_plate_and_fills_the_card(self) -> None:
+        card = Cards.build(Cards.data(covers=3))
         cover = card.content.controls[0]
-        tile = cover.content
 
         assert CollectionCard.COVER_HEIGHT == 260
-        assert (
-            CollectionCard.COVER_TILE_WIDTH,
-            CollectionCard.COVER_TILE_HEIGHT,
-        ) == (264, 244)
-        assert cover.padding == 0
-        assert (tile.width, tile.height) == (264, 244)
-        assert tile.bgcolor == DARK_IMG_BG
+        assert cover.padding.left == CollectionCard.COVER_PADDING
+        assert cover.bgcolor == ft.Colors.WHITE
+        assert card.content.horizontal_alignment == ft.CrossAxisAlignment.STRETCH
 
     def test_the_source_is_relative_to_the_assets_folder(self):
         card = Cards.build(Cards.data(covers=1))
@@ -168,15 +199,11 @@ class TestCover:
         assert card._images[0].src.startswith("stamps")
         assert "1850" in card._images[0].src
 
-    def test_four_covers_are_painted(self):
-        card = Cards.build(Cards.data(covers=4))
+    def test_only_three_are_painted(self):
+        """The API sends at most three; the band does not take a fourth."""
+        card = Cards.build(Cards.data(covers=5))
 
-        assert len(card._images) == 4
-
-    def test_more_than_five_covers_are_capped(self):
-        card = Cards.build(Cards.data(covers=12))
-
-        assert len(card._images) == CollectionCard.MAX_COVERS
+        assert len(card._images) == CollectionCard.MAX_COVERS == 3
 
     def test_missing_files_are_skipped(self):
         def only_one_file(path: str) -> bool:

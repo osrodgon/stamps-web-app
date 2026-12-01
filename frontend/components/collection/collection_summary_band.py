@@ -104,14 +104,18 @@ class CollectionSummaryBand(ft.Container):
                     alignment=ft.Alignment.CENTER,
                 ),
                 self.__hairline(),
-                self.__stat(_("collections.summary_series"), self._series_value, self._split),
-                self.__hairline(),
-                self.__stat(_("collections.summary_stamps"), self._stamps_value, self._to_find),
-                self.__hairline(),
-                self.__stat(_("collections.paid"), self._paid_value),
+                self.__stat(
+                    _("collections.summary_series").upper(), self._series_value, self._split
+                ),
                 self.__hairline(),
                 self.__stat(
-                    _("collections.catalogue"),
+                    _("collections.summary_stamps").upper(), self._stamps_value, self._to_find
+                ),
+                self.__hairline(),
+                self.__stat(_("collections.paid").upper(), self._paid_value),
+                self.__hairline(),
+                self.__stat(
+                    _("collections.catalogue").upper(),
                     self._catalogue_value,
                     self._over_paid if self._over_paid.value else None,
                 ),
@@ -185,14 +189,22 @@ class CollectionSummaryBand(ft.Container):
         value: ft.Text,
         sub: Optional[ft.Text] = None,
     ) -> ft.Column:
-        """A label, its figure and an optional line under it."""
-        controls: list = [
-            ft.Text(label, size=FONT_SIZE_XS, color=GREY_700),
-            value,
-        ]
-        if sub is not None:
-            controls.append(sub)
-        return ft.Column(controls=controls, spacing=2, tight=True)
+        """A label, its figure and the line under it.
+
+        The third line is always there, blank when the figure has nothing to add.
+        Without it that column was a line shorter and, centred with its neighbours,
+        its label did not sit on the same height as theirs — which is what happened
+        to `Paid`, the only figure that never has a line below.
+        """
+        return ft.Column(
+            controls=[
+                ft.Text(label, size=FONT_SIZE_XS, color=GREY_700),
+                value,
+                sub if sub is not None else self.__sub(" "),
+            ],
+            spacing=2,
+            tight=True,
+        )
 
     def __hairline(self) -> ft.Container:
         """A separator between two figures."""

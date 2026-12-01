@@ -1,6 +1,6 @@
 """The lookups screen and the operations behind it.
 
-One module, because it is one screen: the eight reference tables are listed, one
+One module, because it is one screen: the reference tables are listed, one
 of them is browsed, and its rows can be renamed, merged or deleted. The work is
 in ``datadesk.lookups``; this is the HTTP and the words.
 """
@@ -36,7 +36,7 @@ TAB_ORDER = tuple(LOOKUPS)
 
 
 class LookupIndexView(DataDeskAccessMixin, TemplateView):
-    """The eight reference tables, with their size, as links."""
+    """The reference tables, with their size, as links."""
 
     template_name = "datadesk/lookups_index.html"
 
@@ -118,7 +118,11 @@ class LookupRenameJsonView(JsonPostView):
     ) -> JsonResponse:
         """Writes the new name and returns the row as the grid reads it."""
         row = rename_lookup(
-            _key(kwargs["key"]), payload.get("id"), payload.get("name"), request.user
+            _key(kwargs["key"]),
+            payload.get("id"),
+            payload.get("name"),
+            request.user,
+            english=payload.get("name_en"),
         )
         return written("Saved.", {"data": with_filter_url([row])[0]})
 
@@ -193,6 +197,7 @@ def lookup_config(key: str) -> dict[str, Any]:
         "key": key,
         "nameField": lookup.name_field,
         "numeric": lookup.numeric,
+        "translated": lookup.translated,
         "rowsUrl": reverse("datadesk:lookup_rows", args=[key]),
         "createUrl": reverse("datadesk:lookup_create", args=[key]),
         "renameUrl": reverse("datadesk:lookup_rename", args=[key]),
@@ -205,8 +210,11 @@ def lookup_config(key: str) -> dict[str, Any]:
         "pageSize": DEFAULT_SIZE,
         "texts": {
             "name": str(_("Name")),
+            "english": str(_("English")),
             "usage": str(_("Used by")),
             "series": str(_("Series")),
+            # A lookup that is not a series attribute counts copies, not series.
+            "usageTitle": str(_("Series") if lookup.series_linked else _("Rows")),
             "seeSeries": str(_("See the series that use it")),
             "empty": str(_("No rows yet.")),
             "delete": str(_("Delete")),

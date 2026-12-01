@@ -2,12 +2,16 @@
 
 ## Architecture Overview
 
-### Frontend Architecture (NiceGUI)
-- **Framework**: NiceGUI 3.3.0 - Python-based web framework for building modern web applications
-- **Architecture Pattern**: Component-based with service layer separation
-- **State Management**: Session-based using `app.storage.user` for user-specific data
-- **Internationalization**: JSON-based translation system with support for English and Spanish
-- **Testing**: NiceGUI testing plugin for component and integration testing
+### Frontend Architecture (Flet)
+- **Framework**: Flet 0.84.0 — Python controls rendered by Flutter in the browser; every screen is
+  a `ft.View` built on `StandardPage` (header, drawer, content area, keyboard)
+- **Architecture Pattern**: Pages compose components; nothing talks to the API directly, a page
+  asks a service. Services are **Flet-free** (`BaseService`) and take the JWT in the constructor
+- **State Management**: `ft.SharedPreferences` for what the browser keeps (token, user, language,
+  remembered collection names); everything else lives in the page instance
+- **Internationalization**: JSON catalogues in `assets/locales/`, read through `_()`; `en` and `es`
+- **Testing**: pytest with the controls built against a **mocked `ft.Page`** — a `ft.View` cannot
+  be built without one (`frontend/tests`, see `frontend-testing-patterns.md`)
 
 ### Backend Architecture (Django/DRF)
 - **Framework**: Django 6.0 with Django REST Framework 3.16.1
@@ -26,12 +30,21 @@
 - **Composition over Inheritance**: Prefer composition for better flexibility and maintainability
 - **Dependency Injection**: Services are injected into components for better testability
 
-### NiceGUI Specific Nuances
-- **Component Lifecycle**: Understanding of NiceGUI's reactive system and component lifecycle
-- **Event Handling**: Proper handling of user interactions and form submissions
-- **State Management**: Using `app.storage.user` for session-based state persistence
-- **Error Handling**: Implementing proper error boundaries and user feedback
-- **Performance**: Lazy loading of components and efficient data fetching patterns
+### Flet Specific Nuances
+The five that cost the most time, so they are not rediscovered:
+
+- **A control's event names are the API.** A dropdown fires **`on_select`** (it carries the key in
+  `event.data`); a text field fires `on_change`. Assigning an event the control does not have is
+  silent: it sets an attribute nobody reads and the handler never runs.
+- **Flet constraints are Flutter's**: a child cannot exceed its container (use `ft.Scale` to paint
+  outside), `CrossAxisAlignment.BASELINE` needs a `textBaseline` Flet does not send and collapses
+  the page, and `Row(wrap=True)` with an `expand` child paints Flutter's grey error box.
+- **Rebuilding a view costs a white frame**; a page that changes series or filters should repaint
+  in place (`StandardPage.show_loading`, `takes_route` / `open_route`).
+- **Images are RGBA with the stamp cut out**, so they need a plate behind them (`DARK_IMG_BG` in the
+  collection screens, `--dd-plate` in DataDesk): on white the perforation disappears.
+- **A loose piece of UI is a component**, not a helper: `components/` is the library, and a
+  component reused in three screens is still one component.
 
 ### Django Best Practices
 - **REST API Design**: Following REST conventions with proper HTTP methods and status codes
@@ -98,7 +111,7 @@ backend/
 
 ### Testing Strategy
 - **Backend**: pytest with Django test framework, fixtures for test data
-- **Frontend**: NiceGUI testing plugin for component testing
+- **Frontend**: pytest on the controls, with `ft.Page` mocked; no headless Flutter in CI
 - **Integration**: End-to-end tests for critical user workflows
 - **Coverage**: Maintaining test coverage reports for quality assurance
 
@@ -107,7 +120,7 @@ backend/
 ### Authentication Flow
 - JWT tokens for user authentication
 - API Key authentication for service-to-service communication
-- Secure session storage using `app.storage.user`
+- Token, user and preferences in `ft.SharedPreferences`; the JWT is validated on load
 - Proper CSRF protection implementation
 
 ### Data Security
@@ -174,55 +187,13 @@ backend/
 
 ---
 
-## Logger Coverage Reference
+## Logging
 
-Classes inherit Logger through `BaseUI(Logger)`, `StandardPage(ft.View, BaseUI)`, or `BaseService(Logger)`.
+`Logger` arrives through the base class, never by hand:
 
-**Files whose classes DO have Logger in MRO:**
-```
-core/logger.py                          # Logger definition
-core/base_ui.py                         # BaseUI(Logger)
-components/templates/standard_page.py   # StandardPage(ft.View, BaseUI)
-components/layout/app_header.py         # AppHeader(ft.Container, Logger)
-components/auth/login_card.py           # LoginCard(ft.Container, BaseUI)
-components/auth/signup_card.py          # SignupCard(ft.Container, BaseUI)
-services/base_service.py                # BaseService(Logger)
-services/auth_service.py                # AuthService(BaseService)
-services/issue_service.py               # IssueService(BaseService)
-pages/auth/login_page.py                # LoginPage(ft.View, BaseUI)
-pages/auth/signup_page.py               # SignupPage(ft.View, BaseUI)
-pages/not_found_page.py                 # NotFoundPage(ft.View, BaseUI)
-pages/admin/stamps_manager_page.py      # StampsManagerPage(StandardPage)
-pages/collection/collections_page.py    # CollectionsPage(StandardPage)
-```
+- `BaseUI(Logger)` → `StandardPage(ft.View, BaseUI)` → every page and every screen component;
+- `BaseService(Logger)` → every service in `services/`;
+- a plain `ft.Container` component that wants to log extends `BaseUI` instead of `ft.Container`.
 
-**Files whose classes do NOT have Logger in MRO:**
-```
-components/buttons/alert_button.py
-components/buttons/default_button.py
-components/buttons/icon_button.py
-components/buttons/link_button.py
-components/buttons/primary_button.py
-components/buttons/text_button.py
-components/colors.py
-components/form/text_field.py
-components/form/year_range_selector.py
-components/layout/app_drawer.py
-components/layout/brand.py
-components/layout/horizontal_line.py
-components/layout/vertical_line.py
-components/table/column_def.py
-components/table/issue_detail/issue_detail_card.py
-components/table/issue_detail/stamp_card.py
-components/table/issue_detail/stamp_detail_dialog.py
-components/table/issue_row.py
-components/table/issue_table_app.py
-components/table/table_header.py
-components/table/table_pagination.py
-core/log_setup.py
-core/severity.py
-core/translations.py
-core/urls.py
-core/utils.py
-main.py
-settings.py
+`core/log_setup` configures the root logger; `core/severity` maps an API severity onto a Flet
+colour. Third-party noise is turned down there (`httpx`/`httpcore` to WARNING), not in the callers.

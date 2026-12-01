@@ -45,6 +45,7 @@ from components.form.dropdown import Dropdown
 from components.form.text_field import TextField
 from components.table.column_def import fmt_currency, fmt_date, fmt_price
 from components.text.expandable_text import ExpandableText
+from core.names import LocalizedName
 from core.translations import _
 from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
 
@@ -353,7 +354,10 @@ class CollectionStampCard(ft.Container):
         values = [
             (
                 _("collections.condition"),
-                (item.get("condition_type") or {}).get("name") or "-",
+                LocalizedName.of(
+                    item.get("condition_type") or {}, self._lang
+                )
+                or "-",
             ),
             (
                 _("collections.quantity"),
@@ -369,7 +373,7 @@ class CollectionStampCard(ft.Container):
             ),
             (
                 _("collections.location"),
-                (item.get("location") or {}).get("name") or "-",
+                LocalizedName.of(item.get("location") or {}, self._lang) or "-",
             ),
         ]
 
@@ -570,9 +574,10 @@ class CollectionStampCard(ft.Container):
             value=str(current["id"]) if current.get("id") else None,
             options=[
                 ft.dropdown.Option(
-                    key=str(condition["id"]), text=condition["name"]
+                    key=str(condition["id"]),
+                    text=LocalizedName.of(condition, self._lang),
                 )
-                for condition in self._condition_types
+                for condition in self.__sorted(self._condition_types)
             ],
             disabled=not self._condition_types,
         )
@@ -585,11 +590,23 @@ class CollectionStampCard(ft.Container):
             expand=True,
             value=str(current["id"]) if current.get("id") else None,
             options=[
-                ft.dropdown.Option(key=str(location["id"]), text=location["name"])
-                for location in self._locations
+                ft.dropdown.Option(
+                    key=str(location["id"]),
+                    text=LocalizedName.of(location, self._lang),
+                )
+                for location in self.__sorted(self._locations)
             ],
             disabled=not self._locations,
         )
+
+    def __sorted(self, rows: list) -> list:
+        """The rows in the order the dropdown shows them, in the active language.
+
+        The API returns them by id, which is the order they were created in and
+        nothing a reader can predict; `Nuevo` before `Usado` was luck. Sorted by
+        the label on screen, accents in their place (`Álbum` first, not last).
+        """
+        return sorted(rows, key=lambda row: LocalizedName.key(row, self._lang))
 
     def __date_value(self) -> Optional[datetime.date]:
         """The copy's date as a `date`, or None."""

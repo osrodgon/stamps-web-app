@@ -20,16 +20,20 @@ class TestLocationsAPI(AbstractApiUnitTest):
         self.permission(granted=True)
         response = api_client.get(self.__get_url())
 
-        original = LocationResponseSerializer(locations_table, many=True)
+        # The table ships with its seeded rows (Álbum, Archivador, Otros), so the
+        # fixture is not the whole answer: the endpoint returns every row there is.
+        original = LocationResponseSerializer(Location.objects.all(), many=True)
 
         assert response.json()['success'] == True
         assert response.json()['message'] == Messages.retrieved_successfully()
         assert response.json()['errors'] == None
-        assert len(response.json()['data']) == len(original.data)
+        assert len(response.json()['data']) == Location.objects.count()
         assert response.json()['data'] == original.data
         assert response.status_code == status.HTTP_200_OK
 
     def test_get_all_locations_returns_200_ok_no_data(self, api_client):
+        # The seed gives the table three rows; the empty answer is the other case.
+        Location.objects.all().delete()
         self.permission(granted=True)
         response = api_client.get(self.__get_url())
 

@@ -23,6 +23,7 @@ from django.db.models import (
     F,
     IntegerField,
     OuterRef,
+    Q,
     QuerySet,
     Subquery,
     Sum,
@@ -208,12 +209,7 @@ class CollectionIssuesService:
     ) -> QuerySet:
         """Apply the name, year and completion filters."""
         if name:
-            lookup = (
-                "name__unaccent__icontains"
-                if connection.vendor == "postgresql"
-                else "name__icontains"
-            )
-            issues = issues.filter(**{lookup: name})
+            issues = CollectionIssuesService.__name_filtered(issues, name)
 
         if year:
             issues = CollectionIssuesService.__year_filtered(issues, year)
@@ -223,6 +219,25 @@ class CollectionIssuesService:
             issues = issues.filter(owned_stamps__gte=F("total_stamps"))
 
         return issues
+
+    @staticmethod
+    def __name_filtered(issues: QuerySet, name: str) -> QuerySet:
+        """The series named like the text, **or holding a stamp that is**.
+
+        Searching a stamp's name answers with the series it belongs to: the person
+        typing `Isabel` in the series screen is thinking of the stamp, not of the
+        series it sits in (2026-12-01). A subquery instead of a join keeps the
+        counts of the row from multiplying, and `pk__in` cannot return a series
+        twice, so a term that matches both the series and one of its stamps is one
+        row.
+        """
+        suffix = (
+            "__unaccent__icontains"
+            if connection.vendor == "postgresql"
+            else "__icontains"
+        )
+        stamps = Stamp.objects.filter(**{f"name{suffix}": name}).values("issue_id")
+        return issues.filter(Q(**{f"name{suffix}": name}) | Q(pk__in=stamps))
 
     @staticmethod
     def __year_filtered(issues: QuerySet, year: str) -> QuerySet:
