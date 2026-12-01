@@ -10,6 +10,15 @@ class ConditionType(models.Model):
     Attributes:
         name (CharField): The unique name of the condition type.
     """
+    #: The label in English. `name` stays the Spanish one, as in every other
+    #: lookup of the catalogue; the screens pick by the active language and fall
+    #: back to `name` when this is empty.
+    name_en = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="English label; empty means the Spanish one is used.",
+    )
     name = models.CharField(
         max_length=100,
         unique=True,

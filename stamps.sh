@@ -185,12 +185,12 @@ do_reset() {
         do_start "stamps-backend"
     fi
 
-    echo "⚙️  Executing reset sequences via $BACKEND_SVC..."
-    docker exec -t $BACKEND_SVC python manage.py dumpdata admin auth sessions contenttypes rest_framework_api_key --indent 4 > admin_backup_reset.json
-    docker exec -t $BACKEND_SVC python manage.py reset_db --noinput
-    docker exec -t $BACKEND_SVC python manage.py stamps_clean_migrations
-    docker exec -t $BACKEND_SVC python manage.py makemigrations
-    docker exec -t $BACKEND_SVC python manage.py migrate
+    echo "⚙️  Rebuilding the database from the migrations via $BACKEND_SVC..."
+    docker exec -t $BACKEND_SVC python manage.py dumpdata admin auth sessions contenttypes \
+        rest_framework_api_key --natural-foreign --natural-primary --indent 4 > admin_backup_reset.json
+    # Drops every table and applies the committed migrations: the migrations are
+    # the schema now, so nothing is regenerated here.
+    docker exec -t $BACKEND_SVC python manage.py stamps_db_reset --noinput --yes
 
     echo "👤 Creating new django superuser (admin)..."
     docker exec -it $BACKEND_SVC python manage.py createsuperuser --username admin --email admin@example.com

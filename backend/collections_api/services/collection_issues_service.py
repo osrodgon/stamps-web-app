@@ -23,6 +23,7 @@ from django.db.models import (
     F,
     IntegerField,
     OuterRef,
+    Q,
     QuerySet,
     Subquery,
     Sum,
@@ -52,6 +53,7 @@ class CollectionIssuesService:
         year: str = "",
         sort_by: str = "date",
         order: str = "asc",
+        completion: str = "all",
         owned_only: bool = True,
     ) -> Dict[str, object]:
         """Return one page of the series of `collection`.
@@ -64,6 +66,9 @@ class CollectionIssuesService:
             year: a year or a `start-end` range.
             sort_by: `date` or `name`.
             order: `asc` or `desc`.
+            completion: `all` (default), `open` for the series with stamps the
+                user still misses and `complete` for the ones they own whole;
+                anything else is read as `all`.
             owned_only: `True` for the series the collection holds something of;
                 `False` for the whole catalogue, which is what the dialog that
                 adds stamps reads (plan step C2). A series with no stamps is
@@ -77,8 +82,12 @@ class CollectionIssuesService:
         page = max(1, page)
         page_size = max(0, page_size)
 
+        if completion not in ("all", "open", "complete"):
+            completion = "all"
         issues = self.__ordered(
-            self.__filtered(self.__queryset(collection, owned_only), name, year),
+            self.__filtered(
+                self.__queryset(collection, owned_only), name, year, completion
+            ),
             sort_by,
             order,
         )
@@ -195,20 +204,40 @@ class CollectionIssuesService:
         return issues.filter(total_stamps__gt=0)
 
     @staticmethod
-    def __filtered(issues: QuerySet, name: str, year: str) -> QuerySet:
-        """Apply the name and year filters the issues list also understands."""
+    def __filtered(
+        issues: QuerySet, name: str, year: str, completion: str = "all"
+    ) -> QuerySet:
+        """Apply the name, year and completion filters."""
         if name:
-            lookup = (
-                "name__unaccent__icontains"
-                if connection.vendor == "postgresql"
-                else "name__icontains"
-            )
-            issues = issues.filter(**{lookup: name})
+            issues = CollectionIssuesService.__name_filtered(issues, name)
 
         if year:
             issues = CollectionIssuesService.__year_filtered(issues, year)
+        if completion == "open":
+            issues = issues.filter(owned_stamps__lt=F("total_stamps"))
+        elif completion == "complete":
+            issues = issues.filter(owned_stamps__gte=F("total_stamps"))
 
         return issues
+
+    @staticmethod
+    def __name_filtered(issues: QuerySet, name: str) -> QuerySet:
+        """The series named like the text, **or holding a stamp that is**.
+
+        Searching a stamp's name answers with the series it belongs to: the person
+        typing `Isabel` in the series screen is thinking of the stamp, not of the
+        series it sits in (2026-12-01). A subquery instead of a join keeps the
+        counts of the row from multiplying, and `pk__in` cannot return a series
+        twice, so a term that matches both the series and one of its stamps is one
+        row.
+        """
+        suffix = (
+            "__unaccent__icontains"
+            if connection.vendor == "postgresql"
+            else "__icontains"
+        )
+        stamps = Stamp.objects.filter(**{f"name{suffix}": name}).values("issue_id")
+        return issues.filter(Q(**{f"name{suffix}": name}) | Q(pk__in=stamps))
 
     @staticmethod
     def __year_filtered(issues: QuerySet, year: str) -> QuerySet:

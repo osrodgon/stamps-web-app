@@ -155,6 +155,24 @@ class TestDetailEndpoint:
         assert data["summary"]["owned"] == 2
         assert data["summary"]["total"] == 3
 
+    def test_the_stamp_carries_its_description(
+        self, api_client, collection_issues_catalogue, unowned_stamp, owner
+    ):
+        Stamp.objects.filter(pk=unowned_stamp.pk).update(
+            description="Una descripción del sello."
+        )
+
+        response = api_client.get(
+            Api.detail(
+                collection_issues_catalogue["collection"].pk,
+                collection_issues_catalogue["first"].pk,
+            ),
+            **owner,
+        )
+
+        stamps = {stamp["name"]: stamp for stamp in response.json()["data"]["stamps"]}
+        assert stamps["A3"]["description"] == "Una descripción del sello."
+
     def test_the_item_carries_the_names(
         self,
         api_client,

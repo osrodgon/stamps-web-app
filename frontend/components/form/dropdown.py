@@ -57,8 +57,8 @@ class Dropdown(ft.Dropdown):
             options: List of ft.dropdown.Option items.
             value: The initially selected option key.
             width: Fixed width of the dropdown. None = auto/expand.
-            on_change: Callback when selection changes. Set as attribute
-                after construction (Flet 0.84.0 compatibility).
+            on_change: Callback when selection changes. Wired to Flet's
+                `on_select`, the event a dropdown actually fires in 0.84.
             on_focus: Callback when the field gains focus.
             expand: Whether the field expands to fill available width.
                 Overrides field_style.
@@ -112,6 +112,11 @@ class Dropdown(ft.Dropdown):
         self.on_focus = on_focus
         self.width = width
 
-        # on_change must be set after super().__init__ (Flet 0.84.0)
+        # A dropdown in Flet 0.84 has no `on_change`: the event is `on_select`, and
+        # it carries the key of the chosen option in `event.data`. Assigning
+        # `on_change` only created an attribute nobody reads, so the selector looked
+        # alive and did nothing — which is what the series screen's `Sort` did until
+        # 2026-12-01. The parameter keeps its name: what the caller wants is "tell me
+        # when the value changes", not which Flutter callback carries it.
         if on_change is not None:
-            self.on_change = on_change
+            self.on_select = on_change

@@ -19,7 +19,6 @@ from components.buttons.action_icon import ActionIcon
 from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
 from components.buttons.icon_button import IconButton
-from components.buttons.link_button import LinkButton
 from components.buttons.primary_button import PrimaryButton
 from components.collection.collection_stamp_card import CollectionStampCard
 from components.colors import (
@@ -39,7 +38,12 @@ from components.constants import (
     PAGE_SCROLL_GUTTER,
 )
 from components.layout.app_drawer import AppDrawer
+from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
+from components.layout.header_crumbs import HeaderCrumbs
+from core.collection_names import CollectionNames
+from core.dialogs import Dialogs
+from core.routing import RouteResolver
 from components.table.column_def import fmt_currency, fmt_number
 from components.table.issue_detail.issue_header_section import IssueHeaderSection
 from components.table.issue_detail.issue_specs_grid import IssueSpecsGrid
@@ -89,38 +93,36 @@ class CollectionIssuePage(StandardPage):
         self._lang: str = get_language()
         #: How many copies of the series the collection holds, for the question.
         self._owned_copies: int = 0
-        self._confirm_dialog: Optional[ft.AlertDialog] = None
         self.header = self.set_app_header(AppHeader())
         menu = IconButton(
             icon=ft.Icons.MENU,
             bgcolor=DARK_BLUE_GREY,
             on_click=self.menu_clicked,
         )
-        title = ft.Text(
-            _("collections.title"),
-            color=ft.Colors.WHITE,
-            font_family="Roboto-Bold",
-            size=20,
+        #: The path lives in the header (plan D1); the last step is the series.
+        self._crumbs: HeaderCrumbs = HeaderCrumbs(
+            [
+                (_("collections.title"), self._go_collections),
+                (
+                    CollectionNames.get(collection_id) or "",
+                    self._go_collections_parent,
+                ),
+                ("", None),
+            ]
         )
         self.header.add_left(menu)
-        self.header.add_left(title)
+        # The path takes the middle, which is the space that stretches, so the
+        # long names truncate instead of growing the bar.
+        self.header.center_area.alignment = ft.MainAxisAlignment.START
+        self.header.add_center(self._crumbs)
 
         self.drawer = AppDrawer(on_logout=self.request_logout)
 
-        self._collection_link: LinkButton = LinkButton(
-            "",
-            on_click=self._go_collections_parent,
-            underline=False,
-            padding=ft.Padding.all(0),
-        )
-        self._series_crumb: ft.Text = ft.Text(
-            "",
-            size=FONT_SIZE_XS,
-            color=DARK_BLUE_GREY,
-            weight=ft.FontWeight.BOLD,
-        )
         #: Where the series sits in the collection's list, and the two arrows.
         self._neighbours: dict = {}
+        #: `[` and `]` walk the collection's list, as in DataDesk. A copy's form
+        #: and an open dialog keep their keys.
+        self.main_page.on_keyboard_event = self._on_key
         self._position_text: ft.Text = ft.Text(
             "", size=FONT_SIZE_XS, color=GREY_700
         )
@@ -133,6 +135,12 @@ class CollectionIssuePage(StandardPage):
             icon=ft.Icons.CHEVRON_RIGHT,
             tooltip=_("collections.next_series"),
             on_click=self._go_next,
+        )
+        self._remove_button: ActionIcon = ActionIcon(
+            icon=ft.Icons.DELETE,
+            tooltip=_("collections.remove_series"),
+            hover_color=ft.Colors.RED_700,
+            on_click=self._ask_remove_series,
         )
         self._loading: ft.ProgressBar = ft.ProgressBar(color=SKY_BLUE, visible=False)
         self._error_text: ft.Text = ft.Text(
@@ -162,25 +170,34 @@ class CollectionIssuePage(StandardPage):
         self._cards_row: ft.ResponsiveRow = ft.ResponsiveRow(
             controls=[], spacing=16, run_spacing=16
         )
+        #: The cards are the only thing that scrolls: the header, the compact card
+        #: and the `Stamps` head stay fixed, and the gutter lives on this list.
+        self._stamps_list: ft.ListView = ft.ListView(
+            padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            controls=[self._empty_text, self._cards_row],
+            expand=True,
+            scroll=ft.ScrollMode.ADAPTIVE,
+            spacing=16,
+        )
         self._detail_box: ft.Column = ft.Column(
-            controls=[], spacing=12, visible=False
+            controls=[],
+            spacing=12,
+            visible=False,
+            expand=True,
+            opacity=0.0,
+            animate_opacity=180,
         )
 
         self.content_area = ft.Container(
             expand=True,
             padding=PAGE_PADDING,
-            #: A list, not a column: its right padding is the room the floating
-            #: scrollbar needs, and a column's children would end under it.
-            content=ft.ListView(
-                padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            content=ft.Column(
                 controls=[
-                    self._build_breadcrumb(),
                     self._loading,
                     self._error_box,
                     self._detail_box,
                 ],
                 expand=True,
-                scroll=ft.ScrollMode.ADAPTIVE,
                 spacing=16,
             ),
         )
@@ -196,54 +213,35 @@ class CollectionIssuePage(StandardPage):
     # Layout
     # ------------------------------------------------------------------
 
-    def _build_breadcrumb(self) -> ft.Row:
-        """`Collections / <collection> / <series>`, the first two links."""
-        return ft.Row(
-            controls=[
-                LinkButton(
-                    _("collections.title"),
-                    on_click=self._go_collections,
-                    underline=False,
-                    padding=ft.Padding.all(0),
-                ),
-                ft.Text("/", size=FONT_SIZE_XS, color=GREY_700),
-                self._collection_link,
-                ft.Text("/", size=FONT_SIZE_XS, color=GREY_700),
-                self._series_crumb,
-                ft.Container(expand=True),
-                self._previous_button,
-                self._position_text,
-                self._next_button,
-            ],
-            spacing=6,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        )
+    def _actions(self) -> list:
+        """The chip that says it is the catalogue, then the series' actions.
 
-    def _build_badge_row(self) -> ft.Row:
-        """The read-only badge and the bin that takes the series out."""
-        return ft.Row(
-            controls=[
-                ft.Container(expand=True),
-                self._badge(),
-                ActionIcon(
-                    icon=ft.Icons.DELETE,
-                    tooltip=_("collections.remove_series"),
-                    hover_color=ft.Colors.RED_700,
-                    on_click=self._confirm_remove_series,
-                ),
-            ],
-            spacing=8,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        )
+        They share the date line (plan D2b, variant C): the chip is pushed to the
+        right and the arrows, the counter and the bin follow it, so the page keeps
+        the height the old title row took.
+        """
+        return [
+            ft.Container(expand=True),
+            self._badge(),
+            self._previous_button,
+            self._position_text,
+            self._next_button,
+            self._remove_button,
+        ]
 
     def _badge(self) -> ft.Container:
-        """Says the catalogue half is read-only."""
+        """Says the catalogue half is read-only.
+
+        The label is the short one because it shares the date line with the series'
+        actions (plan D2b, C); the full sentence travels in the tooltip.
+        """
         return ft.Container(
             content=ft.Text(
-                _("collections.catalogue_readonly"),
+                _("collections.catalogue_readonly_short"),
                 size=FONT_SIZE_XS,
                 color=AMBER_INK,
             ),
+            tooltip=_("collections.catalogue_readonly"),
             padding=ft.Padding.symmetric(horizontal=10, vertical=4),
             bgcolor=AMBER_BG,
             border_radius=CARD_BORDER_RADIUS,
@@ -301,7 +299,18 @@ class CollectionIssuePage(StandardPage):
         await self._load_detail()
 
     async def _load_collection_name(self) -> None:
-        """The collection's name from the overview list."""
+        """The collection's name, from the cache or from the overview list.
+
+        Moving between series rebuilds this screen, and the name never changes: when
+        it is known, asking for it again is a request that only repaints the same
+        text a moment later.
+        """
+        remembered = CollectionNames.get(self._collection_id)
+        if remembered:
+            self._collection_name = remembered
+            self._crumbs.set_text(1, remembered)
+            return
+
         self._loading.visible = True
         self._error_box.visible = False
         self.main_page.update()
@@ -334,7 +343,8 @@ class CollectionIssuePage(StandardPage):
             return
 
         self._collection_name = row.get("name") or ""
-        self._collection_link.content.value = self._collection_name
+        CollectionNames.remember(self._collection_id, self._collection_name)
+        self._crumbs.set_text(1, self._collection_name)
         self.main_page.update()
 
     async def _load_references(self) -> None:
@@ -356,28 +366,41 @@ class CollectionIssuePage(StandardPage):
             self._show_error()
             return
 
-        self._loading.visible = True
+        self._set_loading(True)
         self._error_box.visible = False
         self.main_page.update()
 
         response = await self._item_service.get_issue(
             self._collection_id, self._issue_id
         )
-        self._loading.visible = False
 
         if response is None or response.status_code not in (200, 403, 404):
+            self._set_loading(False)
             self._show_error()
             return
         if response.status_code == 403:
+            self._set_loading(False)
             await self._expire_session()
             return
         if response.status_code == 404:
+            self._set_loading(False)
             await self.main_page.push_route(
                 f"{URLs.Frontend.collections}/{self._collection_id}"
             )
             return
 
         self._render(response.json().get("data") or {})
+
+    def _set_loading(self, loading: bool) -> None:
+        """Say a request is running without moving what is on screen.
+
+        The rule is the shared one (`StandardPage.show_loading`): the thin bar
+        only while the body is blank, and the body faded when there is already a
+        series on screen — which is every move between series.
+        """
+        self.show_loading(
+            self._loading, self._detail_box, loading, self._detail_box.visible
+        )
 
     def _render(self, detail: dict) -> None:
         """Paint the read-only series and its stamp cards."""
@@ -386,7 +409,7 @@ class CollectionIssuePage(StandardPage):
         summary = detail.get("summary") or {}
         self._lang = get_language()
 
-        self._series_crumb.value = issue.get("name") or ""
+        self._crumbs.set_text(2, issue.get("name") or "")
         self._owned_copies = int(summary.get("owned") or 0)
         self._neighbours = detail.get("neighbours") or {}
         self.__paint_neighbours()
@@ -403,14 +426,28 @@ class CollectionIssuePage(StandardPage):
         self._cards_row.controls = self._cards
         self._empty_text.visible = not stamps
         self._detail_box.controls = [
-            self._build_badge_row(),
-            IssueHeaderSection(issue, self._lang, hide_action_icons=True),
-            IssueSpecsGrid(issue),
+            IssueHeaderSection(
+                issue,
+                self._lang,
+                hide_action_icons=True,
+                subtitle_trailing=self._actions(),
+                badges_in_subtitle=True,
+                hide_name=True,
+            ),
+            IssueSpecsGrid(issue, compact=True),
             self._stamps_head(),
-            self._empty_text,
-            self._cards_row,
+            self._stamps_list,
         ]
+        # A cold load arrives from a blank body, so the series is painted once at
+        # zero and then fades in; a move between series arrives faded to 0.5 and
+        # only comes back up (the rule the series list follows, see
+        # `StandardPage.show_loading`).
+        first_paint = not self._detail_box.visible
         self._detail_box.visible = True
+        if first_paint:
+            self._detail_box.opacity = 0.0
+            self.main_page.update()
+        self._set_loading(False)
         self.main_page.update()
 
     def _card(self, stamp: dict, issue: dict) -> CollectionStampCard:
@@ -470,23 +507,104 @@ class CollectionIssuePage(StandardPage):
         self._previous_button.disabled = self._neighbours.get("previous") is None
         self._next_button.disabled = self._neighbours.get("next") is None
 
-    def _go_previous(self, event: ft.ControlEvent) -> None:
+    def _go_previous(self, event: Optional[ft.ControlEvent] = None) -> None:
         """Open the series before this one in the collection's list."""
         previous = self._neighbours.get("previous")
         if previous is not None:
             self.main_page.run_task(self.__push_series, int(previous))
 
-    def _go_next(self, event: ft.ControlEvent) -> None:
+    def _go_next(self, event: Optional[ft.ControlEvent] = None) -> None:
         """Open the series after this one in the collection's list."""
         following = self._neighbours.get("next")
         if following is not None:
             self.main_page.run_task(self.__push_series, int(following))
 
+    def _on_key(self, event: ft.KeyboardEvent) -> None:
+        """`[` and `]` walk the series and `Esc` goes back, as in DataDesk.
+
+        The brackets are taken with modifiers because a Spanish keyboard types
+        them with AltGr (Ctrl+Alt). What keeps its keys is the cursor: an open
+        copy's form, or any dialog on screen. `Esc` closes the dialog first and
+        only then leaves the screen.
+        """
+        if event.key == "Escape":
+            if any(card.editing for card in self._cards):
+                return
+            if Dialogs.close(self.main_page):
+                return
+            self._back_to_series()
+            return
+
+        if any(card.editing for card in self._cards):
+            return
+        if Dialogs.is_open(self.main_page):
+            return
+        if event.key == "]":
+            self._go_next()
+        elif event.key == "[":
+            self._go_previous()
+
+    def _back_to_series(self) -> None:
+        """Leave for the collection's series, the screen that opened this one."""
+        self.main_page.run_task(
+            self.main_page.push_route,
+            f"{URLs.Frontend.collections}/{self._collection_id}",
+        )
+
     async def __push_series(self, issue_id: int) -> None:
         """Navigate to another series of the same collection."""
-        await self.main_page.push_route(
+        await self.main_page.push_route(self.series_route(issue_id))
+
+    def series_route(self, issue_id: int) -> str:
+        """The path of one series of this collection."""
+        return (
             f"{URLs.Frontend.collections}/{self._collection_id}/issues/{issue_id}"
         )
+
+    def takes_route(self, route: str) -> bool:
+        """Whether this screen can show `route` without being rebuilt.
+
+        Moving between the series of one collection changes a parameter, not the
+        screen: the header, the breadcrumb and the drawer stay where they are and
+        only the body is fetched again. Any other route — another collection, a
+        list — belongs to somebody else and gets its own view.
+        """
+        ids = RouteResolver.detail_ids(route)
+        if ids is None:
+            return False
+        collection_id, issue_id = ids
+        return (
+            collection_id == self._collection_id
+            and issue_id != self._issue_id
+        )
+
+    async def open_route(self, route: str) -> None:
+        """Show the series `route` names in the same frame.
+
+        The route has already moved (`push_route` is what brought us here, so the
+        history, the back button and a reload all agree with the screen). What
+        changes is the body: it fades, the new series arrives and it comes back up,
+        which is what the series list does when a filter runs.
+        """
+        ids = RouteResolver.detail_ids(route)
+        if ids is None:
+            return
+        self._issue_id = ids[1]
+        self.route = route
+        await self._load_detail()
+        if self._detail_box.visible:
+            await self._scroll_stamps_to_top()
+
+    async def _scroll_stamps_to_top(self) -> None:
+        """Start the new series at its first stamp.
+
+        The scroll goes to the control, and a view that is not the page's own
+        has nothing to scroll: Flet raises and there is no position to reset.
+        """
+        try:
+            await self._stamps_list.scroll_to(offset=0)
+        except RuntimeError:
+            return
 
     def _refresh_summary(self) -> None:
         """Recompute the summary from the cards, after a write."""
@@ -502,67 +620,26 @@ class CollectionIssuePage(StandardPage):
         )
         self.main_page.update()
 
-    def _confirm_remove_series(self, event: ft.ControlEvent = None) -> None:
+    def _ask_remove_series(self, event: ft.ControlEvent = None) -> None:
         """Ask once before the series leaves the collection."""
-        dialog = ft.AlertDialog(
-            modal=True,
-            title=ft.Text(
-                _("collections.remove_series"),
-                size=20,
-                font_family="Roboto-Bold",
-            ),
-            content=ft.Text(
-                _(
-                    "collections.remove_series_message",
-                    name=self._series_crumb.value,
-                    count=self._owned_copies,
-                )
-            ),
-            actions=[
-                DefaultButton(
-                    text=_("collections.cancel"),
-                    on_click=self._close_dialog,
-                    expand=False,
-                ),
-                AlertButton(
-                    text=_("collections.remove"),
-                    on_click=self._remove_series,
-                    expand=False,
-                ),
-            ],
-            shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
-        )
-        self.main_page.overlay.append(dialog)
-        dialog.open = True
-        self.main_page.update()
-        self._confirm_dialog = dialog
-
-    def _close_dialog(self, event: ft.ControlEvent = None) -> None:
-        """Close the question without removing anything."""
-        if self._confirm_dialog is not None:
-            self._confirm_dialog.open = False
-        self.main_page.update()
-
-    async def _remove_series(self, event: ft.ControlEvent = None) -> None:
-        """Remove the copies of the series and go back to the list."""
-        self._close_dialog()
         if self._item_service is None:
             return
+        RemoveSeriesDialog(
+            self.main_page,
+            self._item_service,
+            self._collection_id,
+            self._issue_id,
+            name=self._crumbs.text(2),
+            count=self._owned_copies,
+            on_removed=self._after_remove,
+            on_forbidden=self._session_expired,
+        ).show()
 
-        response = await self._item_service.remove_issue(
-            self._collection_id, self._issue_id
-        )
+    def _after_remove(self, deleted: int) -> None:
+        """Say what left and go back to the collection's list."""
+        self.main_page.run_task(self._say_removed, deleted)
 
-        if response is None or response.status_code not in (200, 403):
-            await self.show_notification(
-                _("collections.delete_failed"), Severity.ERROR
-            )
-            return
-        if response.status_code == 403:
-            await self._expire_session()
-            return
-
-        deleted = int((response.json().get("data") or {}).get("deleted") or 0)
+    async def _say_removed(self, deleted: int) -> None:
         await self.show_notification(
             _("collections.series_removed", count=deleted), Severity.SUCCESS
         )

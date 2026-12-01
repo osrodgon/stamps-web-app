@@ -1,6 +1,6 @@
 """S19 acceptance: the reference tables screen, and merging two rows safely.
 
-The screen is one template for eight lookups, so the tests are written against
+The screen is one template for every lookup, so the tests are written against
 the registry rather than per table: what is checked is the contract every lookup
 shares — the usage count, the duplicate name, the merge that moves references and
 the delete that only works on a row nobody points at — plus the two shapes that
@@ -422,12 +422,21 @@ class TestTheYearsAction:
 class TestTheEndpoints:
     """The HTTP boundary: gate, shapes and status codes."""
 
-    def test_the_index_lists_the_eight_tables(self, staff_client, artists) -> None:
+    def test_the_index_lists_every_table(self, staff_client, artists) -> None:
         content = staff_client.get(INDEX_URL).content.decode()
 
-        for label in ("Year", "Country", "Color", "Artist", "Printer"):
+        for label in (
+            "Year",
+            "Country",
+            "Color",
+            "Artist",
+            "Printer",
+            "Condition",
+            "Location",
+        ):
             assert label in content
         assert 'href="/datadesk/lookups/artist/"' in content
+        assert 'href="/datadesk/lookups/condition/"' in content
 
     def test_the_table_page_renders_the_grid(self, staff_client, artists) -> None:
         content = staff_client.get(TABLE_URL.format(key="artist")).content.decode()

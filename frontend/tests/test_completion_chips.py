@@ -1,0 +1,97 @@
+"""Unit tests for components/collection/completion_chips.py (plan step L4).
+
+The chips read the counts the overview row brings and tell the page which completion
+was chosen; the painting is read from the pill's border and colours.
+"""
+
+import flet as ft
+
+from components.collection.completion_chips import CompletionChips
+from components.colors import AMBER_INK, MINT_INK, ROW_BORDER, SKY_BLUE
+from core.translations import _
+
+
+class Chips:
+    """The component and the summary row these tests need."""
+
+    @staticmethod
+    def summary(series: int = 28, open: int = 3, complete: int = 25) -> dict:
+        return {"series": series, "open": open, "complete": complete}
+
+    @staticmethod
+    def build(changed=None, selected: str = "all") -> CompletionChips:
+        changes = changed if changed is not None else []
+        return CompletionChips(on_change=changes.append, lang="en", selected=selected)
+
+
+class TestCounts:
+    """The three pills carry the counts of the overview row."""
+
+    def test_the_counts_are_filled(self) -> None:
+        chips = Chips.build()
+
+        chips.update_counts(Chips.summary())
+
+        assert chips._counts["all"].value == "28"
+        assert chips._counts["open"].value == "3"
+        assert chips._counts["complete"].value == "25"
+
+    def test_the_labels_come_from_the_locale(self) -> None:
+        chips = Chips.build()
+
+        assert chips._labels["all"].value == _("collections.filter_all")
+        assert chips._labels["open"].value == _("collections.filter_open")
+        assert chips._labels["complete"].value == _("collections.filter_complete")
+
+    def test_open_and_complete_carry_their_colour_dot(self) -> None:
+        chips = Chips.build()
+
+        assert chips._dots["all"] is None
+        assert chips._dots["open"].bgcolor == AMBER_INK
+        assert chips._dots["complete"].bgcolor == MINT_INK
+
+    def test_all_is_selected_at_build(self) -> None:
+        chips = Chips.build()
+
+        assert chips._selected == "all"
+        assert chips._chips["all"].border.left.color == SKY_BLUE
+        assert chips._chips["open"].border.left.color == ROW_BORDER
+
+
+class TestSelection:
+    """Choosing a pill paints it and asks the page for the new list."""
+
+    def test_selecting_reports_the_key_and_repaints(self) -> None:
+        changed: list = []
+        chips = Chips.build(changed)
+
+        chips._select("open")
+
+        assert changed == ["open"]
+        assert chips._selected == "open"
+        assert chips._chips["open"].border.left.color == SKY_BLUE
+        assert chips._chips["all"].border.left.color == ROW_BORDER
+
+    def test_selecting_the_current_one_does_nothing(self) -> None:
+        changed: list = []
+        chips = Chips.build(changed)
+
+        chips._select("all")
+
+        assert changed == []
+
+    def test_set_selected_does_not_tell_the_page(self) -> None:
+        changed: list = []
+        chips = Chips.build(changed)
+
+        chips.set_selected("complete")
+
+        assert changed == []
+        assert chips._selected == "complete"
+
+    def test_an_unknown_key_is_ignored(self) -> None:
+        chips = Chips.build(selected="open")
+
+        chips.set_selected("zzz")
+
+        assert chips._selected == "open"

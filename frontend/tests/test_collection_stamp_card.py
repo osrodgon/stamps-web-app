@@ -72,6 +72,7 @@ class Cards:
             "market_value_mnh": "300.00",
             "market_value_used": "30.00",
             "issue_year": "1850",
+            "description": "Un sello de prueba. " * 12,
             "item": item,
         }
 
@@ -84,11 +85,11 @@ class Cards:
         return page
 
     @classmethod
-    def build(cls, item: dict = None, **callbacks) -> CollectionStampCard:
+    def build(cls, item: dict = None, stamp: dict = None, **callbacks) -> CollectionStampCard:
         """A card with the callbacks the test needs."""
         return CollectionStampCard(
             cls.page(),
-            cls.stamp(item),
+            stamp if stamp is not None else cls.stamp(item),
             "en",
             condition_types=[{"id": 1, "name": "Mint"}, {"id": 2, "name": "Used"}],
             locations=[{"id": 2, "name": "Album 1"}],
@@ -107,13 +108,42 @@ class TestDisplay:
         assert "Mint" in texts
         assert "Album 1" in texts
         assert "Small thin on the back" in texts
+        assert "CONDITION" in texts
+        assert "QUANTITY" in texts
+        assert "LOCATION" in texts
+
+    def test_editing_swaps_the_pencil_and_the_bin_for_accept_and_cancel(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        card._start_edit(None)
+
+        actions = [
+            control
+            for control in Texts.walk(card._copy_box)
+            if isinstance(control, ft.IconButton)
+        ]
+
+        assert [action.icon for action in actions] == [
+            ft.Icons.CHECK,
+            ft.Icons.CLOSE,
+        ]
+        assert actions[0].tooltip == _("collections.save")
+        assert actions[1].tooltip == _("collections.cancel")
 
     def test_a_stamp_without_a_copy_offers_to_add_it(self):
         card = Cards.build()
 
         texts = Texts.of(card._copy_box)
+        actions = [
+            control
+            for control in Texts.walk(card._copy_box)
+            if isinstance(control, ft.IconButton)
+        ]
 
-        assert _("collections.add_my_copy") in texts
+        assert _("collections.your_copy").upper() in texts
+        assert _("collections.no_copy") in texts
+        assert [action.icon for action in actions] == [ft.Icons.ADD]
+        assert actions[0].tooltip == _("collections.add_my_copy")
 
     def test_set_item_repaints_and_reports(self):
         changed = MagicMock()
@@ -131,7 +161,7 @@ class TestDisplay:
         card.set_item(None)
 
         assert card.item is None
-        assert _("collections.add_my_copy") in Texts.of(card._copy_box)
+        assert _("collections.no_copy") in Texts.of(card._copy_box)
 
 
 class TestCatalogue:
@@ -148,8 +178,25 @@ class TestCatalogue:
         assert "Negro" in texts
 
     def test_the_picture_is_big_enough_to_read(self):
-        """The mockup's 96 read small in a two-column card; it is 128 now."""
-        assert CollectionStampCard.PLATE_SIZE == 128
+        """The mockup's 96 read small in a two-column card; it is 176 now."""
+        assert CollectionStampCard.PLATE_SIZE == 176
+
+    def test_it_paints_the_description(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        assert any(
+            "Un sello de prueba." in text for text in Texts.of(card.content)
+        )
+
+    def test_a_stamp_without_description_paints_none(self) -> None:
+        data = Cards.stamp()
+        data.pop("description")
+
+        card = Cards.build(stamp=data)
+
+        assert not any(
+            "Un sello de prueba." in text for text in Texts.of(card.content)
+        )
 
     def test_it_shows_both_values_as_pills(self):
         card = Cards.build(Cards.ITEM)
@@ -171,6 +218,17 @@ class TestFormLook:
         assert isinstance(card._paid, HouseTextField)
         assert isinstance(card._note, HouseTextField)
 
+    def test_the_form_labels_are_uppercased(self) -> None:
+        card = Cards.build(Cards.ITEM)
+        card._start_edit(None)
+
+        assert card._quantity.label == _("collections.quantity").upper()
+        assert card._paid.label == _("collections.paid").upper()
+        assert card._date.label == _("collections.acquired").upper()
+        assert card._condition.label == _("collections.condition").upper()
+        assert card._location.label == _("collections.location").upper()
+        assert card._note.label == _("collections.note").upper()
+
     def test_the_selects_are_the_house_dropdowns(self):
         card = Cards.build(Cards.ITEM)
         card._start_edit(None)
@@ -188,10 +246,131 @@ class TestFormLook:
         assert card._location.disabled is True
 
 
-class TestCopyGrid:
-    """Six fields in two rows of three, under the `YOUR COPY` caption."""
+class TestTranslatedReferences:
+    """Condition and location read in the language on screen (2026-11-30)."""
 
-    def test_it_is_a_grid_of_six_cells(self):
+    @staticmethod
+    def card(lang: str) -> CollectionStampCard:
+        return CollectionStampCard(
+            Cards.page(),
+            Cards.stamp(Cards.ITEM),
+            lang,
+            condition_types=[{"id": 1, "name": "Nuevo", "name_en": "New"}],
+            locations=[{"id": 2, "name": "Álbum", "name_en": "Album"}],
+        )
+
+    def test_the_options_are_written_in_english(self) -> None:
+        card = self.card("en")
+        card._start_edit(None)
+
+        assert card._condition.options[0].text == "New"
+        assert card._location.options[0].text == "Album"
+
+    def test_the_options_are_written_in_spanish(self) -> None:
+        card = self.card("es")
+        card._start_edit(None)
+
+        assert card._condition.options[0].text == "Nuevo"
+        assert card._location.options[0].text == "Álbum"
+
+    def test_the_copy_shows_the_label_of_the_language(self) -> None:
+        item = dict(Cards.ITEM)
+        item["condition_type"] = {"id": 1, "name": "Nuevo", "name_en": "New"}
+        item["location"] = {"id": 2, "name": "Álbum", "name_en": "Album"}
+
+        card = CollectionStampCard(
+            Cards.page(), Cards.stamp(item), "en", condition_types=[], locations=[]
+        )
+
+        texts = Texts.of(card._copy_box)
+
+        assert "New" in texts
+        assert "Album" in texts
+        assert "Nuevo" not in texts
+
+
+class TestTheSelectsAreSorted:
+    """The dropdowns read in alphabetical order, accents in their place."""
+
+    @staticmethod
+    def card(lang: str) -> CollectionStampCard:
+        return CollectionStampCard(
+            Cards.page(),
+            Cards.stamp(Cards.ITEM),
+            lang,
+            condition_types=[
+                {"id": 2, "name": "Usado", "name_en": "Used"},
+                {"id": 1, "name": "Nuevo", "name_en": "New"},
+            ],
+            locations=[
+                {"id": 3, "name": "Otros", "name_en": "Other"},
+                {"id": 1, "name": "Álbum", "name_en": "Album"},
+                {"id": 2, "name": "Archivador", "name_en": "Binder"},
+            ],
+        )
+
+    def test_the_conditions_read_in_order(self) -> None:
+        card = self.card("es")
+        card._start_edit(None)
+
+        assert [option.text for option in card._condition.options] == [
+            "Nuevo",
+            "Usado",
+        ]
+
+    def test_an_accented_name_goes_where_it_belongs(self) -> None:
+        """`Álbum` first: sorted by code point it would come after `Otros`."""
+        card = self.card("es")
+        card._start_edit(None)
+
+        assert [option.text for option in card._location.options] == [
+            "Álbum",
+            "Archivador",
+            "Otros",
+        ]
+
+    def test_the_order_follows_the_language(self) -> None:
+        card = self.card("en")
+        card._start_edit(None)
+
+        assert [option.text for option in card._condition.options] == [
+            "New",
+            "Used",
+        ]
+
+
+class TestCopyGrid:
+    """Five fields in one row, with the note on its own line."""
+
+    def test_the_copy_block_keeps_its_height_with_or_without_a_copy(self) -> None:
+        owned = Cards.build(Cards.ITEM)
+        unowned = Cards.build()
+
+        assert owned._copy_box.height == CollectionStampCard.COPY_HEIGHT
+        assert unowned._copy_box.height == CollectionStampCard.COPY_HEIGHT
+
+    def test_the_note_is_clamped_with_an_ellipsis(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        note = next(
+            control
+            for control in Texts.walk(card._copy_box)
+            if isinstance(control, ft.Text)
+            and control.value == "Small thin on the back"
+        )
+
+        assert note.max_lines == 1
+        assert note.overflow == ft.TextOverflow.ELLIPSIS
+        assert note.expand is True
+
+    def test_the_form_keeps_its_own_height(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        card._start_edit(None)
+
+        assert card._copy_box.height is None
+
+    def test_it_is_a_grid_of_five_cells(self):
         card = Cards.build(Cards.ITEM)
 
         rows = [
@@ -202,8 +381,8 @@ class TestCopyGrid:
             and all(isinstance(cell, ft.Column) for cell in control.controls)
         ]
 
-        assert len(rows) == 2
-        assert all(len(row.controls) == 3 for row in rows)
+        assert len(rows) == 1
+        assert len(rows[0].controls) == 5
 
     def test_it_offers_the_pencil_then_the_bin(self):
         """Both icons, the app's look, edit before delete."""
@@ -221,18 +400,6 @@ class TestCopyGrid:
         ]
         assert actions[0].tooltip == _("collections.edit")
         assert actions[1].tooltip == _("collections.remove")
-
-    def test_a_stamp_without_a_copy_offers_no_actions(self):
-        """Nothing to edit and nothing to delete: only the button to add it."""
-        card = Cards.build()
-
-        actions = [
-            control
-            for control in Texts.walk(card._copy_box)
-            if isinstance(control, ft.IconButton)
-        ]
-
-        assert actions == []
 
     def test_the_form_does_not_carry_the_remove_button(self):
         """Removing is the bin beside the pencil, not a button under the fields."""

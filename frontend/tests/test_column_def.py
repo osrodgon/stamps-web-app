@@ -2,8 +2,34 @@
 
 import pytest
 
-from components.table.column_def import COLUMNS, ColumnDef, fmt_currency, fmt_date, fmt_number
+from components.table.column_def import (
+    COLUMNS,
+    ColumnDef,
+    fmt_currency,
+    fmt_date,
+    fmt_number,
+    fmt_price,
+)
 from core.translations import set_language
+
+
+class TestFmtPrice:
+    """The price formatter keeps a third decimal when the value needs it."""
+
+    def test_two_decimals_stay_two(self) -> None:
+        assert fmt_price("12.50", "en") == "€12.50"
+
+    def test_the_third_decimal_is_kept(self) -> None:
+        assert fmt_price("0.018", "en") == "€0.018"
+
+    def test_spanish_keeps_the_third_decimal(self) -> None:
+        assert fmt_price("0.018", "es") == "€0,018"
+
+    def test_a_trailing_zero_is_trimmed(self) -> None:
+        assert fmt_price("10.000", "en") == "€10.00"
+
+    def test_zero_is_a_dash(self) -> None:
+        assert fmt_price(0, "en") == "-"
 
 
 class TestFmtCurrency:
@@ -103,22 +129,22 @@ class TestFmtDate:
     def test_valid_date_english(self) -> None:
         set_language("en")
         result = fmt_date("2023-06-15", "en")
-        assert result == "15 of June of 2023"
+        assert result == "15 June 2023"
 
     def test_valid_date_spanish(self) -> None:
         set_language("es")
         result = fmt_date("2023-06-15", "es")
-        assert result == "15 de Junio de 2023"
+        assert result == "15 de junio de 2023"
 
     def test_first_day_of_year(self) -> None:
         set_language("en")
         result = fmt_date("2024-01-01", "en")
-        assert result == "1 of January of 2024"
+        assert result == "1 January 2024"
 
     def test_last_day_of_year(self) -> None:
         set_language("en")
         result = fmt_date("2024-12-31", "en")
-        assert result == "31 of December of 2024"
+        assert result == "31 December 2024"
 
     def test_empty_string_returns_dash(self) -> None:
         assert fmt_date("", "en") == "-"
@@ -155,18 +181,18 @@ class TestFmtDate:
     def test_all_months_spanish(self) -> None:
         set_language("es")
         months = [
-            ("2024-01-01", "Enero"),
-            ("2024-02-01", "Febrero"),
-            ("2024-03-01", "Marzo"),
-            ("2024-04-01", "Abril"),
-            ("2024-05-01", "Mayo"),
-            ("2024-06-01", "Junio"),
-            ("2024-07-01", "Julio"),
-            ("2024-08-01", "Agosto"),
-            ("2024-09-01", "Septiembre"),
-            ("2024-10-01", "Octubre"),
-            ("2024-11-01", "Noviembre"),
-            ("2024-12-01", "Diciembre"),
+            ("2024-01-01", "enero"),
+            ("2024-02-01", "febrero"),
+            ("2024-03-01", "marzo"),
+            ("2024-04-01", "abril"),
+            ("2024-05-01", "mayo"),
+            ("2024-06-01", "junio"),
+            ("2024-07-01", "julio"),
+            ("2024-08-01", "agosto"),
+            ("2024-09-01", "septiembre"),
+            ("2024-10-01", "octubre"),
+            ("2024-11-01", "noviembre"),
+            ("2024-12-01", "diciembre"),
         ]
         for date_str, expected_month in months:
             result = fmt_date(date_str, "es")

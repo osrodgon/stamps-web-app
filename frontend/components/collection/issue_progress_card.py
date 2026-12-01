@@ -14,18 +14,23 @@ from typing import Callable, Optional
 
 import flet as ft
 
+from components.buttons.action_icon import ActionIcon
 from components.colors import (
+    AMBER_BG,
+    AMBER_INK,
     BG_ALT,
+    DARK_IMG_BG,
     DARK_BLUE_GREY,
     GREY_700,
-    ICON_GREY,
+    MINT_BG,
+    MINT_INK,
     ROW_BORDER,
     SKY_BLUE,
 )
 from components.constants import (
     CARD_BORDER_RADIUS,
-    CARD_SHADOW_BLUR,
-    CARD_SHADOW_OPACITY,
+    SOFT_SHADOW_BLUR,
+    SOFT_SHADOW_OPACITY,
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
@@ -46,64 +51,130 @@ class IssueProgressCard(ft.Container):
         lang: the active language, for the numbers and the date.
         on_open: called with the series' id when the row is clicked; when it is
             None the row is not clickable.
+        on_remove: called with the row when its bin is clicked; when it is None
+            there is no bin. The bin sits outside the clickable area, so it
+            cannot open the series by mistake (plan D3).
     """
 
-    THUMBNAIL_SIZE: int = 64
+    THUMBNAIL_SIZE: int = 104
     THUMBNAIL_PADDING: int = 4
     BAR_HEIGHT: int = 6
     FIGURES_SPACING: int = 24
-    CHEVRON_SIZE: int = 20
 
     def __init__(
         self,
         data: dict,
         lang: str,
         on_open: Optional[Callable[[int], None]] = None,
+        on_remove: Optional[Callable[[dict], None]] = None,
     ) -> None:
         super().__init__()
         self._data: dict = data
         self._lang: str = lang
         self._on_open: Optional[Callable[[int], None]] = on_open
+        self._on_remove: Optional[Callable[[dict], None]] = on_remove
+        self._remove_icon: Optional[ActionIcon] = None
+        self._bar: Optional[ft.Container] = None
 
         # Exposed to the tests: what the row painted and what it says.
         self._image: ft.Image = self.__image()
         self._progress_bar: ft.ProgressBar = self.__progress_bar()
         self._progress_text: ft.Text = self.__progress_text()
         self._percentage: ft.Text = self.__percentage()
+        self._completion: Optional[ft.Container] = self.__completion()
 
-        self.content = ft.Row(
-            controls=[
-                self.__thumbnail(),
-                self.__identity(),
-                self.__progress(),
-                self.__figures(),
-                ft.Icon(
-                    ft.Icons.CHEVRON_RIGHT,
-                    size=self.CHEVRON_SIZE,
-                    color=ICON_GREY,
+        #: The five columns that open the series. The bin lives outside it, so a
+        #: click on the bin can never be a click on the row.
+        self._open_area: ft.Container = ft.Container(
+            expand=True,
+            content=ft.Row(
+                controls=[
+                    self.__thumbnail(),
+                    self.__identity(),
+                    self.__progress(),
+                    self.__figures(),
+                ],
+                spacing=STANDARD_PADDING,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            on_click=self._handle_open if on_open is not None else None,
+        )
+        controls: list[ft.Control] = [self._open_area]
+        if on_remove is not None:
+            self._remove_icon = ActionIcon(
+                icon=ft.Icons.DELETE,
+                tooltip=_("collections.remove_series"),
+                hover_color=ft.Colors.RED_700,
+                on_click=self._handle_remove,
+            )
+            controls.append(self._remove_icon)
+        is_open = 0 < self.__owned() < self.__total()
+        body = ft.Container(
+            content=ft.Row(
+                controls=controls,
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            padding=ft.Padding.symmetric(
+                horizontal=STANDARD_PADDING, vertical=STANDARD_PADDING
+            ),
+        )
+        if is_open:
+            #: The amber edge is a strip inside the card, not a border: a border
+            #: keeps its square ends and would step out of the rounded corners.
+            self._bar = ft.Container(
+                left=0,
+                top=0,
+                bottom=0,
+                width=3,
+                bgcolor=AMBER_INK,
+                border_radius=ft.BorderRadius.only(
+                    top_left=CARD_BORDER_RADIUS,
+                    bottom_left=CARD_BORDER_RADIUS,
                 ),
-            ],
-            spacing=STANDARD_PADDING,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        )
-        self.padding = ft.Padding.symmetric(
-            horizontal=STANDARD_PADDING, vertical=STANDARD_PADDING
-        )
+            )
+            self.content = ft.Stack(controls=[self._bar, body])
+        else:
+            self.content = body
+        self.padding = 0
         self.bgcolor = ft.Colors.WHITE
         self.border = ft.Border.all(1, ROW_BORDER)
         self.border_radius = CARD_BORDER_RADIUS
+        self.clip_behavior = ft.ClipBehavior.ANTI_ALIAS
         self.shadow = ft.BoxShadow(
-            blur_radius=CARD_SHADOW_BLUR,
-            color=ft.Colors.with_opacity(CARD_SHADOW_OPACITY, ft.Colors.BLACK),
-            offset=ft.Offset(0, 2),
+            blur_radius=SOFT_SHADOW_BLUR,
+            color=ft.Colors.with_opacity(SOFT_SHADOW_OPACITY, ft.Colors.BLACK),
+            offset=ft.Offset(0, 1),
         )
         if on_open is not None:
-            self.on_click = self._handle_open
+            #: No chevron: the row is the link, and the hover is what says so.
+            self.mouse_cursor = ft.MouseCursor.CLICK
+            self.on_hover = self._handle_hover
 
-    def _handle_open(self, event: ft.ControlEvent) -> None:
+
+    def _handle_hover(self, event: ft.HoverEvent) -> None:
+        """Lift the row's shadow while the pointer is over it."""
+        #: Flet has sent this as a bool and as the strings "true"/"false".
+        hovered = str(event.data).lower() == "true"
+        self.bgcolor = BG_ALT if hovered else ft.Colors.WHITE
+        self.shadow = ft.BoxShadow(
+            blur_radius=SOFT_SHADOW_BLUR + (4 if hovered else 0),
+            color=ft.Colors.with_opacity(
+                SOFT_SHADOW_OPACITY + (0.04 if hovered else 0), ft.Colors.BLACK
+            ),
+            offset=ft.Offset(0, 2 if hovered else 1),
+        )
+        self.update()
+
+    def _handle_open(self, event: Optional[ft.ControlEvent]) -> None:
         """Open the series."""
         if self._on_open is not None:
             self._on_open(int(self._data.get("id") or 0))
+
+    def _handle_remove(self, event: ft.ControlEvent) -> None:
+        """Ask the page to remove the series; the row does not open."""
+        if self._on_remove is not None:
+            self._on_remove(self._data)
 
     # ------------------------------------------------------------------
     # Cover
@@ -139,7 +210,7 @@ class IssueProgressCard(ft.Container):
             width=self.THUMBNAIL_SIZE,
             height=self.THUMBNAIL_SIZE,
             padding=self.THUMBNAIL_PADDING,
-            bgcolor=BG_ALT,
+            bgcolor=DARK_IMG_BG,
             border_radius=CARD_BORDER_RADIUS,
             alignment=ft.Alignment.CENTER,
             content=self._image,
@@ -179,6 +250,7 @@ class IssueProgressCard(ft.Container):
                         max_lines=1,
                         overflow=ft.TextOverflow.ELLIPSIS,
                     ),
+                    *([self._completion] if self._completion else []),
                 ],
                 spacing=2,
                 tight=True,
@@ -196,6 +268,27 @@ class IssueProgressCard(ft.Container):
     def __total(self) -> int:
         """How many stamps the series has."""
         return int(self._data.get("total_stamps") or 0)
+
+    def __completion(self) -> Optional[ft.Container]:
+        """`Complete` or `N missing`, or nothing when the series has no stamps."""
+        total = self.__total()
+        if total == 0:
+            return None
+        owned = self.__owned()
+        if owned >= total:
+            text = _("collections.complete")
+            bgcolor, color = MINT_BG, MINT_INK
+        else:
+            missing = fmt_number(total - owned, self._lang, zero="0")
+            text = _("collections.missing_count", count=missing)
+            bgcolor, color = AMBER_BG, AMBER_INK
+        return ft.Container(
+            content=ft.Text(text, size=FONT_SIZE_XS, color=color),
+            bgcolor=bgcolor,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+            border_radius=999,
+            margin=ft.Margin.only(top=4),
+        )
 
     def __progress_text(self) -> ft.Text:
         """`3 of 5 stamps`, from the locale key."""
@@ -236,7 +329,7 @@ class IssueProgressCard(ft.Container):
         series at 0% and one at 100% paint the same bar.
         """
         return ft.Container(
-            width=220,
+            width=240,
             content=ft.Column(
                 controls=[
                     ft.Row(

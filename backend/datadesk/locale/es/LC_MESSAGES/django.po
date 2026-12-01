@@ -81,6 +81,18 @@ msgstr "Artista"
 msgid "Printer"
 msgstr "Imprenta"
 
+#: datadesk/views/lookups.py
+msgid "English"
+msgstr "Inglés"
+
+#: datadesk/registry.py
+msgid "Condition"
+msgstr "Condición"
+
+#: datadesk/registry.py
+msgid "Location"
+msgstr "Ubicación"
+
 #: datadesk/registry.py
 msgid "Paper type"
 msgstr "Tipo de papel"

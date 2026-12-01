@@ -26,6 +26,9 @@ CARD_ELEVATION: int = 1
 CARD_SPACING: int = 15
 CARD_SHADOW_BLUR: int = 15
 CARD_SHADOW_OPACITY: float = 0.2
+#: The subtle shadow of the collection screens' cards, as the mockups draw it.
+SOFT_SHADOW_BLUR: int = 4
+SOFT_SHADOW_OPACITY: float = 0.10
 
 # --- Layout ---
 HEADER_HEIGHT: int = 80

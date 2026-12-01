@@ -44,3 +44,12 @@ class TestRouteResolver:
 
     def test_an_unknown_route_is_not_resolved(self, page):
         assert RouteResolver.view("/somewhere", page) is None
+
+    def test_the_detail_ids_are_read_without_building_a_view(self):
+        assert RouteResolver.detail_ids("/collections/7/issues/3") == (7, 3)
+
+    def test_a_list_route_has_no_detail_ids(self):
+        assert RouteResolver.detail_ids("/collections/7") is None
+
+    def test_an_unknown_route_has_no_detail_ids(self):
+        assert RouteResolver.detail_ids("/somewhere") is None

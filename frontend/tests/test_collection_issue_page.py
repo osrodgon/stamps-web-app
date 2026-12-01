@@ -5,12 +5,13 @@ What is checked here is the constructor, the summary label, the render of the se
 and the mapping of the write answers; the rest is checked by hand.
 """
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import flet as ft
 import pytest
 
 from components.constants import PAGE_SCROLL_GUTTER
+from core.collection_names import CollectionNames
 from core.translations import _
 from pages.collection.collection_issue_page import CollectionIssuePage
 
@@ -104,16 +105,35 @@ class TestConstruction(PageTest):
         assert view._collection_id == 7
         assert view._issue_id == 3
 
-    def test_the_content_scrolls_in_a_list_with_a_gutter(self, view):
-        """A list, not a column: its right padding is where the scrollbar floats."""
+    def test_the_page_does_not_scroll(self, view) -> None:
         content = view.content_area.content
 
-        assert isinstance(content, ft.ListView)
-        assert content.padding == ft.Padding.only(right=PAGE_SCROLL_GUTTER)
+        assert isinstance(content, ft.Column)
+        assert content.scroll is None
 
-    def test_the_header_has_no_separator(self, view):
-        assert len(view.header.left_area.controls) == 2
-        assert view.header.right_area.controls == []
+    def test_only_the_stamps_scroll(self, view) -> None:
+        stamps = view._stamps_list
+
+        assert isinstance(stamps, ft.ListView)
+        assert stamps.expand is True
+        assert stamps.padding.right == PAGE_SCROLL_GUTTER
+        assert view._cards_row in stamps.controls
+        assert view._empty_text in stamps.controls
+
+    def test_the_fixed_parts_are_siblings_of_the_list(self, view) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(Details.payload())
+
+        controls = view._detail_box.controls
+        assert controls[-1] is view._stamps_list
+        assert view._stamps_list not in controls[:-1]
+
+    def test_the_header_carries_the_menu_and_the_path(self, view):
+        assert len(view.header.left_area.controls) == 1
+        assert view.header.center_area.controls == [view._crumbs]
 
 
 class TestSummary(PageTest):
@@ -150,7 +170,7 @@ class TestRender(PageTest):
         assert view._cards[0].item is not None
         assert view._cards[1].item is None
         assert view._detail_box.visible is True
-        assert view._series_crumb.value == "Isabel II"
+        assert view._crumbs.text(2) == "Isabel II"
 
     def test_the_summary_follows_the_cards(self, view, mocker):
         mocker.patch(
@@ -233,52 +253,294 @@ class TestNeighbours(PageTest):
         assert page.run_task.call_args.args[1] == 3
 
 
-class TestRemoveSeries(PageTest):
-    """The bin beside the badge takes the series out of the collection."""
+class TestRememberedName(PageTest):
+    """The collection's name is not asked for again when it is known."""
 
-    def test_the_bin_is_in_the_badge_row(self, view):
-        icons = [
-            control
-            for control in self.walk(view._build_badge_row())
-            if isinstance(control, ft.IconButton)
-        ]
+    def test_the_crumbs_start_filled(self, page):
+        CollectionNames.remember(7, "Test")
 
-        assert icons
-        assert icons[0].tooltip == _("collections.remove_series")
+        view = CollectionIssuePage(
+            page, 7, 3, collection_service=MagicMock(), item_service=MagicMock()
+        )
 
-    async def test_it_removes_and_goes_back_to_the_list(self, view, page):
+        assert view._crumbs.text(1) == "Test"
+
+    async def test_a_known_name_costs_no_request(self, view):
+        CollectionNames.remember(7, "Test")
+
+        await view._load_collection_name()
+
+        view._collection_service.get_collections.assert_not_called()
+        assert view._collection_name == "Test"
+
+    async def test_a_loaded_name_is_kept_for_the_next_screen(self, view):
         response = MagicMock()
         response.status_code = 200
-        response.json.return_value = {"data": {"deleted": 3}}
-        view._item_service.remove_issue = AsyncMock(return_value=response)
-        view.show_notification = AsyncMock()
-        view._close_dialog = MagicMock()
+        response.json.return_value = {"data": [{"id": 7, "name": "Test"}]}
+        view._collection_service.get_collections = AsyncMock(return_value=response)
 
-        await view._remove_series(None)
+        await view._load_collection_name()
 
-        view._item_service.remove_issue.assert_awaited_once_with(7, 3)
-        page.push_route.assert_awaited_once_with("/collections/7")
+        assert CollectionNames.get(7) == "Test"
 
-    async def test_a_refusal_stays_and_says_so(self, view, page):
-        view._item_service.remove_issue = AsyncMock(return_value=None)
-        view.show_notification = AsyncMock()
-        view._close_dialog = MagicMock()
 
-        await view._remove_series(None)
-
-        page.push_route.assert_not_awaited()
-        view.show_notification.assert_awaited()
+class Head:
+    """The date line the series' actions share (plan D2b, variant C)."""
 
     @staticmethod
-    def walk(control) -> list:
-        """Every control of the tree."""
-        found: list = [control]
-        for child in (getattr(control, "controls", None) or []):
-            found.extend(TestRemoveSeries.walk(child))
-        content = getattr(control, "content", None)
-        if content is not None and not isinstance(content, (str, int, float)):
-            found.extend(TestRemoveSeries.walk(content))
-        return found
+    def date_line(header: ft.Container) -> ft.Row:
+        return header.content.controls[0]
+
+
+class TestKeyboard(PageTest):
+    """`[` and `]` walk the collection's series, as the arrows do (2026-11-30)."""
+
+    @staticmethod
+    def key(name: str, alt: bool = False) -> MagicMock:
+        return MagicMock(key=name, alt=alt, ctrl=alt, shift=False, meta=False)
+
+    @pytest.fixture(autouse=True)
+    def painted(self, view) -> None:
+        """The rendered page starts on the series in the middle of its list."""
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(
+                Details.payload({"previous": 2, "next": 4, "position": 2, "total": 5})
+            )
+        view.main_page.run_task.reset_mock()
+
+    def test_the_page_holds_the_handler(self, view, page) -> None:
+        assert page.on_keyboard_event == view._on_key
+
+    def test_the_right_bracket_opens_the_next_series(self, view) -> None:
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_called_once()
+        assert view.main_page.run_task.call_args.args[1] == 4
+
+    def test_the_left_bracket_opens_the_previous_one(self, view) -> None:
+        view._on_key(self.key("["))
+
+        view.main_page.run_task.assert_called_once()
+        assert view.main_page.run_task.call_args.args[1] == 2
+
+    def test_a_spanish_keyboard_sends_altgr(self, view) -> None:
+        view._on_key(self.key("]", alt=True))
+
+        view.main_page.run_task.assert_called_once()
+        assert view.main_page.run_task.call_args.args[1] == 4
+
+    def test_the_last_series_has_nothing_after_it(self, view) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(Details.payload({"previous": 2, "next": None}))
+
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_another_key_does_nothing(self, view) -> None:
+        view._on_key(self.key("a"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_a_copy_being_edited_keeps_its_brackets(self, view) -> None:
+        view._cards[0]._editing = True
+
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_escape_leaves_for_the_collections_series(self, view) -> None:
+        view._on_key(self.key("Escape"))
+
+        args = view.main_page.run_task.call_args.args
+        assert args[1] == "/collections/7"
+
+    def test_escape_closes_the_dialog_instead_of_leaving(self, view) -> None:
+        dialog = MagicMock()
+        dialog.open = True
+        view.main_page.overlay = [dialog]
+
+        view._on_key(self.key("Escape"))
+
+        assert dialog.open is False
+        view.main_page.run_task.assert_not_called()
+
+    def test_escape_keeps_the_cursor_in_the_copy_form(self, view) -> None:
+        view._cards[0]._editing = True
+
+        view._on_key(self.key("Escape"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_an_open_dialog_keeps_its_brackets(self, view) -> None:
+        dialog = MagicMock()
+        dialog.open = True
+        view.main_page.overlay = [dialog]
+
+        view._on_key(self.key("]"))
+
+        view.main_page.run_task.assert_not_called()
+
+
+class TestInPlaceNavigation(PageTest):
+    """Another series of the same collection keeps the frame (2026-11-30).
+
+    The router asks `takes_route` before rebuilding; when it says yes, only the
+    body travels, which is what the series list does when a filter runs.
+    """
+
+    @staticmethod
+    def response(payload: dict = None) -> MagicMock:
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {"data": payload or Details.payload()}
+        return response
+
+    @pytest.fixture(autouse=True)
+    def no_pictures(self) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            yield
+
+    def test_it_takes_another_series_of_its_collection(self, view) -> None:
+        assert view.takes_route("/collections/7/issues/4") is True
+
+    def test_another_collection_is_somebody_elses_route(self, view) -> None:
+        assert view.takes_route("/collections/8/issues/4") is False
+
+    def test_the_series_on_screen_is_not_a_move(self, view) -> None:
+        assert view.takes_route("/collections/7/issues/3") is False
+
+    def test_a_list_route_is_not_its_route(self, view) -> None:
+        assert view.takes_route("/collections/7") is False
+
+    def test_a_route_it_cannot_read_is_not_its_route(self, view) -> None:
+        assert view.takes_route("/somewhere") is False
+
+    async def test_the_new_series_arrives_in_the_same_frame(
+        self, view, page
+    ) -> None:
+        view._item_service.get_issue = AsyncMock(return_value=self.response())
+        view._render(Details.payload())
+
+        await view.open_route("/collections/7/issues/4")
+
+        view._item_service.get_issue.assert_awaited_once_with(7, 4)
+        assert view._issue_id == 4
+        assert view.route == "/collections/7/issues/4"
+        assert view._detail_box.visible is True
+        assert view._detail_box.opacity == 1.0
+
+    async def test_the_body_fades_instead_of_showing_a_bar(self, view) -> None:
+        """The move is a dim of what is on screen, not a blank body and a bar."""
+        view._render(Details.payload())
+        seen: dict = {}
+
+        async def travelling(collection_id: int, issue_id: int) -> MagicMock:
+            seen["opacity"] = view._detail_box.opacity
+            seen["bar"] = view._loading.visible
+            return self.response()
+
+        view._item_service.get_issue = travelling
+
+        await view.open_route("/collections/7/issues/4")
+
+        assert seen["opacity"] == CollectionIssuePage.LOADING_DIM
+        assert seen["bar"] is False
+
+    async def test_the_stamps_go_back_to_the_top(self, view) -> None:
+        """The new series does not start where the previous one was read."""
+        view._item_service.get_issue = AsyncMock(return_value=self.response())
+        view._render(Details.payload())
+        view._scroll_stamps_to_top = AsyncMock()
+
+        await view.open_route("/collections/7/issues/4")
+
+        view._scroll_stamps_to_top.assert_awaited_once()
+
+    async def test_a_failed_move_offers_the_retry_and_keeps_the_new_id(
+        self, view
+    ) -> None:
+        view._item_service.get_issue = AsyncMock(return_value=None)
+        view._render(Details.payload())
+
+        await view.open_route("/collections/7/issues/4")
+
+        assert view._issue_id == 4
+        assert view._error_box.visible is True
+        assert view._detail_box.visible is False
+        assert view._loading.visible is False
+
+
+class TestRemoveSeries(PageTest):
+    """The bin and the arrows share the date line, and the dialog is the shared one."""
+
+    def test_the_bin_travels_with_the_date_line(self, view):
+        view._render(Details.payload())
+
+        assert view._remove_button in Head.date_line(view._detail_box.controls[0]).controls
+
+    def test_the_arrows_and_the_counter_travel_with_it(self, view):
+        view._render(Details.payload())
+
+        controls = Head.date_line(view._detail_box.controls[0]).controls
+        assert view._previous_button in controls
+        assert view._position_text in controls
+        assert view._next_button in controls
+
+    def test_there_is_no_footer_any_more(self, view) -> None:
+        view._render(Details.payload())
+
+        assert not hasattr(view, "_footer")
+        assert view._detail_box.controls[-1] is view._stamps_list
+
+    def test_the_name_lives_only_in_the_breadcrumb(self, view) -> None:
+        view._render(Details.payload())
+        header = view._detail_box.controls[0]
+
+        assert header._hide_name is True
+        assert header.content.controls[0] is not header._name_container
+
+    def test_the_read_only_badge_goes_with_the_date(self, view):
+        view._render(Details.payload())
+        controls = Head.date_line(view._detail_box.controls[0]).controls
+
+        # The date and the three pills come first, then the spacer pushes the
+        # chip and the actions to the right.
+        assert controls[2].expand is True
+        assert controls[3].content.value == _("collections.catalogue_readonly_short")
+        assert controls[3].tooltip == _("collections.catalogue_readonly")
+
+    def test_the_bin_opens_the_shared_dialog(self, view, mocker):
+        dialog = mocker.patch(
+            "pages.collection.collection_issue_page.RemoveSeriesDialog"
+        )
+        view._crumbs.set_text(2, "Isabel II")
+        view._owned_copies = 5
+
+        view._ask_remove_series(None)
+
+        dialog.assert_called_once()
+        assert dialog.call_args.args[2] == 7
+        assert dialog.call_args.args[3] == 3
+        assert dialog.call_args.kwargs["name"] == "Isabel II"
+        assert dialog.call_args.kwargs["count"] == 5
+        dialog.return_value.show.assert_called_once_with()
+
+    async def test_removing_says_what_left_and_goes_back(self, view, page):
+        view.show_notification = AsyncMock()
+
+        await view._say_removed(3)
+
+        page.push_route.assert_awaited_once_with("/collections/7")
 
 
 class TestWrites(PageTest):

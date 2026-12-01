@@ -21,25 +21,27 @@ At the **very start of every session** (before any tool calls or responses), you
   the user is in review mode.
 - **New code follows the style that is already there**, file by file: the
   frontend's own patterns (see "Frontend conventions" in
-  `memory-bank/user-collections-plan.md` §5) before any personal preference.
+  `memory-bank/archive/user-collections-plan.md` §5, and the components already in
+  `frontend/components/`) before any personal preference.
   When a new need has no precedent, copy the closest existing component or
   service instead of inventing a second way of doing it.
 - **Tests are part of the step, not a follow-up.** A step is done when the unit
   tests it needs exist or are updated (services with mocked responses, components
   where Flet allows it) and the whole suite stays green.
-- **A screen step is compared with its mockup before it is called done.** The
-  mockups in `memory-bank/mockups/` are the design, not a suggestion: run the real
-  page with stubbed services in the headless Chromium, take a screenshot and put it
-  next to the mockup. The shape of the screen (header, filter card, rows, paginator)
-  is what the step is judged on, not only its data. Tests cannot see a screen that
-  renders nothing like it was drawn.
-- **A mockup is drawn with the app's own controls and tokens.** `colors.py` and
-  `components/constants.py` are the palette and the radii, and the shapes are the ones
-  Flet will render: the house `TextField` (label above, underline, no box), the house
-  dropdown, `PrimaryButton`/`DefaultButton`/`LinkButton`. A mockup that invents boxed
-  inputs or a second button style cannot be built without a rewrite, and the comparison
-  above then fails on the controls instead of the layout. The three first mockups
-  (overview, series, detail) predate this rule and are kept as they are.
+- **A screen step is compared with what it is meant to look like before it is called
+  done.** Run the real page in the headless Chromium with the services stubbed (and with
+  real data), take a screenshot and judge it. The shape of the screen (header, filter
+  card, rows, paginator) is what the step is judged on, not only its data: tests cannot
+  see a screen that renders nothing like it was drawn.
+- **A mockup is scaffolding, and it is drawn with the app's own controls and tokens.**
+  When a screen is being designed, the mockup lives in `memory-bank/mockups/` and is
+  deleted when the step closes — it is not part of the memory bank's reading list, and
+  the design record is the screen itself (all of them were removed on 2026-12-01; git
+  history has them). `colors.py` and `components/constants.py` are the palette and the
+  radii, and the shapes must be the ones Flet will render: the house `TextField` (label
+  above, underline, no box), the house dropdown,
+  `PrimaryButton`/`DefaultButton`/`LinkButton`. A mockup that invents boxed inputs or a
+  second button style cannot be built without a rewrite.
 
 ## Language and GitHub
 
@@ -63,6 +65,13 @@ At the **very start of every session** (before any tool calls or responses), you
 - **GitHub operations are not authorized.** Never create, edit, close or comment
   on issues, PRs or releases, and never push. Suggesting issue titles,
   descriptions and commit messages is allowed and expected.
+- **Git is the user's.** Never run a git command that changes the repository —
+  no `add`, `commit`, `branch`, `merge`, `rebase`, `reset`, `stash`, `checkout`,
+  `tag` or `push`. Read-only commands (`status`, `diff`, `log`, `show`) are fine.
+  When a commit is requested, reply with the **message only**; the user commits.
+  When the request names a step (`commit for L1`, `commit for X0`…), first mark
+  it done in `memory-bank/progress.md` (tick the item, or take it off the pending list)
+  and then hand over the message.
 - **Code is exclusively in English** — identifiers, comments, docstrings, log
   messages, test names, template/UI strings keys (translations themselves may be
   in any language).

@@ -9,7 +9,7 @@ import pytest
 from rest_framework import status
 
 from _backend.settings import COLLECTIONS_URL_V1
-from collection_items_api.models import CollectionItem
+from collection_items_api.models import AcquisitionDate, CollectionItem
 from collections_api.services.collection_items_bulk_service import (
     CollectionItemsBulkService,
 )
@@ -142,9 +142,9 @@ class TestScopes:
 
         item.refresh_from_db()
         assert item.quantity == 2
-        assert str(item.price_paid) == "7.50"
+        assert str(item.price_paid) == "7.500"
 
-    def test_a_new_copy_carries_only_the_collection_and_the_stamp(
+    def test_a_new_copy_carries_the_collection_the_stamp_and_its_date(
         self, collection_issues_catalogue, unowned_stamp
     ):
         Service.add(collection_issues_catalogue, "stamp", ids=[unowned_stamp.pk])
@@ -156,7 +156,11 @@ class TestScopes:
         assert item.condition_type is None
         assert item.location is None
         assert item.price_paid is None
-        assert item.acquisition_date is None
+        # A subscription sends a quarter's stamps after the quarter of the
+        # series, so the copy starts on the first day of the next quarter.
+        assert item.acquisition_date == AcquisitionDate.of_series(
+            unowned_stamp.issue
+        )
         assert item.note is None
         # A copy is at least one stamp: the row starts at 1, not at null.
         assert item.quantity == 1
@@ -188,16 +192,18 @@ class TestRefusals:
             collection=collection_issues_catalogue["collection"], stamp__issue=issue
         ).count() == 0
 
-    def test_the_cost_is_three_queries_and_its_savepoint(
+    def test_the_cost_is_four_queries_and_its_savepoint(
         self, collection_issues_catalogue, unowned_stamp, django_assert_num_queries
     ):
-        """The ids, what is already there, the insert, and the savepoint pair.
+        """The ids, what is already there, the series of each stamp, the insert,
+        and the savepoint pair.
 
-        The three statements do not grow with the scope; the two savepoints are
-        what `transaction.atomic()` costs to make the counts and the insert one
-        decision.
+        The four statements do not grow with the scope — the stamps of the scope
+        are read once with their series, so the acquisition date costs nothing
+        per row — and the two savepoints are what `transaction.atomic()` costs to
+        make the counts and the insert one decision.
         """
-        with django_assert_num_queries(5):
+        with django_assert_num_queries(6):
             Service.add(
                 collection_issues_catalogue, "stamp", ids=[unowned_stamp.pk]
             )

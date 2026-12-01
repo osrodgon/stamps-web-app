@@ -18,15 +18,15 @@ from typing import Optional
 import flet as ft
 
 from components.buttons.icon_button import IconButton
-from components.buttons.link_button import LinkButton
 from components.buttons.primary_button import PrimaryButton
+from components.collection.collection_summary_band import CollectionSummaryBand
+from components.collection.completion_chips import CompletionChips
 from components.collection.issue_progress_card import IssueProgressCard
 from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
     DEBOUNCE_DELAY,
     FONT_SIZE_DEFAULT,
-    FONT_SIZE_HEADING,
     FONT_SIZE_XS,
     HEADER_HEIGHT,
     PAGE_PADDING,
@@ -36,8 +36,11 @@ from components.form.dialogs.add_stamps_dialog import AddStampsDialog
 from components.form.dropdown import Dropdown
 from components.form.text_field import TextField
 from components.layout.app_drawer import AppDrawer
+from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
-from components.table.column_def import fmt_currency, fmt_number
+from components.layout.header_crumbs import HeaderCrumbs
+from core.collection_names import CollectionNames
+from core.dialogs import Dialogs
 from components.table.table_pagination import TablePagination
 from components.templates.standard_page import StandardPage
 from core.severity import Severity
@@ -67,6 +70,8 @@ class CollectionSeriesPage(StandardPage):
 
     PAGE_SIZE: int = 15
     DEFAULT_SORT: str = "date_asc"
+    #: The keyboard's page keys, as in DataDesk's lists.
+    PAGE_KEYS: dict = {"[": -1, "]": 1}
     #: The sort selector's values and what each means for the API.
     SORT_OPTIONS: dict = {
         "date_asc": ("date", "asc"),
@@ -97,6 +102,7 @@ class CollectionSeriesPage(StandardPage):
         self._sort_key: str = self.DEFAULT_SORT
         self._name_filter: str = ""
         self._year_filter: str = ""
+        self._completion: str = "all"
         self._name_task: Optional[asyncio.Task] = None
         self._year_task: Optional[asyncio.Task] = None
 
@@ -106,34 +112,36 @@ class CollectionSeriesPage(StandardPage):
             bgcolor=DARK_BLUE_GREY,
             on_click=self.menu_clicked,
         )
-        title = ft.Text(
-            _("collections.title"),
-            color=ft.Colors.WHITE,
-            font_family="Roboto-Bold",
-            size=20,
+        #: The path lives in the header (plan D1), so the page saves a row.
+        self._crumbs: HeaderCrumbs = HeaderCrumbs(
+            [
+                (_("collections.title"), self._back),
+                (CollectionNames.get(collection_id) or "", None),
+            ]
         )
         self.header.add_left(menu)
-        self.header.add_left(title)
+        # The path takes the middle, which is the space that stretches, so the
+        # long names truncate instead of growing the bar.
+        self.header.center_area.alignment = ft.MainAxisAlignment.START
+        self.header.add_center(self._crumbs)
+        #: The primary action lives in the header, as the overview's new collection.
+        self.header.add_right(
+            IconButton(
+                icon=ft.Icons.ADD,
+                bgcolor=DARK_BLUE_GREY,
+                on_click=self._open_add_dialog,
+                tooltip=_("collections.add_stamps_action"),
+            )
+        )
 
         self.drawer = AppDrawer(on_logout=self.request_logout)
 
-        self._name_text: ft.Text = ft.Text(
-            "", size=FONT_SIZE_HEADING, weight=ft.FontWeight.BOLD
-        )
-        self._summary_text: ft.Text = ft.Text(
-            "", size=FONT_SIZE_DEFAULT, color=GREY_700
-        )
-        self._crumb_name: ft.Text = ft.Text(
-            "",
-            size=FONT_SIZE_XS,
-            color=DARK_BLUE_GREY,
-            weight=ft.FontWeight.BOLD,
-        )
-
         self._name_field: TextField = TextField(
-            label=_("collections.filter_series"),
+            label=_("collections.filter_series").upper(),
             hint_text=_("collections.filter_name"),
             on_change=self._on_name_change,
+            on_focus=self._has_focus,
+            on_blur=self._lost_focus,
             expand=True,
         )
         #: The two year boxes of the mockup. Typed, not dragged: a series may be
@@ -143,6 +151,15 @@ class CollectionSeriesPage(StandardPage):
         )
         self._to_year: TextField = self._year_field("collections.filter_to_year")
         self._sort: ft.Dropdown = self._build_sort()
+        self._chips: CompletionChips = CompletionChips(
+            on_change=self._on_completion_change, lang=self._lang
+        )
+        self._filters: ft.Row = self._build_filters()
+
+        #: `[` and `]` walk the pages, as DataDesk walks its lists. A field with
+        #: the cursor keeps its brackets, so the handler is off while one is focused.
+        self._field_focused: bool = False
+        self.main_page.on_keyboard_event = self._on_key
 
         self._loading: ft.ProgressBar = ft.ProgressBar(color=SKY_BLUE, visible=False)
         self._empty_text: ft.Text = ft.Text(
@@ -200,27 +217,39 @@ class CollectionSeriesPage(StandardPage):
         self._pagination.border_radius = CARD_BORDER_RADIUS
         self._pagination.padding = ft.Padding.symmetric(horizontal=16, vertical=10)
 
+        #: The rows are the only thing that scrolls: the head and the filters stay
+        #: above and the paginator is a sibling at the bottom, always in view. The
+        #: gutter lives on this list so the floating scrollbar sits beside the rows.
+        self._rows_list: ft.ListView = ft.ListView(
+            padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            controls=[
+                self._loading,
+                self._error_box,
+                self._empty_box,
+                self._rows_box,
+            ],
+            expand=True,
+            scroll=ft.ScrollMode.ADAPTIVE,
+            spacing=10,
+            animate_opacity=180,
+        )
+        self._pagination.margin = 0
+        #: The band is filled once the overview row arrives, so the first paint
+        #: does not show a 0% ring.
+        self._summary_band: ft.Container = ft.Container(visible=False)
+        self._column: ft.Column = ft.Column(
+            controls=[
+                self._summary_band,
+                self._rows_list,
+                self._pagination,
+            ],
+            expand=True,
+            spacing=16,
+        )
         self.content_area = ft.Container(
             expand=True,
             padding=PAGE_PADDING,
-            #: A list, not a column: its right padding is the room the floating
-            #: scrollbar needs, and a column's children would end under it.
-            content=ft.ListView(
-                padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
-                controls=[
-                    self._build_breadcrumb(),
-                    self._build_header(),
-                    self._build_filters(),
-                    self._loading,
-                    self._error_box,
-                    self._empty_box,
-                    self._rows_box,
-                    self._pagination,
-                ],
-                expand=True,
-                scroll=ft.ScrollMode.ADAPTIVE,
-                spacing=16,
-            ),
+            content=self._column,
         )
 
         self.main.content = ft.Stack(
@@ -234,86 +263,33 @@ class CollectionSeriesPage(StandardPage):
     # Layout
     # ------------------------------------------------------------------
 
-    def _build_breadcrumb(self) -> ft.Row:
-        """`Collections / <name>`, the first part a way back.
+    def _build_filters(self) -> ft.Row:
+        """The filter row, hosted by the summary band (plan L3b).
 
-        The link is tight and not underlined, and the name is bold, as the mockup
-        draws it: the button's own padding is what made the two gaps around the
-        slash differ.
+        The controls are the house text field and dropdown, so this screen does not
+        invent a second way of drawing a filter. No `wrap`: Flet wraps an `expand`
+        child in an `Expanded`, which is invalid inside a Wrap and leaves Flutter
+        painting its error placeholder over the content.
         """
         return ft.Row(
             controls=[
-                LinkButton(
-                    _("collections.title"),
-                    on_click=self._back,
-                    underline=False,
-                    padding=ft.Padding.all(0),
-                ),
-                ft.Text("/", size=FONT_SIZE_XS, color=GREY_700),
-                self._crumb_name,
-            ],
-            spacing=6,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        )
-
-    def _build_header(self) -> ft.Row:
-        """The collection's name and its figures, as the mockup's head.
-
-        The two share the baseline in the mockup. `BASELINE` alignment is out —
-        it needs a `textBaseline` Flet does not send and collapses the page (B4b)
-        — so the meta is lifted by a few pixels instead, which is what the eye
-        reads as the same line.
-        """
-        return ft.Row(
-            controls=[
-                self._name_text,
-                ft.Container(
-                    content=self._summary_text,
-                    padding=ft.Padding.only(bottom=4),
-                ),
-                ft.Container(expand=True),
+                self._name_field,
+                self._from_year,
+                self._to_year,
+                self._sort,
+                self._chips,
             ],
             spacing=12,
-            vertical_alignment=ft.CrossAxisAlignment.END,
-        )
-
-    def _build_filters(self) -> ft.Container:
-        """The filters in the mockup's card, with the look the rest of the app has.
-
-        The card is only a frame: the controls are the house text field and dropdown,
-        so this screen does not invent a second way of drawing a filter. No `wrap`:
-        Flet wraps an `expand` child in an `Expanded`, which is invalid inside a Wrap
-        and leaves Flutter painting its error placeholder over the content.
-        """
-        return ft.Container(
-            bgcolor=ft.Colors.WHITE,
-            border=ft.Border.all(1, ROW_BORDER),
-            border_radius=CARD_BORDER_RADIUS,
-            padding=ft.Padding.only(left=16, right=16, top=18, bottom=10),
-            content=ft.Row(
-                controls=[
-                    self._name_field,
-                    self._from_year,
-                    self._to_year,
-                    self._sort,
-                    ft.Container(expand=True),
-                    PrimaryButton(
-                        text=_("collections.add_stamps_action"),
-                        icon=ft.Icons.ADD,
-                        on_click=self._open_add_dialog,
-                        expand=False,
-                    ),
-                ],
-                spacing=12,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
     def _year_field(self, label_key: str) -> TextField:
         """One year box: a number, as wide as four digits and its label."""
         return TextField(
-            label=_(label_key),
+            label=_(label_key).upper(),
             on_change=self._on_year_change,
+            on_focus=self._has_focus,
+            on_blur=self._lost_focus,
             expand=False,
             width=140,
             keyboard_type=ft.KeyboardType.NUMBER,
@@ -327,7 +303,7 @@ class CollectionSeriesPage(StandardPage):
         put three controls of two shapes on one line.
         """
         return Dropdown(
-            label=_("collections.filter_sort"),
+            label=_("collections.filter_sort").upper(),
             options=[
                 ft.dropdown.Option(
                     key="date_asc", text=_("collections.sort_date_asc")
@@ -375,17 +351,17 @@ class CollectionSeriesPage(StandardPage):
 
     async def _load_collection(self) -> None:
         """The collection's name and counters, from the overview list."""
-        self._loading.visible = True
         self._error_box.visible = False
+        self._set_loading(True)
         self.main_page.update()
 
         if self._collection_service is None:
-            self._loading.visible = False
+            self._set_loading(False)
             self._show_error()
             return
 
         response = await self._collection_service.get_collections()
-        self._loading.visible = False
+        self._set_loading(False)
 
         if response is None or response.status_code not in (200, 403):
             self._show_error()
@@ -407,9 +383,14 @@ class CollectionSeriesPage(StandardPage):
             return
 
         self._collection = collection
-        self._name_text.value = collection.get("name") or ""
-        self._summary_text.value = self.summary_label(collection)
-        self._crumb_name.value = collection.get("name") or ""
+        self._summary_band = CollectionSummaryBand(
+            collection, self._lang, filters=self._filters
+        )
+        self._column.controls[0] = self._summary_band
+        self._chips.update_counts(collection)
+        self._chips.set_selected(self._completion)
+        CollectionNames.remember(collection.get("id"), collection.get("name") or "")
+        self._crumbs.set_text(1, collection.get("name") or "")
         self.main_page.update()
 
     async def load_series(self) -> None:
@@ -418,8 +399,8 @@ class CollectionSeriesPage(StandardPage):
             self._show_error()
             return
 
-        self._loading.visible = True
         self._error_box.visible = False
+        self._set_loading(True)
         self.main_page.update()
 
         sort_by, order = self.SORT_OPTIONS[self._sort_key]
@@ -431,8 +412,9 @@ class CollectionSeriesPage(StandardPage):
             year=self._year_filter,
             sort_by=sort_by,
             order=order,
+            completion=self._completion,
         )
-        self._loading.visible = False
+        self._set_loading(False)
 
         if response is None or response.status_code not in (200, 403):
             self._show_error()
@@ -448,40 +430,32 @@ class CollectionSeriesPage(StandardPage):
         self._page_size = int(pagination.get("page_size") or self._page_size)
         self._render(payload.get("issues") or [])
 
-    @staticmethod
-    def summary_label(collection: dict) -> str:
-        """The header's figures: series, stamps and, when known, what it cost.
-
-        `paid` is null when no copy of the collection carries a price, and that is
-        not the same as having paid nothing: the part is left out of the sentence.
-        """
-        lang: str = get_language()
-        summary: str = _(
-            "collections.summary",
-            series=fmt_number(int(collection.get("series") or 0), lang, zero="0"),
-            stamps=fmt_number(int(collection.get("stamps") or 0), lang, zero="0"),
-        )
-        paid = collection.get("paid")
-        if paid is None:
-            return summary
-        return (
-            f"{summary} · "
-            f"{_('collections.summary_paid', paid=fmt_currency(paid, lang))}"
-        )
-
     def _render(self, rows: list) -> None:
         """Paint the rows, the empty state and the paginator."""
         self._lang = get_language()
         self._rows_column.controls = [
-            IssueProgressCard(row, self._lang, on_open=self._open_issue)
+            IssueProgressCard(
+                row,
+                self._lang,
+                on_open=self._open_issue,
+                on_remove=self._ask_remove,
+            )
             for row in rows
         ]
         self._rows_box.visible = bool(rows)
+        filtered = bool(
+            self._name_filter
+            or self._year_filter
+            or self._completion != "all"
+        )
         self._empty_text.value = (
             _("collections.empty_series")
-            if self._name_filter or self._year_filter
+            if filtered
             else _("collections.no_series_yet")
         )
+        #: "Add your first stamp" only makes sense when the collection is empty,
+        #: not when the filters matched nothing.
+        self._empty_action.visible = not filtered
         self._empty_text.visible = not rows
         self._empty_box.visible = not rows
         self._pagination.visible = self._total > 0
@@ -491,6 +465,15 @@ class CollectionSeriesPage(StandardPage):
             total=self._total,
         )
         self.main_page.update()
+
+    def _set_loading(self, loading: bool) -> None:
+        """Say a request is running without moving the rows.
+
+        The rule is the shared one (`StandardPage.show_loading`): the thin bar
+        only on a blank screen, the rows faded when there is something to read.
+        """
+        has_content = bool(self._rows_column.controls) or self._empty_box.visible
+        self.show_loading(self._loading, self._rows_list, loading, has_content)
 
     def _show_error(self) -> None:
         """Show the message and the retry button."""
@@ -502,6 +485,12 @@ class CollectionSeriesPage(StandardPage):
     # ------------------------------------------------------------------
     # Filters and navigation
     # ------------------------------------------------------------------
+
+    def _on_completion_change(self, key: str) -> None:
+        """The chips ask for the list of that completion, from the first page."""
+        self._completion = key
+        self._page_number = 1
+        self.main_page.run_task(self.load_series)
 
     async def _on_name_change(self, event: ft.ControlEvent) -> None:
         """Debounce the name filter."""
@@ -561,11 +550,61 @@ class CollectionSeriesPage(StandardPage):
         return int(text)
 
     async def _on_sort_change(self, event: ft.ControlEvent) -> None:
-        """Apply the chosen order and go back to the first page."""
-        if event.control.value in self.SORT_OPTIONS:
-            self._sort_key = event.control.value
+        """Apply the chosen order and go back to the first page.
+
+        The dropdown fires `on_select`, which carries the key of the option in
+        `event.data`; reading only `event.control.value` left the sort mute.
+        """
+        chosen = str(event.data or event.control.value or "")
+        if chosen in self.SORT_OPTIONS:
+            self._sort_key = chosen
         self._page_number = 1
         await self.load_series()
+
+    def _has_focus(self, event: ft.ControlEvent) -> None:
+        """A filter field has the cursor, so the brackets belong to it."""
+        self._field_focused = True
+
+    def _lost_focus(self, event: ft.ControlEvent) -> None:
+        """The cursor left the field and the brackets page the list again."""
+        self._field_focused = False
+
+    def _on_key(self, event: ft.KeyboardEvent) -> None:
+        """`[` and `]` walk the pages and `Esc` goes back to the overview.
+
+        The two keys are taken with or without modifiers because a Spanish
+        keyboard types them with AltGr, which arrives as Ctrl+Alt; the guard that
+        matters is the cursor: a focused filter field keeps its keys. `Esc`
+        closes the dialog on screen first, and a field being typed in keeps it.
+        """
+        if event.key == "Escape":
+            if self._field_focused:
+                return
+            if Dialogs.close(self.main_page):
+                return
+            self.main_page.run_task(
+                self.main_page.push_route, URLs.Frontend.collections
+            )
+            return
+
+        if self._field_focused or Dialogs.is_open(self.main_page):
+            return
+        if event.key not in self.PAGE_KEYS:
+            return
+
+        step = self.PAGE_KEYS[event.key]
+        target = self._page_number + step
+        pages = self._page_count()
+        if target < 1 or target > pages or target == self._page_number:
+            return
+
+        self.main_page.run_task(self._on_page_change, target)
+
+    def _page_count(self) -> int:
+        """How many pages the current filter has."""
+        if self._page_size <= 0:
+            return 1
+        return max(1, (self._total + self._page_size - 1) // self._page_size)
 
     async def _on_page_change(self, page: int) -> None:
         """Ask for another page."""
@@ -593,9 +632,36 @@ class CollectionSeriesPage(StandardPage):
         ).show()
 
     def _after_add(self, created: int, skipped: int) -> None:
-        """Reload the series behind the dialog, so the new ones appear."""
+        """Reload the series and the collection's figures behind the dialog."""
         self._page_number = 1
+        self.main_page.run_task(self._load_collection)
         self.main_page.run_task(self.load_series)
+
+    def _ask_remove(self, row: dict) -> None:
+        """Ask once before the series leaves the collection."""
+        if self._item_service is None:
+            return
+        RemoveSeriesDialog(
+            self.main_page,
+            self._item_service,
+            self._collection_id,
+            int(row.get("id") or 0),
+            name=row.get("name") or "",
+            count=int(row.get("owned_stamps") or 0),
+            on_removed=self._after_remove,
+            on_forbidden=self._session_expired,
+        ).show()
+
+    def _after_remove(self, deleted: int) -> None:
+        """Say what left and read the page again with the series gone."""
+        self.main_page.run_task(self._say_removed, deleted)
+
+    async def _say_removed(self, deleted: int) -> None:
+        await self.show_notification(
+            _("collections.series_removed", count=deleted), Severity.SUCCESS
+        )
+        self._page_number = 1
+        await self.load_series()
 
     def _open_issue(self, issue_id: int) -> None:
         """Open one series of this collection."""

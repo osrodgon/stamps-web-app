@@ -11,4 +11,4 @@ class LocationResponseSerializer(serializers.ModelSerializer):
     """
     class Meta:
         model = Location
-        fields = ['id','name']
+        fields = ['id', 'name', 'name_en']

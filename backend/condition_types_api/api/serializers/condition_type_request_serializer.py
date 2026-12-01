@@ -13,4 +13,4 @@ class ConditionTypeRequestSerializer(GenericSerializer, serializers.ModelSeriali
     """
     class Meta:
         model = ConditionType
-        fields = ['name']
+        fields = ['name', 'name_en']

@@ -10,7 +10,7 @@ from rest_framework import serializers
 
 
 class CollectionCoverSerializer(serializers.Serializer):
-    """One stamp of the collage: the year and the code that name its picture."""
+    """One stamp of the band: the year and the code that name its picture."""
 
     year = serializers.IntegerField(
         help_text="Emission year of the stamp, half of the picture's path."
@@ -34,6 +34,21 @@ class CollectionOverviewSerializer(serializers.Serializer):
     total = serializers.IntegerField(
         help_text="How many stamps those series have: the progress bar's denominator."
     )
+    catalogue = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        allow_null=True,
+        help_text=(
+            "Catalogue value of the stamps the user owns, or null when none "
+            "carries value."
+        ),
+    )
+    complete = serializers.IntegerField(
+        help_text="Series of the collection where the user owns every stamp."
+    )
+    open = serializers.IntegerField(
+        help_text="Series of the collection where the user still misses stamps."
+    )
     paid = serializers.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -42,5 +57,9 @@ class CollectionOverviewSerializer(serializers.Serializer):
     )
     covers = CollectionCoverSerializer(
         many=True,
-        help_text="Up to twelve stamps with a picture code, in a stable order.",
+        help_text=(
+            "Up to three stamps with a picture code: one from each of the "
+            "first three series, the first repeated when there are two, and up "
+            "to three of them when there is one."
+        ),
     )

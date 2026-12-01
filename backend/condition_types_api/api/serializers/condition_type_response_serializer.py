@@ -10,4 +10,4 @@ class ConditionTypeResponseSerializer(serializers.ModelSerializer):
     """
     class Meta:
         model = ConditionType
-        fields = ['id', 'name']
+        fields = ['id', 'name', 'name_en']

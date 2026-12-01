@@ -22,9 +22,8 @@ import flet as ft
 from components.buttons.action_icon import ActionIcon
 from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
-from components.buttons.primary_button import PrimaryButton
 from components.colors import (
-    BG_ALT,
+    DARK_IMG_BG,
     GREY_700,
     MINT_BG,
     MINT_INK,
@@ -35,8 +34,8 @@ from components.colors import (
 )
 from components.constants import (
     CARD_BORDER_RADIUS,
-    CARD_SHADOW_BLUR,
-    CARD_SHADOW_OPACITY,
+    SOFT_SHADOW_BLUR,
+    SOFT_SHADOW_OPACITY,
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
@@ -44,7 +43,9 @@ from components.constants import (
 from components.form.date_picker import DatePickerField
 from components.form.dropdown import Dropdown
 from components.form.text_field import TextField
-from components.table.column_def import fmt_currency, fmt_date
+from components.table.column_def import fmt_currency, fmt_date, fmt_price
+from components.text.expandable_text import ExpandableText
+from core.names import LocalizedName
 from core.translations import _
 from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
 
@@ -69,8 +70,11 @@ class CollectionStampCard(ft.Container):
         on_changed: called after the item changes, so the page updates the summary.
     """
 
-    PLATE_SIZE: int = 128
-    CELLS_PER_ROW: int = 3
+    PLATE_SIZE: int = 176
+    CELLS_PER_ROW: int = 5
+    #: The copy block keeps the same height with and without a copy, so two
+    #: cards side by side end at the same line.
+    COPY_HEIGHT: int = 100
 
     def __init__(
         self,
@@ -101,6 +105,7 @@ class CollectionStampCard(ft.Container):
         self._image: ft.Image = self.__picture_control()
         self._copy_box: ft.Container = ft.Container(
             content=self.__copy_display(),
+            height=self.COPY_HEIGHT,
             border=ft.Border(top=ft.BorderSide(1, ROW_BORDER)),
             margin=ft.Margin.only(top=12),
             padding=ft.Padding.only(top=12),
@@ -116,8 +121,8 @@ class CollectionStampCard(ft.Container):
         self.border = ft.Border.all(1, ROW_BORDER)
         self.border_radius = CARD_BORDER_RADIUS
         self.shadow = ft.BoxShadow(
-            blur_radius=CARD_SHADOW_BLUR,
-            color=ft.Colors.with_opacity(CARD_SHADOW_OPACITY, ft.Colors.BLACK),
+            blur_radius=SOFT_SHADOW_BLUR,
+            color=ft.Colors.with_opacity(SOFT_SHADOW_OPACITY, ft.Colors.BLACK),
             offset=ft.Offset(0, 2),
         )
         self.__dim_copy()
@@ -134,7 +139,7 @@ class CollectionStampCard(ft.Container):
                     width=self.PLATE_SIZE,
                     height=self.PLATE_SIZE,
                     padding=4,
-                    bgcolor=BG_ALT,
+                    bgcolor=DARK_IMG_BG,
                     border_radius=CARD_BORDER_RADIUS,
                     alignment=ft.Alignment.CENTER,
                     content=self._image,
@@ -150,14 +155,21 @@ class CollectionStampCard(ft.Container):
                         ),
                         self.__codes(),
                         self.__data_line(
-                            _("stamps.face_value"),
-                            self._stamp.get("face_value") or "-",
-                        ),
-                        self.__data_line(
-                            _("stamps.color"),
-                            ", ".join(self._stamp.get("colors") or []) or "-",
+                            (
+                                _("stamps.face_value"),
+                                self._stamp.get("face_value") or "-",
+                            ),
+                            (
+                                _("stamps.color"),
+                                ", ".join(self._stamp.get("colors") or []) or "-",
+                            ),
                         ),
                         self.__pills(),
+                        *(
+                            [ExpandableText(description, max_lines=2)]
+                            if (description := (self._stamp.get("description") or "").strip())
+                            else []
+                        ),
                     ],
                     spacing=2,
                     tight=True,
@@ -215,17 +227,28 @@ class CollectionStampCard(ft.Container):
         )
 
     @staticmethod
-    def __data_line(key: str, value: str) -> ft.Text:
-        """A muted label and its value."""
-        return ft.Text(
-            spans=[
+    def __data_line(*pairs: tuple[str, str]) -> ft.Text:
+        """Muted labels and their values, on one line, as the mockup draws them.
+
+        `Face value 3 pta · Color Multicolor` shares a line: two lines made the
+        card taller than the drawing and pushed the description down.
+        """
+        spans: list[ft.TextSpan] = []
+        for index, (key, value) in enumerate(pairs):
+            if index:
+                spans.append(
+                    ft.TextSpan(" · ", ft.TextStyle(size=FONT_SIZE_XS))
+                )
+            spans.append(
                 ft.TextSpan(
                     f"{key} ",
                     ft.TextStyle(color=GREY_700, size=FONT_SIZE_XS),
-                ),
-                ft.TextSpan(str(value), ft.TextStyle(size=FONT_SIZE_XS)),
-            ],
-        )
+                )
+            )
+            spans.append(ft.TextSpan(str(value), ft.TextStyle(size=FONT_SIZE_XS)))
+        text = ft.Text(spans=spans, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
+        text.tooltip = " · ".join(f"{key} {value}" for key, value in pairs)
+        return text
 
     def __pills(self) -> ft.Row:
         """The catalogue values, as the mockup's pills."""
@@ -285,6 +308,9 @@ class CollectionStampCard(ft.Container):
         self._copy_box.content = (
             self.__copy_form() if self._editing else self.__copy_display()
         )
+        #: The form may be taller than the display; the display always keeps the
+        #: same height so the two cards of a row end together.
+        self._copy_box.height = None if self._editing else self.COPY_HEIGHT
         self.__dim_copy()
         try:
             self.update()
@@ -298,18 +324,26 @@ class CollectionStampCard(ft.Container):
     def __copy_display(self) -> ft.Control:
         """The copy's values, the edit link or the button to create it."""
         if self._item is None:
+            #: The mockup's block: the caption, then the sentence and the plus.
             return ft.Column(
                 controls=[
-                    ft.Text(
-                        _("collections.no_copy"),
-                        size=FONT_SIZE_XS,
-                        color=GREY_700,
-                    ),
-                    DefaultButton(
-                        text=_("collections.add_my_copy"),
-                        icon=ft.Icons.ADD,
-                        on_click=self._add,
-                        expand=False,
+                    self.__caption(show_actions=False),
+                    ft.Row(
+                        controls=[
+                            ft.Text(
+                                _("collections.no_copy"),
+                                size=FONT_SIZE_XS,
+                                color=GREY_700,
+                            ),
+                            ActionIcon(
+                                icon=ft.Icons.ADD,
+                                tooltip=_("collections.add_my_copy"),
+                                hover_color=ft.Colors.GREEN_700,
+                                on_click=self._add,
+                            ),
+                        ],
+                        spacing=10,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                 ],
                 spacing=6,
@@ -320,7 +354,10 @@ class CollectionStampCard(ft.Container):
         values = [
             (
                 _("collections.condition"),
-                (item.get("condition_type") or {}).get("name") or "-",
+                LocalizedName.of(
+                    item.get("condition_type") or {}, self._lang
+                )
+                or "-",
             ),
             (
                 _("collections.quantity"),
@@ -328,7 +365,7 @@ class CollectionStampCard(ft.Container):
             ),
             (
                 _("collections.paid"),
-                fmt_currency(item.get("price_paid"), self._lang),
+                fmt_price(item.get("price_paid"), self._lang),
             ),
             (
                 _("collections.acquired"),
@@ -336,35 +373,49 @@ class CollectionStampCard(ft.Container):
             ),
             (
                 _("collections.location"),
-                (item.get("location") or {}).get("name") or "-",
+                LocalizedName.of(item.get("location") or {}, self._lang) or "-",
             ),
-            (_("collections.note"), item.get("note") or "-"),
         ]
 
-        return ft.Column(
-            controls=[
-                self.__caption(),
-                *[
-                    ft.Row(
-                        controls=[
-                            self.__cell(key, value)
-                            for key, value in values[start:start + self.CELLS_PER_ROW]
-                        ],
-                        spacing=12,
-                    )
-                    for start in range(0, len(values), self.CELLS_PER_ROW)
-                ],
-            ],
-            spacing=8,
-            tight=True,
-        )
+        controls = [
+            self.__caption(),
+            ft.Row(
+                controls=[self.__cell(key, value) for key, value in values],
+                spacing=12,
+            ),
+        ]
+        note = (item.get("note") or "").strip()
+        if note:
+            controls.append(
+                ft.Row(
+                    controls=[
+                        ft.Text(
+                            _("collections.note").upper(),
+                            size=FONT_SIZE_XS,
+                            color=GREY_700,
+                        ),
+                        ft.Text(
+                            note,
+                            size=FONT_SIZE_XS,
+                            color=GREY_700,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                            tooltip=note,
+                            expand=True,
+                        ),
+                    ],
+                    spacing=6,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                )
+            )
+        return ft.Column(controls=controls, spacing=8, tight=True)
 
     @staticmethod
     def __cell(key: str, value: str) -> ft.Column:
         """One label and its value, in the copy grid."""
         return ft.Column(
             controls=[
-                ft.Text(key, size=FONT_SIZE_XS, color=GREY_700),
+                ft.Text(key.upper(), size=FONT_SIZE_XS, color=GREY_700),
                 ft.Text(
                     value,
                     size=FONT_SIZE_DEFAULT,
@@ -377,29 +428,59 @@ class CollectionStampCard(ft.Container):
             expand=True,
         )
 
-    def __caption(self) -> ft.Row:
-        """`YOUR COPY` and its two actions: the pencil, then the bin.
+    def __caption(self, show_actions: bool = True) -> ft.Row:
+        """`YOUR COPY` and, when there is a copy, the pencil and the bin.
 
         Icons with a tooltip, grey until hovered, as the admin's header draws its
-        own actions; a copy that is not there has nothing to delete.
+        own actions; a copy that is not there keeps the label alone (the plus in
+        the line below is the action).
         """
-        actions: list[ft.Control] = [
-            ActionIcon(
-                icon=ft.Icons.EDIT,
-                tooltip=_("collections.edit"),
-                hover_color=ft.Colors.ORANGE_700,
-                on_click=self._start_edit,
+        if not show_actions:
+            return ft.Row(
+                controls=[
+                    ft.Text(
+                        _("collections.your_copy").upper(),
+                        size=FONT_SIZE_XS,
+                        weight=ft.FontWeight.BOLD,
+                        color=GREY_700,
+                    )
+                ]
             )
-        ]
-        if self._item is not None:
-            actions.append(
+        if self._editing:
+            #: Editing swaps the pencil and the bin for accept and cancel, as the
+            #: admin's header does, so the form needs no buttons of its own.
+            actions: list[ft.Control] = [
                 ActionIcon(
-                    icon=ft.Icons.DELETE,
-                    tooltip=_("collections.remove"),
+                    icon=ft.Icons.CHECK,
+                    tooltip=_("collections.save"),
+                    hover_color=ft.Colors.GREEN_700,
+                    on_click=self._save,
+                ),
+                ActionIcon(
+                    icon=ft.Icons.CLOSE,
+                    tooltip=_("collections.cancel"),
                     hover_color=ft.Colors.RED_700,
-                    on_click=self._confirm_remove,
+                    on_click=self._cancel,
+                ),
+            ]
+        else:
+            actions = [
+                ActionIcon(
+                    icon=ft.Icons.EDIT,
+                    tooltip=_("collections.edit"),
+                    hover_color=ft.Colors.ORANGE_700,
+                    on_click=self._start_edit,
                 )
-            )
+            ]
+            if self._item is not None:
+                actions.append(
+                    ActionIcon(
+                        icon=ft.Icons.DELETE,
+                        tooltip=_("collections.remove"),
+                        hover_color=ft.Colors.RED_700,
+                        on_click=self._confirm_remove,
+                    )
+                )
 
         return ft.Row(
             controls=[
@@ -423,7 +504,7 @@ class CollectionStampCard(ft.Container):
         # the card sits at the bottom of the page: the pencil is clicked and the
         # browser brings the field it focused.
         self._quantity = TextField(
-            label=_("collections.quantity"),
+            label=_("collections.quantity").upper(),
             autofocus=True,
             value=str(self._item.get("quantity") or "")
             if self._item and self._item.get("quantity") is not None
@@ -432,19 +513,19 @@ class CollectionStampCard(ft.Container):
             keyboard_type=ft.KeyboardType.NUMBER,
         )
         self._paid = TextField(
-            label=_("collections.paid"),
+            label=_("collections.paid").upper(),
             value=self._item.get("price_paid") or "" if self._item else "",
             expand=True,
         )
         self._date = DatePickerField(
             page=self._page,
-            label=_("collections.acquired"),
+            label=_("collections.acquired").upper(),
             value=self.__date_value(),
             expand=True,
         )
         self._location = self.__location_field()
         self._note = TextField(
-            label=_("collections.note"),
+            label=_("collections.note").upper(),
             value=self._item.get("note") or "" if self._item else "",
             expand=True,
         )
@@ -461,19 +542,6 @@ class CollectionStampCard(ft.Container):
             else None
         )
 
-        actions = [
-            DefaultButton(
-                text=_("collections.cancel"),
-                on_click=self._cancel,
-                expand=False,
-            ),
-            PrimaryButton(
-                text=_("collections.save"),
-                on_click=self._save,
-                expand=False,
-            ),
-        ]
-
         return ft.Column(
             controls=[
                 self.__caption(),
@@ -487,11 +555,6 @@ class CollectionStampCard(ft.Container):
                 ),
                 *([references_warning] if references_warning is not None else []),
                 self._error,
-                ft.Row(
-                    controls=actions,
-                    spacing=8,
-                    alignment=ft.MainAxisAlignment.END,
-                ),
             ],
             spacing=8,
             tight=True,
@@ -506,14 +569,15 @@ class CollectionStampCard(ft.Container):
         """
         current = (self._item or {}).get("condition_type") or {}
         return Dropdown(
-            label=_("collections.condition"),
+            label=_("collections.condition").upper(),
             expand=True,
             value=str(current["id"]) if current.get("id") else None,
             options=[
                 ft.dropdown.Option(
-                    key=str(condition["id"]), text=condition["name"]
+                    key=str(condition["id"]),
+                    text=LocalizedName.of(condition, self._lang),
                 )
-                for condition in self._condition_types
+                for condition in self.__sorted(self._condition_types)
             ],
             disabled=not self._condition_types,
         )
@@ -522,15 +586,27 @@ class CollectionStampCard(ft.Container):
         """The location select, with the values the API returned."""
         current = (self._item or {}).get("location") or {}
         return Dropdown(
-            label=_("collections.location"),
+            label=_("collections.location").upper(),
             expand=True,
             value=str(current["id"]) if current.get("id") else None,
             options=[
-                ft.dropdown.Option(key=str(location["id"]), text=location["name"])
-                for location in self._locations
+                ft.dropdown.Option(
+                    key=str(location["id"]),
+                    text=LocalizedName.of(location, self._lang),
+                )
+                for location in self.__sorted(self._locations)
             ],
             disabled=not self._locations,
         )
+
+    def __sorted(self, rows: list) -> list:
+        """The rows in the order the dropdown shows them, in the active language.
+
+        The API returns them by id, which is the order they were created in and
+        nothing a reader can predict; `Nuevo` before `Usado` was luck. Sorted by
+        the label on screen, accents in their place (`Álbum` first, not last).
+        """
+        return sorted(rows, key=lambda row: LocalizedName.key(row, self._lang))
 
     def __date_value(self) -> Optional[datetime.date]:
         """The copy's date as a `date`, or None."""
@@ -541,6 +617,15 @@ class CollectionStampCard(ft.Container):
             return datetime.date.fromisoformat(str(raw))
         except ValueError:
             return None
+
+    @property
+    def editing(self) -> bool:
+        """Whether the copy is open in its form.
+
+        The page asks this before taking the `[` and `]` keys: while a copy is
+        being edited the brackets belong to its fields.
+        """
+        return self._editing
 
     # ------------------------------------------------------------------
     # Actions
