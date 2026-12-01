@@ -2922,7 +2922,86 @@ textarea.dd-input {
   gap: var(--dd-s3);
 }
 
+/* The block: a textarea and a list that fills as the browser walks it. */
+.dd-research-batch {
+  padding: var(--dd-s4);
+  display: grid;
+  gap: var(--dd-s3);
+}
+
+.dd-batch-text {
+  height: auto;
+  min-height: 120px;
+  padding: var(--dd-s2) 10px;
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-sm);
+  resize: vertical;
+}
+
+.dd-batch-count {
+  flex: 1 1 auto;
+}
+
+.dd-batch-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-size: var(--dd-text-sm);
+}
+
+.dd-batch-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) 130px minmax(160px, 2fr) auto;
+  gap: var(--dd-s3);
+  align-items: baseline;
+  padding: var(--dd-s2) 0;
+  border-bottom: 1px solid var(--dd-line);
+}
+
+.dd-batch-row:last-child {
+  border-bottom: 0;
+}
+
+.dd-batch-query {
+  font-family: var(--dd-font-mono);
+  font-size: var(--dd-text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-batch-status {
+  font-weight: 600;
+}
+
+.dd-batch-row[data-status="updated"] .dd-batch-status {
+  color: var(--dd-green);
+}
+
+.dd-batch-row[data-status="skipped"] .dd-batch-status {
+  color: #8a6100;
+}
+
+.dd-batch-row[data-status="failed"] .dd-batch-status {
+  color: var(--dd-red);
+}
+
+.dd-batch-reason {
+  color: var(--dd-muted);
+  font-size: var(--dd-text-xs);
+}
+
 @media (max-width: 900px) {
+  .dd-batch-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .dd-batch-reason {
+    grid-column: 1 / -1;
+  }
+
   .dd-research-table thead th:nth-child(3),
   .dd-research-table tbody td:nth-child(3) {
     display: none;

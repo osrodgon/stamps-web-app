@@ -21,3 +21,124 @@
   boxes().forEach((box) => box.addEventListener("change", update));
   update();
 })();
+
+/* The block: one query per line, one request each, and the page says where it is.
+ *
+ * Everything a row shows — the status and its reason — comes from the server, so
+ * there is no interface text here beyond the numbers of the progress line.
+ */
+(() => {
+  const batch = document.getElementById("batch");
+  if (!batch) {
+    return;
+  }
+
+  const form = document.getElementById("batch-form");
+  const field = document.getElementById("batch-queries");
+  const count = document.getElementById("batch-count");
+  const start = document.getElementById("batch-start");
+  const stop = document.getElementById("batch-stop");
+  const progress = document.getElementById("batch-progress");
+  const results = document.getElementById("batch-results");
+  const words = document.getElementById("batch-words");
+  const csrf = document.querySelector('meta[name="csrf-token"]');
+
+  let stopping = false;
+
+  const lines = () =>
+    field.value
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "");
+
+  const word = (key) => (words ? words.dataset[key] || key : key);
+
+  const say = () => {
+    const total = lines().length;
+    count.textContent = total ? `${total} ${word("lines")}` : "";
+  };
+
+  const row = (query) => {
+    const item = document.createElement("li");
+    item.className = "dd-batch-row";
+    for (const part of ["query", "status", "reason", "link"]) {
+      const span = document.createElement("span");
+      span.className = `dd-batch-${part}`;
+      item.appendChild(span);
+    }
+    item.querySelector(".dd-batch-query").textContent = query;
+    results.appendChild(item);
+    return item;
+  };
+
+  const fill = (item, answer) => {
+    item.dataset.status = answer.status;
+    item.querySelector(".dd-batch-status").textContent = answer.label || answer.status;
+    item.querySelector(".dd-batch-reason").textContent = answer.reason || "";
+    const link = item.querySelector(".dd-batch-link");
+    if (answer.url) {
+      const anchor = document.createElement("a");
+      anchor.href = answer.url;
+      anchor.textContent = answer.series || "↗";
+      link.appendChild(anchor);
+    }
+  };
+
+  const ask = async (query) => {
+    const response = await fetch(batch.dataset.url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrf ? csrf.content : "",
+      },
+      body: JSON.stringify({ query }),
+    });
+    return response.json().catch(() => ({ status: "failed", label: "", reason: "" }));
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const queries = lines();
+    if (!queries.length) {
+      return;
+    }
+
+    results.replaceChildren();
+    stopping = false;
+    start.disabled = true;
+    stop.hidden = false;
+    stop.disabled = false;
+    progress.hidden = false;
+
+    const done = { updated: 0, skipped: 0, failed: 0 };
+    for (let index = 0; index < queries.length; index += 1) {
+      if (stopping) {
+        break;
+      }
+      progress.textContent = `${index + 1} / ${queries.length}`;
+      const item = row(queries[index]);
+      const answer = await ask(queries[index]);
+      fill(item, answer);
+      done[answer.status] = (done[answer.status] || 0) + 1;
+    }
+
+    progress.textContent = [
+      `${done.updated} ${word("updated")}`,
+      `${done.skipped} ${word("skipped")}`,
+      `${done.failed} ${word("failed")}`,
+      stopping ? `· ${word("stopped")}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    start.disabled = false;
+    stop.hidden = true;
+  });
+
+  stop.addEventListener("click", () => {
+    stopping = true;
+    stop.disabled = true;
+  });
+
+  field.addEventListener("input", say);
+  say();
+})();

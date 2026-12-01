@@ -41,6 +41,44 @@
       </p>
     </form>
 
+    {% comment %}
+      The block: one query per line, researched one at a time from the browser. It
+      writes only what the panel ticks by itself — fields the series has empty and
+      stamps it already has — and skips and says everything else.
+    {% endcomment %}
+    <section class="dd-card dd-research-batch" id="batch"
+             data-url="{% url 'datadesk:research_one' %}">
+      <h2 class="dd-research-title">{% translate "A list of series" %}</h2>
+      <p class="dd-hint">
+        {% translate "One per line, with the year if you have it. Each line is one request and can spend model calls; a line is only written when the series exists and has something empty to fill — nothing is created and nothing is overwritten here." %}
+      </p>
+      <form id="batch-form">
+        <label class="dd-field">
+          <span class="dd-label">{% translate "Series, one per line" %}</span>
+          <textarea class="dd-input dd-batch-text" id="batch-queries" name="queries"
+                    rows="5" spellcheck="false"
+                    placeholder="{% translate 'Navidad 1986&#10;Castillos 2007' %}"></textarea>
+        </label>
+        <div class="dd-research-row">
+          <span class="dd-hint dd-batch-count" id="batch-count"></span>
+          <button class="dd-btn dd-btn-primary" type="submit" id="batch-start">
+            {% translate "Research the list" %}
+          </button>
+          <button class="dd-btn dd-btn-ghost" type="button" id="batch-stop" hidden>
+            {% translate "Stop" %}
+          </button>
+        </div>
+      </form>
+      <p class="dd-hint" id="batch-progress" hidden></p>
+      <span id="batch-words" hidden
+            data-updated="{% translate 'updated' %}"
+            data-skipped="{% translate 'skipped' %}"
+            data-failed="{% translate 'failed' %}"
+            data-stopped="{% translate 'stopped' %}"
+            data-lines="{% translate 'lines' %}"></span>
+      <ol class="dd-batch-results" id="batch-results"></ol>
+    </section>
+
     {% if error %}
       <p class="dd-alert dd-alert-error">
         {{ error }}

@@ -13,6 +13,7 @@ from datadesk.views.images import StampImageView
 from datadesk.views.language import set_datadesk_language
 from datadesk.views.prices import PricesView
 from datadesk.views.research import ResearchView
+from datadesk.views.research_api import ResearchOneJsonView
 from datadesk.views.lookups import (
     LookupDeleteJsonView,
     LookupIndexView,
@@ -48,6 +49,7 @@ urlpatterns = [
     path("prices/", PricesView.as_view(), name="prices_start"),
     path("prices/<int:pk>/", PricesView.as_view(), name="prices"),
     path("research/", ResearchView.as_view(), name="research"),
+    path("research/one", ResearchOneJsonView.as_view(), name="research_one"),
     path("stamps/<int:pk>/image", StampImageView.as_view(), name="stamp_image"),
     path(
         "stamps/<int:pk>/dependencies",

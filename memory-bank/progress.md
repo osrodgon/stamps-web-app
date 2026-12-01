@@ -47,7 +47,8 @@ range · R7 keep the evidence. **R1 done** (the pipeline is `ai_api/services/res
 classes, and the view only calls it; 6 new tests). **R2 done** (`/datadesk/research/`: by
 name, matched by code, ticks per field and per stamp, written through `/apply`; 23 new
 tests). **R3 done** (when nothing matches, the panel creates the series and its stamps with
-`create_series`, with a duplicate check; 7 new tests). Next: R4 (blocks by name).
+`create_series`, with a duplicate check; 7 new tests). **R4 done** (a list of names, one request
+per line, writing only the defaults; 7 new tests). Next: R5 (lookup by Fesofi code).
 
 
 - [ ] **Research a series from DataDesk and apply what the sources support** (asked 2026-12-01).
