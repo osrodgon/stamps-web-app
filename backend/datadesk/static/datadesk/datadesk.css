@@ -2706,6 +2706,10 @@ textarea.dd-input {
   flex: 0 0 120px;
 }
 
+.dd-research-code {
+  flex: 0 0 150px;
+}
+
 .dd-research-empty {
   padding: var(--dd-s4);
   display: grid;

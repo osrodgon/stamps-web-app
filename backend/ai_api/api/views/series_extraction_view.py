@@ -115,11 +115,12 @@ class SeriesExtractionView(Logger, APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        name = payload.validated_data.get("name")
-        date = payload.validated_data.get("date")
+        name = payload.validated_data.get("name") or ""
+        date = payload.validated_data.get("date") or ""
+        code = payload.validated_data.get("code") or ""
 
         try:
-            answer: dict[str, Any] = SeriesResearch().research(name, date)
+            answer: dict[str, Any] = SeriesResearch().research(name, date, code)
         except SourceConfigurationError as error:
             # A missing URL or key is a deployment problem: it is not "not found".
             self.log.error(f"AI series extraction is not configured: {error}")

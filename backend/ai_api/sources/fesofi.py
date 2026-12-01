@@ -199,6 +199,49 @@ class FesofiCatalogue(StoreCatalogue):
             score=round(best_coverage / len(query), 2),
         )
 
+    def by_code(self, code: str) -> Match:
+        """Find the series a Fesofi code belongs to, exactly and by its own `sku`.
+
+        A code is unambiguous where a name is not: the Store API answers with that
+        product or with nothing, and the product says its series and year, so the
+        rest of the series is fetched the same way a name search would fetch it.
+        Nothing is guessed from a number — asking the term search for `4604` would
+        return the first series whose title happens to contain those digits.
+
+        Args:
+            code: The Fesofi code, as printed on the sheet.
+
+        Returns:
+            The series' products, or a `Match` that says why there are none.
+        """
+        wanted = str(code or "").strip()
+        if not wanted:
+            return Match(gap="The code is empty.")
+
+        products = self._list(f"{self.root}/products", {"sku": wanted})
+        if not products:
+            return Match(gap=f"The catalogue has no product for the code {wanted}.")
+
+        attributes = self._attributes(products[0])
+        title = attributes.get(self._normalise("Título Serie"))
+        year = attributes.get(self._normalise("Año de Emisión"))
+        if not title:
+            return Match(
+                gap=f"The product for the code {wanted} does not say which series it belongs to.",
+                candidates=[wanted],
+            )
+
+        year_term = self._year_term(year) if year else None
+        series = self._whole_series(products, year_term, None)
+        self.log.debug(
+            f"code {wanted} -> series '{title}' ({len(products)} -> {len(series)} products)"
+        )
+        return Match(
+            products=series,
+            term={"name": str(title), "attribute": SERIES_ATTRIBUTE},
+            score=1.0,
+        )
+
     def _whole_series(
         self, products: List[dict], year_term: Optional[int], attribute: Optional[int]
     ) -> List[dict]:

@@ -305,6 +305,67 @@ class TestFacts:
         assert fesofi(router()).facts([]) == {}
 
 
+class TestByCode:
+    """A code identifies the series by itself (plan step R5)."""
+
+    @staticmethod
+    def handler(products, series=None, year=None, title="Castillos"):
+        """A Store API that answers the sku lookup, the title terms and the series."""
+        series = series if series is not None else []
+
+        def answer(request: httpx.Request) -> httpx.Response:
+            if request.url.path.endswith("/products"):
+                params = dict(request.url.params)
+                if "sku" in params:
+                    return httpx.Response(200, json=products)
+                return httpx.Response(200, json=series)
+            if request.url.path.endswith("/attributes/5/terms"):
+                return httpx.Response(
+                    200, json=[{"id": 4111, "name": title}] if title else []
+                )
+            if request.url.path.endswith("/attributes/22/terms"):
+                return httpx.Response(200, json=[{"id": 22621, "name": year}] if year else [])
+            return httpx.Response(200, json=[])
+
+        return answer
+
+    @staticmethod
+    def product(code="4604", title="Castillos", year="2007"):
+        attributes = [{"name": "Número Fesofi", "terms": [{"name": code}]}]
+        if title:
+            attributes.append({"name": "Título Serie", "terms": [{"name": title}]})
+        if year:
+            attributes.append({"name": "Año de Emisión", "terms": [{"name": year}]})
+        return {"name": code, "attributes": attributes}
+
+    def test_the_code_finds_its_product_and_the_whole_series(self):
+        series = [self.product("4604"), self.product("4605"), self.product("4606")]
+
+        match = fesofi(self.handler([self.product()], series, "2007")).by_code("4604")
+
+        assert match.found
+        assert len(match.products) == 3
+        assert match.term["name"] == "Castillos"
+
+    def test_a_code_the_catalogue_does_not_have_says_so(self):
+        match = fesofi(self.handler([], [], "2007")).by_code("9999")
+
+        assert not match.found
+        assert "9999" in match.gap
+
+    def test_a_product_without_a_series_is_a_gap(self):
+        """Better a gap than a series picked by a code we cannot place."""
+        match = fesofi(self.handler([self.product(title=None)], [])).by_code("4604")
+
+        assert not match.found
+        assert "which series" in match.gap
+
+    def test_an_empty_code_is_not_asked(self):
+        match = fesofi(self.handler([], [])).by_code("  ")
+
+        assert not match.found
+
+
 class TestLookup:
     """Words in, product pages out."""
 

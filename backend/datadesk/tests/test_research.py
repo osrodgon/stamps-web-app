@@ -401,6 +401,37 @@ class TestTheScreen:
         assert page.context["issue"] == series["issue"]
         assert page.context["reason"] == "code"
 
+    def test_a_code_researches_without_a_name(self, staff_client, series, answer) -> None:
+        """R5: the code box is a second way in, and the name can stay empty."""
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(RESEARCH_URL, {"code": "7001"})
+
+        research.return_value.research.assert_called_once_with("", "", "7001")
+        assert page.context["stage"] == "proposal"
+        assert page.context["issue"] == series["issue"]
+
+    def test_a_numeric_batch_line_is_a_code(self, staff_client, series, answer) -> None:
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "7001"}),
+                content_type="application/json",
+            )
+
+        research.return_value.research.assert_called_once_with("", "", "7001")
+        assert page.json()["status"] == "updated"
+
+    def test_a_name_batch_line_is_a_name(self, staff_client, series, answer) -> None:
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "castillos 2007"}),
+                content_type="application/json",
+            )
+
+        research.return_value.research.assert_called_once_with("castillos 2007", "", "")
+
     def test_a_name_with_no_match_says_so(self, staff_client, answer) -> None:
         answer["issue_name"] = "No existe"
         answer["stamps"] = []

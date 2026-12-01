@@ -55,21 +55,34 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
         """Calls the pipeline and renders what it answered."""
         name = (request.POST.get("name") or "").strip()
         date = (request.POST.get("date") or "").strip()
-        if not name:
+        code = (request.POST.get("code") or "").strip()
+        if not name and not code:
             return self.render_to_response(
                 {"stage": "ask", "error": _("Write the name of a series.")}
             )
 
         try:
-            answer = SeriesResearch().research(name, date)
+            answer = SeriesResearch().research(name, date, code)
         except SourceNotFound as error:
             return self.render_to_response(
-                {"stage": "ask", "name": name, "date": date, "error": str(error)}
+                {
+                    "stage": "ask",
+                    "name": name,
+                    "date": date,
+                    "code": code,
+                    "error": str(error),
+                }
             )
         except SourceError as error:
             self.log.warning(f"Research failed for {name}: {error}")
             return self.render_to_response(
-                {"stage": "ask", "name": name, "date": date, "error": str(error)}
+                {
+                    "stage": "ask",
+                    "name": name,
+                    "date": date,
+                    "code": code,
+                    "error": str(error),
+                }
             )
         except Exception as error:  # noqa: BLE001 — the pipeline raises its own errors
             self.log.error(f"Research failed for {name}: {error}")

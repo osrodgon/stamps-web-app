@@ -1349,3 +1349,9 @@ msgstr "Este campo es obligatorio."
 
 msgid "lines"
 msgstr "líneas"
+
+msgid "Fesofi code"
+msgstr "Código Fesofi"
+
+msgid "or a code"
+msgstr "o un código"
