@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DataDesk — Dashboard v2 (mockup)</title>
+<style>
+/* ---------------------------------------------------------------------------
+ * Dashboard v2. Tokens y formas de datadesk.css (S28); lo que cambia es la
+ * jerarquía: dos cifras de cabecera, las colas como tarjetas con el número de
+ * protagonista, y el catálogo de precios como su propia pieza.
+ * ------------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../backend/datadesk/static/datadesk/vendor/inter-latin-var.woff2") format("woff2");
+}
+
+:root {
+  --dd-ink: #12161c;
+  --dd-muted: #667085;
+  --dd-soft: #6b7280;
+  --dd-line: #e6e9ee;
+  --dd-line-strong: #d3d9e1;
+  --dd-bg: #f5f6f8;
+  --dd-surface: #fff;
+  --dd-navy: #232f3e;
+  --dd-navy-hover: #1a2531;
+  --dd-green: #1e8e3e;
+  --dd-green-soft: #eef7ee;
+  --dd-amber: #f0b429;
+  --dd-amber-soft: #fff8e1;
+  --dd-red: #c5221f;
+  --dd-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dd-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dd-text-xl: 22px;
+  --dd-text-lg: 16px;
+  --dd-text: 14px;
+  --dd-text-sm: 13px;
+  --dd-text-xs: 12px;
+  --dd-label: 11px;
+  --dd-s1: 4px;
+  --dd-s2: 8px;
+  --dd-s3: 12px;
+  --dd-s4: 16px;
+  --dd-s6: 24px;
+  --dd-topbar-height: 52px;
+  --dd-radius: 8px;
+  --dd-radius-card: 12px;
+  --dd-btn-height: 32px;
+  --dd-shadow-rest: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+  --dd-shadow-float: 0 12px 32px -8px rgba(16, 24, 40, .24);
+  --dd-ease: 120ms ease;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--dd-bg);
+  color: var(--dd-ink);
+  font: var(--dd-text) / 1.5 var(--dd-font);
+}
+a { color: var(--dd-navy); text-decoration: none; }
+
+/* barra */
+.dd-topbar {
+  display: flex; align-items: center; gap: 18px;
+  height: var(--dd-topbar-height); padding: 0 16px;
+  background: var(--dd-navy); color: #fff;
+}
+.dd-brand { font-size: var(--dd-text); font-weight: 700; letter-spacing: .3px; color: #fff; }
+.dd-brand span { color: #8fd18f; }
+.dd-crumbs { min-width: 0; overflow: hidden; font-size: var(--dd-text-lg); color: #aab4c0; white-space: nowrap; }
+.dd-crumbs b { color: #fff; font-weight: 600; }
+.dd-topbar-right { display: flex; gap: 14px; margin-left: auto; font-size: var(--dd-text-xs); color: #c3ccd6; }
+
+/* página */
+.dd-page {
+  max-width: 1180px; margin: var(--dd-s4) auto; padding: var(--dd-s6);
+  background: var(--dd-surface); border-radius: var(--dd-radius-card);
+  box-shadow: var(--dd-shadow-rest); display: grid; gap: var(--dd-s6);
+}
+
+/* cabecera: dos cifras y las dos acciones */
+.head { display: flex; align-items: flex-start; gap: var(--dd-s4); }
+.head .totals { display: flex; gap: var(--dd-s6); }
+.head .total b {
+  display: block;
+  font-size: 32px; line-height: 1.1; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.head .total span {
+  display: block; margin-top: var(--dd-s1);
+  font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--dd-soft);
+}
+.head .actions { margin-left: auto; display: flex; gap: var(--dd-s2); align-items: center; }
+.dd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--dd-btn-height); padding: 0 12px;
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius);
+  background: var(--dd-surface); color: var(--dd-ink);
+  font: inherit; font-size: var(--dd-text-sm); font-weight: 500;
+  cursor: pointer; text-decoration: none;
+}
+.dd-btn-dark { background: var(--dd-navy); border-color: var(--dd-navy); color: #fff; }
+.dd-btn-dark:hover { background: var(--dd-navy-hover); }
+.dd-btn-ghost { border-color: transparent; color: var(--dd-muted); }
+.dd-btn-ghost:hover { border-color: var(--dd-line-strong); color: var(--dd-ink); }
+
+/* secciones */
+.section-head {
+  display: flex; align-items: baseline; gap: var(--dd-s2);
+  padding-bottom: var(--dd-s2); margin-bottom: var(--dd-s3);
+  border-bottom: 1px solid var(--dd-line);
+}
+.section-head h2 {
+  margin: 0; font-size: var(--dd-label); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--dd-soft);
+}
+.section-head .hint { font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.section-head .right { margin-left: auto; }
+
+/* las colas: el número manda */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--dd-s3); }
+.card {
+  display: grid; gap: 2px; padding: var(--dd-s4);
+  border: 1px solid var(--dd-line); border-radius: var(--dd-radius-card);
+  background: var(--dd-surface); text-decoration: none; color: inherit;
+  transition: border-color var(--dd-ease), box-shadow var(--dd-ease), transform var(--dd-ease);
+}
+.card:hover { border-color: var(--dd-line-strong); box-shadow: var(--dd-shadow-rest); transform: translateY(-1px); }
+.card b {
+  font-size: 28px; line-height: 1.15; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.card span.title { font-size: var(--dd-text-sm); font-weight: 600; }
+.card span.note { font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.card.done b { color: var(--dd-soft); }
+
+/* el catálogo de precios, su propia pieza */
+.wide {
+  display: flex; align-items: center; gap: var(--dd-s4);
+  padding: var(--dd-s4); border: 1px solid var(--dd-line);
+  border-radius: var(--dd-radius-card); background: var(--dd-amber-soft);
+  border-color: #f2e0b0;
+}
+.wide .figures { display: flex; gap: var(--dd-s6); }
+.wide b { display: block; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wide span.label {
+  display: block; font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: #8a6100;
+}
+.wide .why { font-size: var(--dd-text-xs); color: #8a6100; max-width: 340px; }
+.wide .actions { margin-left: auto; display: flex; gap: var(--dd-s2); }
+
+/* lo que no falta, en voz baja */
+.quiet { display: flex; gap: var(--dd-s2); align-items: baseline; font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.quiet b { font-weight: 600; color: var(--dd-soft); }
+
+.mock-note { max-width: 1180px; margin: 0 auto var(--dd-s6); font-size: var(--dd-text-sm); color: var(--dd-muted); }
+.mock-note h3 { font-size: var(--dd-text); color: var(--dd-ink); margin: var(--dd-s4) 0 var(--dd-s1); }
+.mock-note ul { margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+
+<header class="dd-topbar">
+  <a class="dd-brand" href="#">Data<span>Desk</span></a>
+  <nav class="dd-crumbs"><b>Dashboard</b></nav>
+  <div class="dd-topbar-right"><span>EN</span><span>ES</span><span>admin</span><span>Sign out</span></div>
+</header>
+
+<main class="dd-page">
+
+  <div class="head">
+    <div class="totals">
+      <div class="total"><b>2.541</b><span>Series</span></div>
+      <div class="total"><b>9.557</b><span>Stamps</span></div>
+    </div>
+    <div class="actions">
+      <a class="dd-btn dd-btn-ghost" href="#">New series</a>
+      <a class="dd-btn dd-btn-dark" href="#">Open the issues workbench</a>
+    </div>
+  </div>
+
+  <section>
+    <div class="section-head">
+      <h2>Needs attention</h2>
+      <span class="hint">what is missing, and where it is</span>
+    </div>
+    <div class="cards">
+      <a class="card" href="#">
+        <b>1.653</b>
+        <span class="title">Stamps with no colour</span>
+        <span class="note">in 1.001 series</span>
+      </a>
+      <a class="card" href="#">
+        <b>1.173</b>
+        <span class="title">Stamps with no picture</span>
+        <span class="note">in 1.043 series</span>
+      </a>
+      <a class="card done" href="#">
+        <b>0</b>
+        <span class="title">Series with no country</span>
+        <span class="note">nothing to do</span>
+      </a>
+      <a class="card done" href="#">
+        <b>0</b>
+        <span class="title">Series with no date</span>
+        <span class="note">nothing to do</span>
+      </a>
+      <a class="card done" href="#">
+        <b>0</b>
+        <span class="title">Series with no stamps</span>
+        <span class="note">nothing to do</span>
+      </a>
+      <a class="card done" href="#">
+        <b>0</b>
+        <span class="title">Stamps with no value</span>
+        <span class="note">nothing to do</span>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Catalogue prices</h2>
+      <span class="hint">typed from the book, one series at a time</span>
+    </div>
+    <div class="wide">
+      <div class="figures">
+        <div><b>2.541</b><span class="label">Series</span></div>
+        <div><b>9.557</b><span class="label">Stamps to type</span></div>
+      </div>
+      <p class="why" style="margin:0">
+        Every series is waiting for its prices. A session is a book page and a series at a time.
+      </p>
+      <div class="actions">
+        <a class="dd-btn dd-btn-ghost" href="#">All series</a>
+        <a class="dd-btn dd-btn-dark" href="#">Type the prices</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Also one click away</h2>
+    </div>
+    <div class="cards">
+      <a class="card" href="#">
+        <span class="title">Research a series</span>
+        <span class="note">ask the AI API and take what holds</span>
+      </a>
+      <a class="card" href="#">
+        <span class="title">Reference tables</span>
+        <span class="note">rename, merge, create</span>
+      </a>
+      <a class="card" href="#">
+        <span class="title">Activity</span>
+        <span class="note">every commit, revertible</span>
+      </a>
+    </div>
+  </section>
+
+  <p class="quiet"><b>Nothing missing here:</b> every series has its country, date and stamps, and every stamp its colour, face value and picture.</p>
+
+</main>
+
+<section class="mock-note">
+  <h3>What changes, and why</h3>
+  <ul>
+    <li><b>Two figures lead.</b> 2.541 series and 9.557 stamps are the size of the catalogue, so they are the first thing on the page instead of a line of text. The actions sit with them, where the eye starts.</li>
+    <li><b>The queues are cards with the number as the hero</b> (28px, tabular), the label under it and the "in 1.001 series" as the footnote. Three per row instead of a wrapping flex, so the grid reads as a grid.</li>
+    <li><b>Catalogue prices gets its own block</b>, not another queue card: it is 2.541 series of typing, its own door, and it deserves the amber. The two figures are the series and the stamps left.</li>
+    <li><b>"Also one click away"</b> replaces the row of buttons at the bottom: same three doors (research, tables, activity), as cards, and they no longer compete with the primary action.</li>
+    <li><b>Zero is a card, not a footnote</b>: the six queues are always six cards, and the ones with nothing to do are dimmed ("0 · nothing to do", muted ink). A page that hides them cannot be read as "the catalogue is clean" — it just looks like a page with less on it.</li>
+  </ul>
+</section>
+
+</body>
+</html>

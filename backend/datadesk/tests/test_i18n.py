@@ -11,7 +11,7 @@ LANGUAGE_URL = "/datadesk/language/"
 SCRIPT_DIR = Path(__file__).resolve().parent.parent / "static" / "datadesk"
 DASHBOARD_URL = "/datadesk/"
 LOGIN_URL = "/datadesk/login/"
-SPANISH_HINT = "Mantenimiento interno de la base de datos."
+SPANISH_HINT = "lo que falta y dónde está"
 
 PROSE_SINK = re.compile(
     r"""\.(?:textContent|innerHTML|title|placeholder|alt)\s*=\s*["']([^"']*)["']"""

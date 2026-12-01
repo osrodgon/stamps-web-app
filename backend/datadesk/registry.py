@@ -6,6 +6,7 @@ it. The last piece is what S19 uses to count usage and to move references when
 two lookups are merged.
 """
 from dataclasses import dataclass, field
+from typing import Any
 
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -40,6 +41,8 @@ class Lookup:
         translated: Whether the row carries `name_en` beside its Spanish label.
             The grid shows it as a second column, so the table can be kept in
             both languages from DataDesk.
+        about: One line saying what the table is, for the index. "Paper type 15"
+            tells nobody whether it is about stamps or about photocopies.
     """
 
     model: type[models.Model]
@@ -49,12 +52,14 @@ class Lookup:
     refs: tuple[tuple[str, str], ...] = field(default_factory=tuple)
     series_linked: bool = True
     translated: bool = False
+    about: Any = ""
 
 
 LOOKUPS: dict[str, Lookup] = {
     "year": Lookup(
         model=Year,
         label=_("Year"),
+        about=_("the year an emission belongs to"),
         name_field="year",
         numeric=True,
         refs=(("issues_api.Issue", "year"),),
@@ -62,41 +67,49 @@ LOOKUPS: dict[str, Lookup] = {
     "country": Lookup(
         model=Country,
         label=_("Country"),
+        about=_("where the series was issued"),
         refs=(("issues_api.Issue", "country"),),
     ),
     "color": Lookup(
         model=Color,
         label=_("Color"),
+        about=_("the colours a stamp can carry"),
         refs=(("stamps_api.Stamp", "colors"),),
     ),
     "artist": Lookup(
         model=Artist,
         label=_("Artist"),
+        about=_("engravers and designers"),
         refs=(("issues_api.Issue", "artist"),),
     ),
     "printer": Lookup(
         model=Printer,
         label=_("Printer"),
+        about=_("who printed the series"),
         refs=(("issues_api.Issue", "printer"),),
     ),
     "paper_type": Lookup(
         model=PaperType,
         label=_("Paper type"),
+        about=_("estucado, mate, satinado…"),
         refs=(("issues_api.Issue", "paper_type"),),
     ),
     "print_type": Lookup(
         model=PrintType,
         label=_("Print type"),
+        about=_("offset, calcografía, litografía…"),
         refs=(("issues_api.Issue", "print_type"),),
     ),
     "stamp_type": Lookup(
         model=StampType,
         label=_("Stamp type"),
+        about=_("sello, hoja bloque, carné…"),
         refs=(("issues_api.Issue", "stamp_type"),),
     ),
     "condition": Lookup(
         model=ConditionType,
         label=_("Condition"),
+        about=_("new, used… and their English label"),
         refs=(("collection_items_api.CollectionItem", "condition_type"),),
         series_linked=False,
         translated=True,
@@ -104,6 +117,7 @@ LOOKUPS: dict[str, Lookup] = {
     "location": Lookup(
         model=Location,
         label=_("Location"),
+        about=_("album, binder, other"),
         refs=(("collection_items_api.CollectionItem", "location"),),
         series_linked=False,
         translated=True,

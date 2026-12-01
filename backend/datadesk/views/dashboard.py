@@ -9,7 +9,7 @@ saying "1,177" in front of a grid saying "412" would look like a bug.
 from typing import Any
 
 from django.utils.formats import number_format
-from django.utils.translation import ngettext
+from django.utils.translation import ngettext  # noqa: F401 — kept for the plurals below
 from django.views.generic import TemplateView
 
 from datadesk.mixins import DataDeskAccessMixin
@@ -29,14 +29,16 @@ class DashboardView(DataDeskAccessMixin, TemplateView):
     template_name = "datadesk/dashboard.html"
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        """Adds the counters, the totals and the two groups of cards."""
+        """Adds the counters, the totals and the six cards — the empty ones too.
+
+        A queue with nothing in it is information: the dashboard says the catalogue
+        is clean **there**, and a page that hides the zeros cannot be read as clean,
+        only as smaller. They are drawn as dimmed cards.
+        """
         context = super().get_context_data(**kwargs)
-        cards = [_card(row) for row in dashboard_queues()]
 
         context.update(
-            cards=[card for card in cards if card["count"]],
-            clear=[card for card in cards if not card["count"]],
-            open_issues=sum(1 for card in cards if card["count"]),
+            cards=[_card(row) for row in dashboard_queues()],
             prices=_prices(),
             totals={
                 "issues": _number(Issue.objects.count()),
@@ -57,13 +59,12 @@ def _prices() -> dict[str, Any]:
     series = queue.series_count()
     if not series:
         return {"series": 0}
+    stamps = queue.stamp_count()
     return {
         "series": series,
         "series_text": _number(series),
-        "stamps_text": ngettext(
-            "%(count)s stamp to type", "%(count)s stamps to type", queue.stamp_count()
-        )
-        % {"count": _number(queue.stamp_count())},
+        "stamps": stamps,
+        "stamps_text": _number(stamps),
     }
 
 
@@ -80,8 +81,9 @@ def _card(row: QueueCard) -> dict[str, Any]:
         "label": row.label,
         "count": row.count,
         "count_text": _number(row.count),
+        "done": not row.count,
     }
-    if row.unit == STAMPS and row.issues is not None:
+    if row.unit == STAMPS and row.issues:
         card["issues"] = row.issues
         card["issues_text"] = ngettext(
             "in %(count)s series", "in %(count)s series", row.issues

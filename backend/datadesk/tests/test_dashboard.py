@@ -165,26 +165,28 @@ class TestThePage:
 
         assert response.context["filters"].attention == card.attention
 
-    def test_a_complete_catalogue_says_so(self, staff_client, complete) -> None:
-        content = staff_client.get(DASHBOARD_URL).content.decode()
-
-        assert "Nothing needs attention" in content
-        assert "?attention=" not in content
-
-    def test_a_complete_catalogue_still_names_the_queues(
+    def test_a_complete_catalogue_shows_its_queues_dimmed(
         self, staff_client, complete
     ) -> None:
-        """A finished counter is information, not a card pretending to be work."""
+        """A queue at zero is the catalogue saying "nothing missing there" (v2).
+
+        The cards are all drawn and the empty ones are marked, instead of being
+        swept into a line of text: a page that hides them cannot be read as clean,
+        only as smaller.
+        """
         content = staff_client.get(DASHBOARD_URL).content.decode()
 
-        assert "Nothing missing here:" in content
         assert "Series with no country" in content
+        assert content.count("dd-card is-done") == 6
+        assert "nothing to do" in content
 
-    def test_the_totals_are_there(self, staff_client, dataset) -> None:
+    def test_the_totals_lead_the_page(self, staff_client, dataset) -> None:
+        """v2: two figures at the top, each with its label under it."""
         content = staff_client.get(DASHBOARD_URL).content.decode()
 
-        assert f"{_number(4)} series" in content
-        assert f"{_number(4)} stamps" in content
+        assert f"<b>{_number(4)}</b>" in content
+        assert ">Series</span>" in content
+        assert ">Stamps</span>" in content
 
     def test_the_page_offers_the_way_in(self, staff_client, db) -> None:
         content = staff_client.get(DASHBOARD_URL).content.decode()

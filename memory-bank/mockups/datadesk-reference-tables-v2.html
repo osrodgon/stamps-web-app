@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DataDesk — Reference tables v2 (mockup)</title>
+<style>
+/* ---------------------------------------------------------------------------
+ * Reference tables v2: de diez cajas iguales a dos listas que dicen qué es cada
+ * tabla y cuánto pesa. Tokens de datadesk.css (S28).
+ * ------------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../backend/datadesk/static/datadesk/vendor/inter-latin-var.woff2") format("woff2");
+}
+
+:root {
+  --dd-ink: #12161c;
+  --dd-muted: #667085;
+  --dd-soft: #6b7280;
+  --dd-line: #e6e9ee;
+  --dd-line-strong: #d3d9e1;
+  --dd-bg: #f5f6f8;
+  --dd-surface: #fff;
+  --dd-navy: #232f3e;
+  --dd-navy-hover: #1a2531;
+  --dd-green: #1e8e3e;
+  --dd-amber: #f0b429;
+  --dd-amber-soft: #fff8e1;
+  --dd-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dd-text-xl: 22px;
+  --dd-text-lg: 16px;
+  --dd-text: 14px;
+  --dd-text-sm: 13px;
+  --dd-text-xs: 12px;
+  --dd-label: 11px;
+  --dd-s1: 4px;
+  --dd-s2: 8px;
+  --dd-s3: 12px;
+  --dd-s4: 16px;
+  --dd-s6: 24px;
+  --dd-topbar-height: 52px;
+  --dd-radius: 8px;
+  --dd-radius-card: 12px;
+  --dd-btn-height: 32px;
+  --dd-shadow-rest: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+  --dd-ease: 120ms ease;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--dd-bg); color: var(--dd-ink);
+  font: var(--dd-text) / 1.5 var(--dd-font);
+}
+a { color: var(--dd-navy); text-decoration: none; }
+
+.dd-topbar {
+  display: flex; align-items: center; gap: 18px;
+  height: var(--dd-topbar-height); padding: 0 16px;
+  background: var(--dd-navy); color: #fff;
+}
+.dd-brand { font-size: var(--dd-text); font-weight: 700; letter-spacing: .3px; color: #fff; }
+.dd-brand span { color: #8fd18f; }
+.dd-crumbs { font-size: var(--dd-text-lg); color: #aab4c0; }
+.dd-crumbs b { color: #fff; font-weight: 600; }
+.dd-topbar-right { display: flex; gap: 14px; margin-left: auto; font-size: var(--dd-text-xs); color: #c3ccd6; }
+
+.dd-page {
+  max-width: 1180px; margin: var(--dd-s4) auto; padding: var(--dd-s6);
+  background: var(--dd-surface); border-radius: var(--dd-radius-card);
+  box-shadow: var(--dd-shadow-rest); display: grid; gap: var(--dd-s6);
+}
+
+.intro { display: grid; gap: var(--dd-s1); }
+.intro h1 { margin: 0; font-size: var(--dd-text-xl); font-weight: 700; line-height: 1.2; }
+.intro p { margin: 0; font-size: var(--dd-text-sm); color: var(--dd-muted); max-width: 720px; }
+
+.groups { display: grid; grid-template-columns: 1fr 1fr; gap: var(--dd-s6); }
+
+.group .head {
+  display: flex; align-items: baseline; gap: var(--dd-s2);
+  padding-bottom: var(--dd-s2); margin-bottom: var(--dd-s2);
+  border-bottom: 1px solid var(--dd-line);
+}
+.group .head h2 {
+  margin: 0; font-size: var(--dd-label); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--dd-soft);
+}
+.group .head span { font-size: var(--dd-text-xs); color: var(--dd-muted); }
+
+.rows { display: grid; }
+.row {
+  display: grid; grid-template-columns: 1fr auto 20px;
+  align-items: center; gap: var(--dd-s3);
+  padding: var(--dd-s2) var(--dd-s2);
+  border-bottom: 1px solid var(--dd-line);
+  transition: background var(--dd-ease);
+}
+.row:last-child { border-bottom: 0; }
+a.row:hover { background: #f7f9fb; }
+.row .name { font-size: var(--dd-text); font-weight: 500; }
+.row .what { display: block; font-size: var(--dd-text-xs); color: var(--dd-muted); font-weight: 400; }
+.row .count {
+  font-size: var(--dd-text-sm); font-weight: 600; color: var(--dd-ink);
+  font-variant-numeric: tabular-nums; min-width: 48px; text-align: right;
+}
+.row .count.zero { color: var(--dd-soft); font-weight: 400; }
+.row .go { color: var(--dd-soft); text-align: right; }
+
+.foot {
+  display: flex; align-items: center; gap: var(--dd-s3);
+  padding-top: var(--dd-s4); border-top: 1px solid var(--dd-line);
+  font-size: var(--dd-text-xs); color: var(--dd-muted);
+}
+.foot .right { margin-left: auto; }
+
+.dd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--dd-btn-height); padding: 0 12px;
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius);
+  background: var(--dd-surface); color: var(--dd-ink);
+  font: inherit; font-size: var(--dd-text-sm); font-weight: 500;
+  cursor: pointer; text-decoration: none;
+}
+.dd-btn-dark { background: var(--dd-navy); border-color: var(--dd-navy); color: #fff; }
+.dd-btn-dark:hover { background: var(--dd-navy-hover); }
+.dd-btn-ghost { border-color: transparent; color: var(--dd-muted); }
+.dd-btn-ghost:hover { border-color: var(--dd-line-strong); color: var(--dd-ink); }
+
+.mock-note { max-width: 1180px; margin: 0 auto var(--dd-s6); font-size: var(--dd-text-sm); color: var(--dd-muted); }
+.mock-note h3 { font-size: var(--dd-text); color: var(--dd-ink); margin: var(--dd-s4) 0 var(--dd-s1); }
+.mock-note ul { margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+
+<header class="dd-topbar">
+  <a class="dd-brand" href="#">Data<span>Desk</span></a>
+  <nav class="dd-crumbs"><b>Reference tables</b></nav>
+  <div class="dd-topbar-right"><span>EN</span><span>ES</span><span>admin</span><span>Sign out</span></div>
+</header>
+
+<main class="dd-page">
+
+  <div class="intro">
+    <h1>Reference tables</h1>
+    <p>
+      The lists every series and every copy points at. Rename a row here, merge two that say
+      the same thing, or create one where it is used.
+    </p>
+  </div>
+
+  <div class="groups">
+
+    <section class="group">
+      <div class="head">
+        <h2>Series attributes</h2>
+        <span>8 tables</span>
+      </div>
+      <div class="rows">
+        <a class="row" href="#">
+          <span><span class="name">Colour</span><span class="what">the colours a stamp can carry</span></span>
+          <span class="count">300</span><span class="go">›</span>
+        </a>
+        <a class="row" href="#">
+          <span><span class="name">Year</span><span class="what">the year an emission belongs to</span></span>
+          <span class="count">136</span><span class="go">›</span>
+        </a>
+        <a class="row" href="#">
+          <span><span class="name">Artist</span><span class="what">engravers and designers</span></span>
+          <span class="count">92</span><span class="go">›</span>
+        </a>
+        <a class="row" href="#">
+          <span><span class="name">Print type</span><span class="what">offset, calcografía, litografía…</span></span>
+          <span class="count">72</span><span class="go">›</span>
+        </a>
+        <a class="row" href="#">
+          <span><span class="name">Stamp type</span><span class="what">sello, hoja bloque, carné…</span></span>
+          <span class="count">26</span><span class="go">›</span>
+        </a>
+        <a class="row" href="#">
+          <span><span class="name">Printer</span><span class="what">who printed the series</span></span>
+          <span class="count">20</span><span class="go">›</span>
+        </a>
+        <a class="row" href="#">
+          <span><span class="name">Paper type</span><span class="what">estucado, mate, satinado…</span></span>
+          <span class="count">15</span><span class="go">›</span>
+        </a>
+        <a class="row" href="#">
+          <span><span class="name">Country</span><span class="what">where the series was issued</span></span>
+          <span class="count">1</span><span class="go">›</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="group">
+      <div class="head">
+        <h2>Copy attributes</h2>
+        <span>2 tables · the collector's copy, not the catalogue</span>
+      </div>
+      <div class="rows">
+        <a class="row" href="#">
+          <span><span class="name">Condition</span><span class="what">new, used… and their English label</span></span>
+          <span class="count">2</span><span class="go">›</span>
+        </a>
+        <a class="row" href="#">
+          <span><span class="name">Location</span><span class="what">album, binder, other</span></span>
+          <span class="count">3</span><span class="go">›</span>
+        </a>
+      </div>
+      <p class="what" style="margin-top:var(--dd-s4); font-size:var(--dd-text-xs); color:var(--dd-muted)">
+        These two are not attributes of a series: they belong to the copy a collector holds, so
+        they are not filters of the workbench.
+      </p>
+    </section>
+
+  </div>
+
+  <div class="foot">
+    <span>10 tables · 681 rows in total</span>
+    <span class="right"></span>
+    <a class="dd-btn dd-btn-ghost" href="#">Back to the dashboard</a>
+  </div>
+
+</main>
+
+<section class="mock-note">
+  <h3>What changes, and why</h3>
+  <ul>
+    <li><b>From ten equal boxes to two lists.</b> The boxes showed a number and a name with no order and no size; a list can be read top to bottom, the biggest tables first, and the number is right-aligned where a column of numbers belongs.</li>
+    <li><b>Two groups that mean something</b>: the eight tables a series uses, and the two that belong to a copy. That is already a difference in the registry (<code>series_linked</code>) and it was invisible.</li>
+    <li><b>Each table says what it is</b> in a line under its name. "Paper type 15" tells nobody whether it is about stamps or about photocopies.</li>
+    <li><b>The row is the door</b>, with the same chevron the workbench uses; the whole row is clickable, not a box.</li>
+    <li><b>A footer that adds up</b>: 10 tables and how many rows between them — a number nobody had.</li>
+    <li><b>The primary action leaves this page</b>: the only button left is "Back to the dashboard", because creating happens where the value is typed (the workspace's <code>+</code>), not here.</li>
+  </ul>
+</section>
+
+</body>
+</html>

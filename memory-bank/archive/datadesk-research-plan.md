@@ -10,7 +10,14 @@ what holds — update the series that exists or create the one that does not.
 is ticked. **R3 done** — when nothing matches, the same panel creates the series and its
 stamps. **R4 done** — a list of names runs one request per line and writes only the defaults.
 **R5 done** — a Fesofi code identifies the series by itself. **R6 done** — a range of codes
-walks only the codes no series has covered. Next: R7 (keep the evidence). The first version uses what the AI API already does (search by name); the
+walks only the codes no series has covered.
+
+**Closed 2026-12-01.** R0–R6 are built and in use. **R7 (keeping each price as a
+`SourceObservation`) is dropped by decision of the user**: it is not needed. The
+consequence, on the record: a value written from a research has the audit trail (who,
+when, which commit) but **not the page it came from** — that evidence is in the API's
+answer and is not stored. `ai_prices_backfill` is still the only thing that writes
+`SourceObservation`, for the catalogue fill. The first version uses what the AI API already does (search by name); the
 Fesofi-code lookup and the block by range come after.
 
 ## 1. What it is, and what it is not
@@ -262,11 +269,15 @@ hidden.
   that we do not hold, so nothing covered it — and the walk asks for it because it cannot know.
   That is the limit of the promise "one call per series": it holds for the codes we can see.
 
-### R7 — keep the evidence · S (optional, decided after R2)
+### R7 — keep the evidence · dropped 2026-12-01
 
 Each value taken is stored as a `SourceObservation` of the real `Stamp` (source, page,
 condition, kind), which is what gives a price a page behind it. Today only
 `ai_prices_backfill` writes those rows.
+
+**Dropped by decision of the user (2026-12-01)**: not necessary. What it would have bought
+is the page behind each value written from a research; what it costs is a row per price on
+every apply and a UI that shows provenance nobody asked for.
 
 ## 5. Out of scope
 

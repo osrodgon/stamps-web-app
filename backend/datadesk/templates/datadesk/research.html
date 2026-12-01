@@ -40,7 +40,7 @@
           <input class="dd-input" name="date" value="{{ date|default:'' }}"
                  inputmode="numeric" autocomplete="off">
         </label>
-        <button class="dd-btn dd-btn-primary" type="submit">{% translate "Research" %}</button>
+        <button class="dd-btn dd-btn-dark" type="submit">{% translate "Research" %}</button>
       </div>
       <p class="dd-hint">
         {% translate "A request takes 10 to 25 s and spends one or more model calls; if the budget runs out the answer arrives marked as partial." %}
@@ -72,14 +72,20 @@
                     rows="5" spellcheck="false"
                     placeholder="{% translate 'Navidad 1986&#10;Castillos 2007' %}"></textarea>
         </label>
-        <div class="dd-research-row">
+        {% comment %}
+          The row has a line of its own: the button used to sit on the same line as
+          the box, touching its edge, which made the block read as one control.
+        {% endcomment %}
+        <div class="dd-batch-actions">
           <span class="dd-hint dd-batch-count" id="batch-count"></span>
-          <button class="dd-btn dd-btn-primary" type="submit" id="batch-start">
-            {% translate "Research the list" %}
-          </button>
-          <button class="dd-btn dd-btn-ghost" type="button" id="batch-stop" hidden>
-            {% translate "Stop" %}
-          </button>
+          <div class="dd-batch-buttons">
+            <button class="dd-btn dd-btn-ghost" type="button" id="batch-stop" hidden>
+              {% translate "Stop" %}
+            </button>
+            <button class="dd-btn dd-btn-dark" type="submit" id="batch-start">
+              {% translate "Research the list" %}
+            </button>
+          </div>
         </div>
       </form>
       <form id="batch-range" hidden method="post" action="{% url 'datadesk:research' %}">
@@ -99,7 +105,7 @@
             <input class="dd-input" name="to" value="{{ range_to|default:'' }}"
                    inputmode="numeric" autocomplete="off" placeholder="4610">
           </label>
-          <button class="dd-btn dd-btn-primary" type="submit">
+          <button class="dd-btn dd-btn-dark" type="submit">
             {% translate "Walk the range" %}
           </button>
         </div>
@@ -165,7 +171,7 @@
             {% if creation.missing %}
               <span class="dd-hint">{{ creation.missing }}</span>
             {% else %}
-              <button class="dd-btn dd-btn-primary" type="submit">
+              <button class="dd-btn dd-btn-dark" type="submit">
                 {% translate "Create the series" %} (<span id="tick-count">{{ count }}</span>)
               </button>
             {% endif %}
@@ -220,7 +226,7 @@
 
           <div class="dd-research-foot">
             <p class="dd-hint">{% translate "It writes one commit: the activity screen shows it and can revert it." %}</p>
-            <button class="dd-btn dd-btn-primary" type="submit">
+            <button class="dd-btn dd-btn-dark" type="submit">
               {% translate "Apply what is ticked" %} (<span id="tick-count">{{ count }}</span>)
             </button>
           </div>

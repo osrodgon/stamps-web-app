@@ -73,6 +73,40 @@ class TestDashboardOnTheBaseLayout:
         assert "<b>Dashboard</b>" in content
 
 
+class TestOneButtonInk:
+    """v2: the primary action is navy on every screen, and green is not a button.
+
+    The prices and research screens were the only two painting their actions green
+    while the workspace's own commit button — the action of the whole app — is the
+    navy one. Green stays for what it means everywhere else: a state.
+    """
+
+    def stylesheet(self) -> str:
+        path = settings.BASE_DIR / "datadesk" / "static" / "datadesk"
+        return (path / "datadesk.css").read_text(encoding="utf-8")
+
+    def test_there_is_no_primary_button_class_left(self) -> None:
+        assert ".dd-btn-primary" not in self.stylesheet()
+
+    def test_the_two_screens_use_the_navy_button(self) -> None:
+        templates = settings.BASE_DIR / "datadesk" / "templates" / "datadesk"
+
+        for name in ("research.html", "prices.html"):
+            content = (templates / name).read_text(encoding="utf-8")
+            assert "dd-btn dd-btn-dark" in content, name
+            assert "dd-btn-primary" not in content, name
+
+    def test_the_batch_row_has_a_line_of_its_own(self) -> None:
+        """The button used to touch the box: a hairline and 16px give it its row."""
+        templates = settings.BASE_DIR / "datadesk" / "templates" / "datadesk"
+        content = (templates / "research.html").read_text(encoding="utf-8")
+
+        assert 'class="dd-batch-actions"' in content
+        rule = self.stylesheet().split(".dd-batch-actions {", 1)[1].split("}", 1)[0]
+        assert "border-top: 1px solid var(--dd-line)" in rule
+        assert "margin-top: var(--dd-s4)" in rule
+
+
 class TestTheTopbar:
     """The bar has two sizes and no more: the brand and everything else.
 

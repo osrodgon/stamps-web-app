@@ -37,51 +37,6 @@ log: `archive/datadesk-implementation-plan.md`.
       `views/workspace.py`, so the control always shows 4. Fix is reading `rows` from
       `request.GET` and clamping it into the settings. Found while checking S29.
 
-### AI API inside DataDesk
-
-**Planned in `datadesk-research-plan.md`** (2026-12-01): **R0 done** (the mockup,
-`memory-bank/mockups/datadesk-research.html`; revised the same day: a checkbox per field and
-per stamp, and the stamp description in the row) · R1 the pipeline to a service · R2 the screen
-by name, updating · R3 create · R4 blocks by name · R5 lookup by Fesofi code · R6 blocks by
-range · R7 keep the evidence. **R1 done** (the pipeline is `ai_api/services/research.py`, two
-classes, and the view only calls it; 6 new tests). **R2 done** (`/datadesk/research/`: by
-name, matched by code, ticks per field and per stamp, written through `/apply`; 23 new
-tests). **R3 done** (when nothing matches, the panel creates the series and its stamps with
-`create_series`, with a duplicate check; 7 new tests). **R4 done** (a list of names, one request
-per line, writing only the defaults; 7 new tests). **R5 done** (a Fesofi code identifies the series
-by itself; one of name or code, never both; 8 new tests). **R6 done** (a range of codes, walking
-only what no series covered, with its cap; 11 new tests). Next: R7 (keep the evidence).
-
-
-- [ ] **Research a series from DataDesk and apply what the sources support** (asked 2026-12-01).
-      The AI API works and no app calls it: `POST /api/v1/issues/extraction/` returns the facts, the
-      observations with the page behind each one, the valuation by condition and the `gaps`, but it
-      is master-key only and nothing in the product uses it.
-
-      What it would look like:
-      - **A `Research` action in the series workspace** (`mode=edit`) that sends the open series'
-        name and date, and opens a review panel: what was found, each source with its status
-        (`ok` / `empty` / `error`), the observations with their page, the valuation per condition,
-        and the gaps. Nothing is written until the editor chooses what to take.
-      - **What it can take**: the series' text and facts (description, printer, perforation, print
-        type, print run, date) and a market value per stamp — written **through the S14 change
-        set**, so the review panel, the undo and the commit stay the only way in, and a refused cell
-        does not leave half a research applied.
-      - **The evidence stays**: each price kept becomes a `SourceObservation` of the real `Stamp`
-        (today only `ai_prices_backfill` does that), so a value can always be traced to its page.
-      - **A batch door**: a queue in the dashboard for series without any value, running the
-        existing `ai_prices_backfill` over the filtered set instead of one series at a time.
-
-      Before any of that, one refactor: the pipeline lives **inside `SeriesExtractionView`**, so
-      calling it from DataDesk means either an HTTP round trip with the master key or lifting the
-      body into a service both can use (the second is the one consistent with the rules: one
-      implementation, in a class, called from the two doors).
-
-      Two things to settle first: the **model is paid** (`OPENCODE_MODEL`, the free models of the
-      Console answer 403 from outside), so the button needs a confirmation and the response is worth
-      caching per series; and `valuation` of a series is `null` by decision — a set is not the sum of
-      its stamps — so the screen shows per-stamp values and says so.
-
 ### Collections screens
 
 - [ ] **B3b-2 — the three sizes the series screen still owes the design** (deferred 2026-11-27 on
@@ -145,6 +100,59 @@ type scale, stamp delete, new reference row, moving between series, polishing) �
 pane, "see affected series", the window fitting again, adding a stamp to a series, formats,
 colours in the pane, the order inside a date, one control look, our own calendar).
 
+### Buttons and air on the two new screens (2026-12-01, step C)
+
+The look-and-feel pass closed with the thing the user saw first: **the prices and research
+screens painted their actions green** while every other DataDesk screen — the workspace's own
+commit button included — uses the navy one.
+
+- `.dd-btn-primary` is gone: the primary action of a screen is `dd-btn-dark` whatever it does, and
+  green is not a button in DataDesk (it says *state*: a complete series, a valid row).
+- The block of the research screen puts its button **on a line of its own**: a hairline, 16px and
+  the count on the left with the buttons on the right, instead of `Research the list` touching the
+  bottom edge of the textarea.
+- Three pins in `test_layout` (`TestOneButtonInk`): the class does not exist any more, both
+  templates use `dd-btn-dark` and no `dd-btn-primary`, and `.dd-batch-actions` carries the hairline
+  and the margin. Checked in Chromium at 1440; **backend 2065** green, catalogues up to date.
+
+### Reference tables v2, the look of it (2026-12-01, step B)
+
+Ten equal boxes — a label and a number, no order, no size — became **two lists**: the eight tables
+a series uses and the two that belong to a copy, which is a difference the registry already had
+(`series_linked`) and the screen never showed.
+
+- **Each table says what it is**: `Lookup.about`, a translated line in `registry.py`
+  ("the colours a stamp can carry", "who printed the series").
+- **The rows sort by size**, biggest table first, with the number right-aligned in tabular figures
+  and the chevron of the workbench; the whole row is the link.
+- **A footer that adds up**: `10 tables · 667 rows in total`, and `Back to the dashboard`.
+- The copy block keeps the note that explains why those two are not workbench filters.
+- Mockup: `memory-bank/mockups/datadesk-reference-tables-v2.html` (+ `.png`). 3 tests (the two
+  groups, every table explains itself, the footer adds up), **backend 2062**, checked in Chromium
+  at 1440 and 1024.
+
+### Dashboard v2, the look of it (2026-12-01, step A)
+
+The dashboard said its numbers in the order of a database dump: a line of text for the totals,
+six boxes of the same size, the empty queues swept into a sentence at the bottom and the doors as
+a row of buttons. Now:
+
+- **Two figures lead**: 2.541 series and 9.557 stamps in the display size (`--dd-text-display`,
+  the seventh and last token of the scale), with `New series` and `Open the issues workbench`
+  beside them.
+- **The six queues are always six cards** in a grid of three (two at 1000px, one at 700). The
+  number is the hero and the `in 1.001 series` is the footnote; the ones at zero are dimmed with
+  `nothing to do` instead of disappearing. `open_issues`, `clear` and the "Nothing missing here"
+  line are gone.
+- **Catalogue prices has its own block**, amber, with the two figures (series and stamps to type),
+  a line saying what it is and `Type the prices` / `All series`: it is a job, not a queue.
+- **`Also one click away`** holds the three remaining doors (research, tables, activity) as cards
+  with a line each, instead of buttons competing with the primary action.
+- `.dd-dash-totals`, `.dd-dash-done` and `.dd-dash-clear` were deleted with the old markup, and
+  the stamp cards stop saying "in 0 series" (they say `nothing to do`).
+- Mockup next to the drawing: `memory-bank/mockups/datadesk-dashboard-v2.html` (+ `.png`).
+  Backend **2059**; checked in Chromium at 1440 and 1024 with the real data (2.541 series).
+
 ### The topbar, one size (2026-12-01)
 
 The bar carried three sizes: the brand at 14, the language and the user at 12, and a bordered
@@ -197,6 +205,30 @@ boxes, and an empty box writes `NULL` and shows `—`.
   `.png`); by the house rule it goes when the screen is accepted.
 - Not covered on purpose: reading a scan or a PDF, more than one edition at a
   time, and anything else about the series (`Open the series` is the door).
+
+### Research in DataDesk (2026-12-01, closed)
+
+`/datadesk/research/` asks the AI API about a series and applies what the sources support, in
+process (no HTTP, no master key). Built as R0–R6 of `archive/datadesk-research-plan.md`:
+
+- **R0** the mockup, revised to a checkbox per field and per stamp and the stamp's description.
+- **R1** the pipeline out of `SeriesExtractionView` into `ai_api/services/research.py`
+  (`SeriesResearch` + `PriceResearch`), the view a thin caller.
+- **R2** the screen by name: matched by Fesofi/Edifil code and only then by year and name, a tick
+  per row, written through `apply_changes` (audit and revert included), the answer kept in the
+  session so the apply does not pay twice.
+- **R3** creation when nothing matches: `create_series`, one transaction, a duplicate check inside
+  the post, the stamps taking the series' name.
+- **R4** a list of names, one request per line from the browser, **only the defaults** written
+  (`Proposal.ticks()`), `Stop`, and each series its own commit.
+- **R5** identification by **Fesofi code** (`by_code`, the Store API's `sku`) and a request that
+  takes one of `name` or `code`, never both.
+- **R6** a **range of codes** walked only where no series covered the code — the codes come from our
+  own stamps first — with the width rule and a cap of 500.
+
+**R7 dropped by decision of the user (2026-12-01)**: a value written from a research has the audit
+trail but not the page it came from; `ai_prices_backfill` is still the only writer of
+`SourceObservation`.
 
 ### AI API — real sources (2026-11-24 → 2026-11-26, closed)
 

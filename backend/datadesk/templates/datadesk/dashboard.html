@@ -6,71 +6,117 @@
 {% block breadcrumbs %}<b>{% translate "Dashboard" %}</b>{% endblock %}
 
 {% block content %}
-  <section class="dd-page">
-    <p class="dd-hint dd-page-hint">
-      {% blocktranslate %}Internal database maintenance. What is missing comes first, everything else is one click away.{% endblocktranslate %}
-    </p>
-
-    <p class="dd-dash-totals">
-      {% blocktranslate with issues=totals.issues stamps=totals.stamps %}{{ issues }} series · {{ stamps }} stamps{% endblocktranslate %}
-    </p>
+  <section class="dd-page dd-dash">
 
     {% comment %}
-      One card per queue. The stamp queues say how many series hold those stamps
-      too: the grid behind the link is a grid of series, and a card saying 1.177
-      in front of a grid saying 412 would look like a bug.
+      The size of the catalogue first, and the two ways in beside it. The counters
+      are two queries the page already made; nothing new is asked of the database.
     {% endcomment %}
-    {% if cards %}
-      <h2 class="dd-label dd-section-title">{% translate "Needs attention" %}</h2>
-      <div class="dd-cards">
+    <div class="dd-dash-head">
+      <div class="dd-dash-figures">
+        <div class="dd-dash-figure">
+          <b>{{ totals.issues }}</b>
+          <span>{% translate "Series" %}</span>
+        </div>
+        <div class="dd-dash-figure">
+          <b>{{ totals.stamps }}</b>
+          <span>{% translate "Stamps" %}</span>
+        </div>
+      </div>
+      <div class="dd-dash-actions">
+        <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:issue_new' %}">
+          {% translate "New series" %}
+        </a>
+        <a class="dd-btn dd-btn-dark" href="{% url 'datadesk:issues' %}">
+          {% translate "Open the issues workbench" %}
+        </a>
+      </div>
+    </div>
+
+    {% comment %}
+      One card per queue, the empty ones included and dimmed: a queue at zero is the
+      catalogue saying "nothing is missing there", which is not the same as not
+      mentioning it.
+    {% endcomment %}
+    <section class="dd-dash-section">
+      <div class="dd-dash-sechead">
+        <h2>{% translate "Needs attention" %}</h2>
+        <span class="dd-hint">{% translate "what is missing, and where it is" %}</span>
+      </div>
+      <div class="dd-cards dd-dash-grid">
         {% for card in cards %}
-          <a class="dd-card" href="{% url 'datadesk:issues' %}?attention={{ card.attention }}">
-            <span class="dd-card-label">{{ card.label }}</span>
-            <span class="dd-card-value">{{ card.count_text }}</span>
-            {% if card.issues_text %}
-              <span class="dd-card-note">{{ card.issues_text }}</span>
-            {% endif %}
+          <a class="dd-card{% if card.done %} is-done{% endif %}"
+             href="{% url 'datadesk:issues' %}?attention={{ card.attention }}">
+            <b class="dd-dash-count">{{ card.count_text }}</b>
+            <span class="dd-dash-card-title">{{ card.label }}</span>
+            <span class="dd-card-note">
+              {% if card.issues_text %}{{ card.issues_text }}
+              {% elif card.done %}{% translate "nothing to do" %}{% endif %}
+            </span>
           </a>
         {% endfor %}
       </div>
-    {% else %}
-      <div class="dd-panel dd-dash-done">
-        <span class="dd-label">{% translate "Needs attention" %}</span>
-        <p class="dd-hint">
-          {% blocktranslate %}Nothing needs attention: every series has its country, date and stamps, and every stamp has its colour, face value and picture.{% endblocktranslate %}
-        </p>
-      </div>
+    </section>
+
+    {% if prices.series %}
+      {% comment %}
+        The catalogue prices are their own door and their own work: 2.500 series of
+        typing is not a queue of the workbench, it is a screen. Amber because it is
+        the one thing on this page that is a job rather than a gap.
+      {% endcomment %}
+      <section class="dd-dash-section">
+        <div class="dd-dash-sechead">
+          <h2>{% translate "Catalogue prices" %}</h2>
+          <span class="dd-hint">{% translate "typed from the book, one series at a time" %}</span>
+        </div>
+        <div class="dd-dash-wide">
+          <div class="dd-dash-figures">
+            <div class="dd-dash-figure">
+              <b>{{ prices.series_text }}</b>
+              <span>{% translate "Series" %}</span>
+            </div>
+            <div class="dd-dash-figure">
+              <b>{{ prices.stamps_text }}</b>
+              <span>{% translate "Stamps to type" %}</span>
+            </div>
+          </div>
+          <p class="dd-dash-why">
+            {% translate "Every series is waiting for its prices. A session is a book page and a series at a time." %}
+          </p>
+          <div class="dd-dash-actions">
+            <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:prices_start' %}?all=1">
+              {% translate "All series" %}
+            </a>
+            <a class="dd-btn dd-btn-dark" href="{% url 'datadesk:prices_start' %}">
+              {% translate "Type the prices" %}
+            </a>
+          </div>
+        </div>
+      </section>
     {% endif %}
 
     {% comment %}
-      The catalogue prices are their own door: they open a screen of their own,
-      not the workbench with a filter, so they are not one of the queue cards.
+      The three doors that are not a queue: no counters, so they are cards with a
+      line saying what they are instead of buttons competing with the main action.
     {% endcomment %}
-    {% if prices.series %}
-      <h2 class="dd-label dd-section-title">{% translate "Catalogue prices" %}</h2>
-      <div class="dd-cards">
-        <a class="dd-card" href="{% url 'datadesk:prices_start' %}">
-          <span class="dd-card-label">{% translate "Series without catalogue prices" %}</span>
-          <span class="dd-card-value">{{ prices.series_text }}</span>
-          <span class="dd-card-note">{{ prices.stamps_text }}</span>
+    <section class="dd-dash-section">
+      <div class="dd-dash-sechead">
+        <h2>{% translate "Also one click away" %}</h2>
+      </div>
+      <div class="dd-cards dd-dash-grid">
+        <a class="dd-card" href="{% url 'datadesk:research' %}">
+          <span class="dd-dash-card-title">{% translate "Research a series" %}</span>
+          <span class="dd-card-note">{% translate "ask the AI API and take what holds" %}</span>
+        </a>
+        <a class="dd-card" href="{% url 'datadesk:lookups' %}">
+          <span class="dd-dash-card-title">{% translate "Reference tables" %}</span>
+          <span class="dd-card-note">{% translate "rename, merge, create" %}</span>
+        </a>
+        <a class="dd-card" href="{% url 'datadesk:activity' %}">
+          <span class="dd-dash-card-title">{% translate "Activity" %}</span>
+          <span class="dd-card-note">{% translate "every commit, revertible" %}</span>
         </a>
       </div>
-    {% endif %}
-
-    {% if clear %}
-      <p class="dd-hint dd-dash-clear">
-        {% translate "Nothing missing here:" %}
-        {% for card in clear %}{{ card.label }}{% if not forloop.last %} · {% endif %}{% endfor %}
-      </p>
-    {% endif %}
-
-    <p class="dd-actions">
-      <a class="dd-btn dd-btn-dark" href="{% url 'datadesk:issues' %}">{% translate "Open the issues workbench" %}</a>
-      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:issue_new' %}">{% translate "New series" %}</a>
-      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:prices_start' %}">{% translate "Catalogue prices" %}</a>
-      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:research' %}">{% translate "Research a series" %}</a>
-      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:lookups' %}">{% translate "Reference tables" %}</a>
-      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:activity' %}">{% translate "Activity" %}</a>
-    </p>
+    </section>
   </section>
 {% endblock %}
