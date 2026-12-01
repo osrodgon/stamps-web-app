@@ -43,12 +43,12 @@ def no_catalogue_match():
     search.prices.return_value = []
 
     with patch(
-        "ai_api.api.views.series_extraction_view.FesofiCatalogue", return_value=stub
+        "ai_api.services.research.FesofiCatalogue", return_value=stub
     ), patch(
-        "ai_api.api.views.series_extraction_view.FilateliaCatalogue",
+        "ai_api.services.research.FilateliaCatalogue",
         return_value=shop,
     ), patch(
-        "ai_api.api.views.series_extraction_view.SearchPrices", return_value=search
+        "ai_api.services.research.SearchPrices", return_value=search
     ):
         yield stub
 
@@ -203,12 +203,12 @@ class TestEndpointNeverInventsPrices(AbstractApiUnitTest):
         llm.series_extract.return_value = series_extraction_response_data
 
         with patch(
-            "ai_api.api.views.series_extraction_view.SearchService", return_value=search
+            "ai_api.services.research.SearchService", return_value=search
         ), patch(
-            "ai_api.api.views.series_extraction_view.ScrapingService",
+            "ai_api.services.research.ScrapingService",
             return_value=scraping,
         ), patch(
-            "ai_api.api.views.series_extraction_view.LLMService", return_value=llm
+            "ai_api.services.research.LLMService", return_value=llm
         ):
             response = api_client.post(
                 f"/{AI_ISSUES_EXTRACTION_URL_V1}",

@@ -4,9 +4,10 @@ Bringing the AI API into DataDesk: look a series up, see what the sources say, a
 what holds — update the series that exists or create the one that does not.
 
 **Status:** plan (2026-12-01). **R0 done** — the drawing is
-`memory-bank/mockups/datadesk-research.html` (with three `.png`, one per state). Next: R1.
-The first version uses what the AI API already does (search by name); the Fesofi-code
-lookup and the block by range come after.
+`memory-bank/mockups/datadesk-research.html` (with three `.png`, one per state).
+**R1 done** — the pipeline is `ai_api/services/research.py` and the view only calls it.
+Next: R2. The first version uses what the AI API already does (search by name); the
+Fesofi-code lookup and the block by range come after.
 
 ## 1. What it is, and what it is not
 
@@ -107,18 +108,22 @@ What the drawing decided, and R2 follows:
 Checked at 1440 and 1024 with no horizontal scroll (the body measures exactly the
 window), with the real stamps of Navidad 1986.
 
-### R1 — the pipeline moves into a service · S
+### R1 — the pipeline moves into a service · S · **done 2026-12-01**
 
-Today the whole research lives inside `SeriesExtractionView`. It moves to
-`ai_api/services/research.py` (`SeriesResearch`, one method: `research(name, date)` that
-returns the same dict the serializer accepts), and the view becomes a thin caller. It is
-the refactor announced in `progress.md` and it is what lets DataDesk call it in process.
+The research lives in `ai_api/services/research.py`, in two classes: `SeriesResearch`
+(`research(name, date)` → the dict the response contract speaks) and `PriceResearch`
+(prices, dedupe, the trimmed mean and the per-source report). The view is 190 lines of
+payload validation, `@extend_schema` and an error-to-status map; it instantiates nothing.
 
-- Files: `ai_api/services/research.py` (new), `ai_api/api/views/series_extraction_view.py`
-  (thinner), its tests moved and still green.
-- Acceptance: the endpoint answers exactly what it answers today (same shape, same
-  status codes, same errors); the service can be called from a management shell with no
-  HTTP and no key.
+- **The contract was kept intact**: the same 28 endpoint tests pass with nothing changed
+  but the patch target, and the schema is the same.
+- **One new error**: `ResearchContractError` carries the serializer's field errors, so
+  "the model wrote something unusable" still answers 422 with its fields instead of being
+  flattened into the `ValueError` branch.
+- Files: `ai_api/services/research.py`, `ai_api/api/views/series_extraction_view.py`,
+  `ai_api/test/test_research_service.py` (6 tests, calls it in process), the two test
+  modules whose patches moved with the code, `ai_api/README.md`.
+- `manage.py check`, `spectacular` and the 322 tests of the module green.
 
 ### R2 — the screen: search by name, review, update · M
 
