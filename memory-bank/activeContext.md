@@ -45,6 +45,9 @@ Pick from `progress.md`. In the order that costs least for what it gives:
 - **Flet 0.84 has no `on_change` on a dropdown**: the event is `on_select` and it carries the key in
   `event.data`. The house `Dropdown` (`components/form/dropdown.py`) takes `on_change` and wires it
   to `on_select`; do not assign `on_change` on a `ft.Dropdown`, it is silent and dead.
+- **A series' catalogue price is the sum of its stamps** (the price screen, 2026-12-01): the screen
+  offers it and the editor can override it. The AI API's `valuation` of a series stays `null` —
+  a set is not the sum of its listings, but the book does add up.
 - **A new copy is dated at the first day of the quarter after its series' date**
   (`CollectionItem.save()`, `AcquisitionDate`). It follows the series, not the clock.
 - **Condition and location are bilingual**: `name` is the Spanish label, `name_en` optional; the

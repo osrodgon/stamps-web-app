@@ -10,7 +10,8 @@ service never reverses: S30c paid for that lesson).
 
 from __future__ import annotations
 
-from typing import Optional
+from decimal import Decimal
+from typing import Any, Dict, List, Optional
 
 from django.db.models import Exists, OuterRef, Q, QuerySet
 
@@ -100,3 +101,67 @@ class PriceQueue:
             "previous": ids[index - 1] if index > 0 else None,
             "next": ids[index + 1] if index + 1 < len(ids) else None,
         }
+
+class PriceTotals:
+    """What the stamps of a series add up to, and what that means for its prices.
+
+    A catalogue prices the stamps, not the set: the series figure is the sum of its
+    parts, so the screen offers it instead of asking for it (2026-12-01). But a set
+    is not always sold as the sum of its stamps, so the total is a *default* with
+    three states:
+
+    * ``computed`` — the figure follows the stamps: the series' value is their sum;
+    * ``overridden`` — the editor typed a different one, and it is theirs.
+
+    The sum itself can be **incomplete**: while one stamp is missing that price no
+    total is offered at all, because a partial sum reads as a complete one, which
+    is worse than a blank box. A stored value is never thrown away by that: a
+    series whose stamps are incomplete keeps what it had and says so.
+
+    The rule lives here and the browser repeats it while typing (it has to, the sum
+    is live); the two agree because there is only one rule to agree on.
+    """
+
+    COMPUTED = "computed"
+    OVERRIDDEN = "overridden"
+
+    #: The two columns, in the order the screen shows them.
+    COLUMNS: tuple[tuple[str, str], ...] = (
+        ("mnh", "market_value_mnh"),
+        ("used", "market_value_used"),
+    )
+
+    def __init__(self, stamps: List[Any], issue: Any) -> None:
+        self.stamps = stamps
+        self.issue = issue
+
+    def of(self, attribute: str) -> dict[str, Any]:
+        """One column: the sum, the state and how many stamps are missing."""
+        values = [getattr(stamp, attribute) for stamp in self.stamps]
+        missing = sum(1 for value in values if value is None)
+        stored = getattr(self.issue, attribute)
+        total = None if missing else sum(values, Decimal("0"))
+
+        if stored is None or (total is not None and stored == total):
+            state = self.COMPUTED
+        else:
+            state = self.OVERRIDDEN
+
+        return {
+            "state": state,
+            "sum": None if total is None else str(total),
+            "stored": None if stored is None else str(stored),
+            "missing": missing,
+            "value": self.__value(state, total, stored),
+        }
+
+    @staticmethod
+    def __value(state: str, total: Optional[Decimal], stored: Any) -> Optional[str]:
+        """What the box shows when the page opens: the sum, or what is stored."""
+        if state == PriceTotals.COMPUTED:
+            return None if total is None else str(total)
+        return str(stored)
+
+    def as_dict(self) -> Dict[str, dict[str, Any]]:
+        """Both columns, ready for the template."""
+        return {key: self.of(attribute) for key, attribute in self.COLUMNS}

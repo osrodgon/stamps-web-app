@@ -88,28 +88,10 @@
             </p>
           </div>
 
-          <div class="dd-prices-own">
-            <label class="dd-price-field">
-              <span class="dd-label">{% translate "New price, whole series" %}</span>
-              <input class="dd-input dd-price-input" id="series-mnh"
-                     data-target="issue" data-field="market_value_mnh"
-                     data-initial="{{ series_prices.mnh }}"
-                     value="{{ series_prices.mnh }}" placeholder="—"
-                     inputmode="decimal" autocomplete="off">
-            </label>
-            <label class="dd-price-field">
-              <span class="dd-label">{% translate "Used price, whole series" %}</span>
-              <input class="dd-input dd-price-input" id="series-used"
-                     data-target="issue" data-field="market_value_used"
-                     data-initial="{{ series_prices.used }}"
-                     value="{{ series_prices.used }}" placeholder="—"
-                     inputmode="decimal" autocomplete="off">
-            </label>
-          </div>
         </div>
 
         <p class="dd-hint dd-prices-explain">
-          {% translate "The two prices of the series describe the complete set; the ones of each stamp, the piece on its own." %}
+          {% translate "Type the stamps first: the series prices are the sum of what you type, and you can override them." %}
           <a class="dd-prices-open" href="{% url 'datadesk:issue_workspace' issue.pk %}">
             ↗ {% translate "Open the series" %}
           </a>
@@ -172,6 +154,46 @@
             {% endfor %}
           </tbody>
         </table>
+
+        {% comment %}
+          The set closes the series: a catalogue prices the stamps, so this is the
+          sum of what was typed, offered rather than asked. Three states, and the
+          script keeps them honest while the table changes.
+        {% endcomment %}
+        <div class="dd-prices-total" id="prices-total">
+          <span class="dd-card-label dd-prices-total-label">
+            {% translate "Series prices" %}
+          </span>
+          <label class="dd-price-field" data-total="mnh"
+                 data-state="{{ totals.mnh.state }}"
+                 data-sum="{{ totals.mnh.sum|default_if_none:'' }}">
+            <span class="dd-label">{% translate "New price, whole series" %}</span>
+            <span class="dd-price-row">
+              <input class="dd-input dd-price-input" id="series-mnh"
+                     data-target="issue" data-field="market_value_mnh"
+                     data-initial="{{ totals.mnh.value|default_if_none:'' }}"
+                     data-stored="{{ totals.mnh.stored|default_if_none:'' }}"
+                     value="{{ totals.mnh.value|default_if_none:'' }}" placeholder="—"
+                     inputmode="decimal" autocomplete="off">
+              <span class="dd-suffix">€</span>
+            </span>
+          </label>
+          <label class="dd-price-field" data-total="used"
+                 data-state="{{ totals.used.state }}"
+                 data-sum="{{ totals.used.sum|default_if_none:'' }}">
+            <span class="dd-label">{% translate "Used price, whole series" %}</span>
+            <span class="dd-price-row">
+              <input class="dd-input dd-price-input" id="series-used"
+                     data-target="issue" data-field="market_value_used"
+                     data-initial="{{ totals.used.value|default_if_none:'' }}"
+                     data-stored="{{ totals.used.stored|default_if_none:'' }}"
+                     value="{{ totals.used.value|default_if_none:'' }}" placeholder="—"
+                     inputmode="decimal" autocomplete="off">
+              <span class="dd-suffix">€</span>
+            </span>
+          </label>
+          <p class="dd-hint dd-prices-total-note" id="total-note"></p>
+        </div>
 
         <div class="dd-prices-foot">
           <p class="dd-hint dd-prices-keys">

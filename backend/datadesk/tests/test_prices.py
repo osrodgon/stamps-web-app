@@ -13,6 +13,7 @@ from decimal import Decimal
 import pytest
 from django.test import Client, override_settings
 
+from datadesk.prices import PriceTotals
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 from years_api.models import Year
@@ -46,8 +47,8 @@ def catalogue(db) -> dict:
         year=year,
         date="1987-01-10",
         name="Aaa priced",
-        market_value_mnh=Decimal("9.00"),
-        market_value_used=Decimal("3.20"),
+        market_value_mnh=Decimal("4.20"),
+        market_value_used=Decimal("1.50"),
     )
     series_gap = Issue.objects.create(
         year=year, date="1987-05-12", name="Zzz series gap"
@@ -205,6 +206,23 @@ class TestTheScreen:
         assert content.count('class="dd-prices-row"') == 2
         assert "3002" in content and "3003" in content
 
+    def test_the_total_comes_after_the_stamps(self, staff_client, catalogue) -> None:
+        """The set closes the series: stamps first, the series' prices last."""
+        content = staff_client.get(
+            SERIES_URL.format(pk=catalogue["stamp_gap"].pk)
+        ).content.decode()
+
+        assert content.index("dd-prices-table") < content.index('id="prices-total"')
+
+    def test_the_boxes_carry_their_state_and_their_sum(
+        self, staff_client, catalogue
+    ) -> None:
+        answer = staff_client.get(SERIES_URL.format(pk=catalogue["priced"].pk))
+
+        content = answer.content.decode()
+        assert 'data-state="computed"' in content
+        assert 'data-sum="4.20"' in content
+
     def test_the_queue_counter_is_on_screen(self, staff_client, catalogue) -> None:
         answer = staff_client.get(
             SERIES_URL.format(pk=catalogue["stamp_gap"].pk)
@@ -249,6 +267,79 @@ class TestTheScreen:
         )
 
         assert "Edifil 2027" in answer.content.decode()
+
+
+@pytest.mark.django_db
+class TestTheTotals:
+    """The series prices are the sum of its stamps, offered instead of asked."""
+
+    def test_the_sum_of_every_stamp(self, catalogue) -> None:
+        """Two stamps at 2,00 and 1,25 add up to 3,25."""
+        issue = catalogue["stamp_gap"]
+        first, second = issue.stamps.order_by("id")
+        first.market_value_mnh = Decimal("2.00")
+        first.market_value_used = Decimal("1.00")
+        second.market_value_mnh = Decimal("1.25")
+        second.market_value_used = Decimal("0.50")
+
+        totals = PriceTotals(
+            [first, second], issue
+        ).as_dict()
+
+        assert totals["mnh"]["sum"] == "3.25"
+        assert totals["used"]["sum"] == "1.50"
+
+    def test_one_stamp_without_a_price_leaves_no_sum(self, catalogue) -> None:
+        issue = catalogue["stamp_gap"]
+        stamps = list(issue.stamps.order_by("id"))
+
+        totals = PriceTotals(stamps, issue).as_dict()
+
+        assert totals["mnh"]["sum"] is None
+        assert totals["mnh"]["missing"] == 1
+
+    def test_a_series_without_a_stored_value_follows_the_sum(self, catalogue) -> None:
+        issue = catalogue["series_gap"]
+        issue.stamps.update(
+            market_value_mnh=Decimal("2.10"), market_value_used=Decimal("1.05")
+        )
+
+        totals = PriceTotals(list(issue.stamps.all()), issue).as_dict()
+
+        assert totals["mnh"]["state"] == PriceTotals.COMPUTED
+        assert totals["mnh"]["value"] == "2.10"
+
+    def test_a_stored_value_equal_to_the_sum_is_computed(self, catalogue) -> None:
+        issue = catalogue["priced"]
+
+        totals = PriceTotals(list(issue.stamps.all()), issue).as_dict()
+
+        assert totals["mnh"]["state"] == PriceTotals.COMPUTED
+        assert totals["used"]["state"] == PriceTotals.COMPUTED
+
+    def test_a_stored_value_that_differs_is_overridden(self, catalogue) -> None:
+        issue = catalogue["series_gap"]
+        issue.stamps.update(
+            market_value_mnh=Decimal("2.10"), market_value_used=Decimal("1.05")
+        )
+        issue.market_value_mnh = Decimal("9.99")
+        issue.market_value_used = Decimal("1.05")
+
+        totals = PriceTotals(list(issue.stamps.all()), issue).as_dict()
+
+        assert totals["mnh"]["state"] == PriceTotals.OVERRIDDEN
+        assert totals["mnh"]["value"] == "9.99"
+        assert totals["used"]["state"] == PriceTotals.COMPUTED
+
+    def test_a_stored_value_is_kept_when_a_stamp_is_missing(self, catalogue) -> None:
+        """An incomplete sum never throws away what the series already had."""
+        issue = catalogue["stamp_gap"]
+
+        totals = PriceTotals(list(issue.stamps.order_by("id")), issue).as_dict()
+
+        assert totals["mnh"]["sum"] is None
+        assert totals["mnh"]["state"] == PriceTotals.OVERRIDDEN
+        assert totals["mnh"]["value"] == "12.00"
 
 
 @pytest.mark.django_db
