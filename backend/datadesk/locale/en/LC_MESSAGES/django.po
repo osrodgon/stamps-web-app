@@ -1,3 +1,4 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: DataDesk\n"
@@ -244,7 +245,6 @@ msgstr "Note"
 msgid "No stamps in this issue."
 msgstr "No stamps in this issue."
 
-
 #: datadesk/views/workbench.py
 msgid "Open"
 msgstr "Open"
@@ -253,18 +253,15 @@ msgstr "Open"
 msgid "Issue metadata"
 msgstr "Issue metadata"
 
-
 #: datadesk/templates/datadesk/issue_workspace.html
 msgid "Back to the issues workbench"
 msgstr "Back to the issues workbench"
 
-
-
-
-
 #: datadesk/templates/datadesk/issue_workspace.html
-msgid "as stored · series values describe the whole set, stamp values the stamp"
-msgstr "as stored · series values describe the whole set, stamp values the stamp"
+msgid ""
+"as stored · series values describe the whole set, stamp values the stamp"
+msgstr ""
+"as stored · series values describe the whole set, stamp values the stamp"
 
 #: datadesk/views/workspace.py
 msgid "No stamp rows yet."
@@ -287,8 +284,10 @@ msgid "series values describe the whole set, stamp values the stamp"
 msgstr "series values describe the whole set, stamp values the stamp"
 
 #: datadesk/templates/datadesk/issue_workspace.html
-msgid "This year does not exist yet: it will be created when the series is saved."
-msgstr "This year does not exist yet: it will be created when the series is saved."
+msgid ""
+"This year does not exist yet: it will be created when the series is saved."
+msgstr ""
+"This year does not exist yet: it will be created when the series is saved."
 
 #: datadesk/views/workspace.py
 msgid "Saved"
@@ -548,8 +547,12 @@ msgid "Reference tables"
 msgstr "Reference tables"
 
 #: datadesk/templates/datadesk/lookups_index.html
-msgid "The lists every series points at. Rename a row here, or merge two that say the same thing."
-msgstr "The lists every series points at. Rename a row here, or merge two that say the same thing."
+msgid ""
+"The lists every series points at. Rename a row here, or merge two that say "
+"the same thing."
+msgstr ""
+"The lists every series points at. Rename a row here, or merge two that say "
+"the same thing."
 
 #: datadesk/templates/datadesk/lookups.html
 msgid "Search"
@@ -652,8 +655,12 @@ msgid "Nothing missing here:"
 msgstr "Nothing missing here:"
 
 #: datadesk/templates/datadesk/dashboard.html
-msgid "Nothing needs attention: every series has its country, date and stamps, and every stamp has its colour, face value and picture."
-msgstr "Nothing needs attention: every series has its country, date and stamps, and every stamp has its colour, face value and picture."
+msgid ""
+"Nothing needs attention: every series has its country, date and stamps, and "
+"every stamp has its colour, face value and picture."
+msgstr ""
+"Nothing needs attention: every series has its country, date and stamps, and "
+"every stamp has its colour, face value and picture."
 
 #: datadesk/service.py
 msgid "Series with no country"
@@ -680,8 +687,12 @@ msgid "Stamps with no picture"
 msgstr "Stamps with no picture"
 
 #: datadesk/templates/datadesk/dashboard.html
-msgid "Internal database maintenance. What is missing comes first, everything else is one click away."
-msgstr "Internal database maintenance. What is missing comes first, everything else is one click away."
+msgid ""
+"Internal database maintenance. What is missing comes first, everything else "
+"is one click away."
+msgstr ""
+"Internal database maintenance. What is missing comes first, everything else "
+"is one click away."
 
 #: datadesk/templates/datadesk/dashboard.html
 msgid "%(issues)s series · %(stamps)s stamps"
@@ -703,8 +714,12 @@ msgid "The commit was reverted."
 msgstr "The commit was reverted."
 
 #: datadesk/templates/datadesk/activity.html
-msgid "Every change made from DataDesk, newest first. A commit is undone whole or not at all."
-msgstr "Every change made from DataDesk, newest first. A commit is undone whole or not at all."
+msgid ""
+"Every change made from DataDesk, newest first. A commit is undone whole or "
+"not at all."
+msgstr ""
+"Every change made from DataDesk, newest first. A commit is undone whole or "
+"not at all."
 
 #: datadesk/templates/datadesk/activity.html
 msgid "Revert this commit"
@@ -715,8 +730,12 @@ msgid "Undo this commit"
 msgstr "Undo this commit"
 
 #: datadesk/templates/datadesk/activity.html
-msgid "Collection items removed with a series or a stamp are not restored: the catalogue comes back, who owned those stamps does not."
-msgstr "Collection items removed with a series or a stamp are not restored: the catalogue comes back, who owned those stamps does not."
+msgid ""
+"Collection items removed with a series or a stamp are not restored: the "
+"catalogue comes back, who owned those stamps does not."
+msgstr ""
+"Collection items removed with a series or a stamp are not restored: the "
+"catalogue comes back, who owned those stamps does not."
 
 #: datadesk/templates/datadesk/activity.html
 msgid "Revert"
@@ -790,12 +809,20 @@ msgid "Stamp"
 msgstr "Stamp"
 
 #: datadesk/templates/datadesk/workbench.html
-msgid "Slash focuses the search, J and K move the selection, Enter opens the series and N starts a new one."
-msgstr "Slash focuses the search, J and K move the selection, Enter opens the series and N starts a new one."
+msgid ""
+"Slash focuses the search, J and K move the selection, Enter opens the series"
+" and N starts a new one."
+msgstr ""
+"Slash focuses the search, J and K move the selection, Enter opens the series"
+" and N starts a new one."
 
 #: datadesk/templates/datadesk/lookups.html
-msgid "Slash focuses the search, J and K move the selection and N adds a row. Two selected rows can be merged."
-msgstr "Slash focuses the search, J and K move the selection and N adds a row. Two selected rows can be merged."
+msgid ""
+"Slash focuses the search, J and K move the selection and N adds a row. Two "
+"selected rows can be merged."
+msgstr ""
+"Slash focuses the search, J and K move the selection and N adds a row. Two "
+"selected rows can be merged."
 
 #: datadesk/templates/datadesk/issue_workspace.html
 msgid "Delete this stamp"
@@ -931,3 +958,143 @@ msgstr "Clear the date"
 #: datadesk/templates/datadesk/issue_workspace.html
 msgid "Today"
 msgstr "Today"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Catalogue prices"
+msgstr "Catalogue prices"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Series without catalogue prices"
+msgstr "Series without catalogue prices"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Saved in this session:"
+msgstr "Saved in this session:"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "of %(done)s series"
+msgstr "of %(done)s series"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "only what is pending"
+msgstr "only what is pending"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "every series, to correct one"
+msgstr "every series, to correct one"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "There are no series to show."
+msgstr "There are no series to show."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Every series has its catalogue prices. Nothing left to type."
+msgstr "Every series has its catalogue prices. Nothing left to type."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Browse every series"
+msgstr "Browse every series"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "printed"
+msgstr "printed"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "series prices pending"
+msgstr "series prices pending"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "series prices set"
+msgstr "series prices set"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "New price, whole series"
+msgstr "New price, whole series"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Used price, whole series"
+msgstr "Used price, whole series"
+
+#. datadesk/templates/datadesk/prices.html
+msgid ""
+"The two prices of the series describe the complete set; the ones of each "
+"stamp, the piece on its own."
+msgstr ""
+"The two prices of the series describe the complete set; the ones of each "
+"stamp, the piece on its own."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "No picture"
+msgstr "No picture"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "New price of %(code)s"
+msgstr "New price of %(code)s"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Used price of %(code)s"
+msgstr "Used price of %(code)s"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "This series has no stamps yet, so there is no price to type."
+msgstr "This series has no stamps yet, so there is no price to type."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "next stamp"
+msgstr "next stamp"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "new / used"
+msgstr "new / used"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "save and follow"
+msgstr "save and follow"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Skip"
+msgstr "Skip"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Save without following"
+msgstr "Save without following"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Save and follow"
+msgstr "Save and follow"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Prices saved."
+msgstr "Prices saved."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Some prices were refused. What is not marked was saved."
+msgstr "Some prices were refused. What is not marked was saved."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "There is nothing to save."
+msgstr "There is nothing to save."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "The prices could not be saved."
+msgstr "The prices could not be saved."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "That is not a price."
+msgstr "That is not a price."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "There are prices typed but not saved on this series."
+msgstr "There are prices typed but not saved on this series."
+
+#. datadesk — plural
+msgid "%(count)s stamp to type"
+msgid_plural "%(count)s stamps to type"
+msgstr[0] "%(count)s stamp to type"
+msgstr[1] "%(count)s stamps to type"
+
+#. datadesk — plural
+msgid "%(count)s stamp"
+msgid_plural "%(count)s stamps"
+msgstr[0] "%(count)s stamp"
+msgstr[1] "%(count)s stamps"

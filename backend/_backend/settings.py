@@ -201,6 +201,13 @@ DATADESK_TLS = os.getenv("DATADESK_TLS", "0").lower() in ("1", "true", "t", "yes
 # <year>/<code>.webp, and are mounted read-only here (docker-compose.dev/prod).
 # The default is the repository copy, which is what dev uses; a path that does
 # not exist simply means "no pictures", never an error.
+# Which catalogue the typed prices come from, as the entry screen shows it
+# ("Edifil 2027"). Empty means "do not say": the screen then hides the badge.
+# It is text on purpose — the review screen and the audit trail say where a
+# number came from, and a year in a column would be a schema change for a value
+# that changes once a year.
+DATADESK_CATALOGUE_EDITION = os.getenv("DATADESK_CATALOGUE_EDITION", "")
+
 DATADESK_STAMP_IMAGES = Path(
     os.getenv(
         "DATADESK_STAMP_IMAGES",

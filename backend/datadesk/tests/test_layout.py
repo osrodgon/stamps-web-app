@@ -295,6 +295,36 @@ class TestThePicturePlate:
         assert "box-shadow: 0 0 0 1px var(--dd-plate-edge)" in rule
 
 
+class TestThePriceScreen:
+    """The catalogue-price screen follows the mockup it was drawn from.
+
+    Three things are what it is judged on: the pictures sit on the dark plate (a
+    white stamp frame would vanish on white), the money boxes are right-aligned so
+    two numbers line up the way a column of prices does, and the footer is the
+    commit bar of every other screen.
+    """
+
+    def stylesheet(self) -> str:
+        path = settings.BASE_DIR / "datadesk" / "static" / "datadesk"
+        return (path / "datadesk.css").read_text(encoding="utf-8")
+
+    def rule(self, selector: str) -> str:
+        return self.stylesheet().split(selector + " {", 1)[1].split("}", 1)[0]
+
+    def test_the_pictures_use_the_plate(self) -> None:
+        assert "background: var(--dd-plate)" in self.rule(".dd-prices-picture")
+
+    def test_the_money_is_right_aligned_and_tabular(self) -> None:
+        rule = self.rule(".dd-price-input")
+
+        assert "text-align: right" in rule
+        assert "font-variant-numeric: tabular-nums" in rule
+
+    def test_the_footer_is_the_commit_bar(self) -> None:
+        assert (
+            "background: var(--dd-commitbar-bg)" in self.rule(".dd-prices-foot")
+        )
+
 class TestTheDraftRow:
     """A stamp added to an open series is drawn as what it is: a draft.
 

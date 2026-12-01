@@ -131,6 +131,36 @@ type scale, stamp delete, new reference row, moving between series, polishing) �
 pane, "see affected series", the window fitting again, adding a stamp to a series, formats,
 colours in the pane, the order inside a date, one control look, our own calendar).
 
+### S39 — catalogue price entry screen (2026-12-01)
+
+`/datadesk/prices/` types the catalogue prices from the book, one series at a
+time: the series' own two prices at the top, one row per stamp with a picture,
+Edifil first, and two boxes (`New`, `Used`). It opens on the first pending series
+and `Ctrl+Enter` saves and loads the next one, so the session is book page →
+series → next. `Enter` goes down to the next stamp, `Tab` moves between the two
+boxes, and an empty box writes `NULL` and shows `—`.
+
+- The queue is **any of the four prices missing** (the series' two or either of a
+  stamp's), counted as series and as stamps, in the workbench's chronological
+  order; `?all=1` walks every series to correct one.
+- Writing reuses `POST /datadesk/apply`, so the audit trail, the activity screen
+  and the revert are the ones that already existed; nothing new writes.
+- The dashboard gained a card of its own under *Catalogue prices* (it is not one
+  of `QUEUES`: those open the workbench with a filter, this one opens its own
+  screen).
+- Which catalogue the numbers come from is text: `DATADESK_CATALOGUE_EDITION`
+  (`Edifil 2027`), shown as a badge and documented in `.env.example`. A year in a
+  column would be a schema change for a value that changes once a year.
+- 26 tests (queue, screen, dashboard card and the four writes), 3 pins in
+  `test_layout`; backend **1.955 → 1.981**. Checked in Chromium against the mockup
+  with real data: the focus lands on the first empty box, `Enter` jumps to the
+  next stamp, and `Ctrl+Enter` posts the change set and follows to the next
+  pending series.
+- The mockup is still in `memory-bank/mockups/datadesk-prices.html` (with its
+  `.png`); by the house rule it goes when the screen is accepted.
+- Not covered on purpose: reading a scan or a PDF, more than one edition at a
+  time, and anything else about the series (`Open the series` is the door).
+
 ### AI API — real sources (2026-11-24 → 2026-11-26, closed)
 
 A0–A10: the model stopped being the source. Fesofi identifies the series and provides the facts;
@@ -168,6 +198,15 @@ selector that finally works, and the collections ordered by their oldest stamp.
   with migrations (its tables predate `django_migrations`).
 - **Price with three decimals**: `CollectionItem.price_paid` is `decimal_places=3`, so 0.018 € can
   be stored and shown exact; totals stay in cents.
+- **Market values wiped (2026-12-01)**: the four columns the old LLM filled — `market_value_mnh`
+  and `market_value_used` on `Stamp` and on `Issue` — are now `NULL` everywhere (23,447 values
+  cleared: 9.300 + 9.283 on stamps, 2.432 + 2.432 on series) because nothing could back them.
+  `CollectionItem.price_paid` (what was actually paid) and `SourceObservation` were left alone. It
+  was a one-off script, not a command in the project: a dump was taken first
+  (`backend/backups/precios-antes-2026-12-01__stamps.json`) and every value exported to
+  `backend/backups/prices-before-2026-12-01.csv`, so a column can be put back without restoring the
+  whole dump. Consequence: DataDesk's price queue is now the whole catalogue (2.541 series, 9.557
+  stamps), which is what the S39 screen exists for.
 - **Memory bank trimmed (2026-12-01)**: the mockups were removed, the closed plans and the two
   thousand lines of step log moved to `archive/`, and `activeContext.md` / `progress.md` were
   rewritten to hold only the present and the pending work.

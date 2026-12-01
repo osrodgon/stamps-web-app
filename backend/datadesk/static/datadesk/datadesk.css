@@ -2323,6 +2323,269 @@ textarea.dd-input {
 
 /* Motion is a courtesy, not a requirement: a reader who asked the system for
  * less gets the same screens without the 120ms. */
+/* --- Catalogue prices (2026-12-01) --------------------------------------
+ *
+ * The entry screen: one series, its own two prices and one row per stamp, made
+ * to be typed from a book. The controls are the house ones (`.dd-input`); what
+ * this block adds is the table, the plate behind the pictures and the batch
+ * line at the top. Everything is a token, nothing is a literal.
+ */
+
+.dd-prices-page {
+  max-width: 1100px;
+}
+
+.dd-prices-batch {
+  display: grid;
+  gap: var(--dd-s2);
+  padding: var(--dd-s4);
+}
+
+.dd-prices-batch-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dd-s2);
+  flex-wrap: wrap;
+}
+
+.dd-prices-batch-head .dd-card-value {
+  font-size: var(--dd-text-xl);
+}
+
+.dd-prices-edition {
+  margin-left: auto;
+  padding: 2px var(--dd-s2);
+  border-radius: 999px;
+  background: var(--dd-green-soft);
+  color: var(--dd-green);
+  font-size: var(--dd-text-xs);
+  font-weight: 600;
+}
+
+.dd-prices-session {
+  font-size: var(--dd-text-xs);
+  color: var(--dd-muted);
+}
+
+.dd-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #eceff3;
+  overflow: hidden;
+}
+
+.dd-progress-fill {
+  height: 100%;
+  width: 0;
+  background: var(--dd-navy);
+  transition: width var(--dd-ease);
+}
+
+.dd-prices-batch-note {
+  margin: 0;
+}
+
+/* The series: identity on the left, its two prices on the right, drawn with the
+ * same boxes as the stamps so the gesture is the same. */
+.dd-prices-head {
+  display: flex;
+  gap: var(--dd-s4);
+  align-items: flex-start;
+  padding: var(--dd-s4) var(--dd-s4) var(--dd-s3);
+}
+
+.dd-prices-id {
+  min-width: 0;
+}
+
+.dd-prices-name {
+  margin: 0;
+  font-size: var(--dd-text-xl);
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.dd-prices-meta {
+  margin: var(--dd-s1) 0 0;
+  font-size: var(--dd-text-sm);
+  color: var(--dd-muted);
+}
+
+.dd-prices-chips {
+  margin: var(--dd-s2) 0 0;
+  display: flex;
+  gap: var(--dd-s2);
+  flex-wrap: wrap;
+}
+
+.dd-prices-own {
+  margin-left: auto;
+  display: flex;
+  gap: var(--dd-s3);
+  align-items: flex-end;
+}
+
+.dd-price-field {
+  display: grid;
+  gap: 2px;
+}
+
+.dd-price-field .dd-label {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dd-soft);
+}
+
+.dd-prices-explain {
+  margin: 0;
+  padding: 0 var(--dd-s4) var(--dd-s3);
+  display: flex;
+  gap: var(--dd-s2);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.dd-prices-open {
+  margin-left: auto;
+  font-size: var(--dd-text-xs);
+}
+
+/* The table. Columns are fixed so the two money boxes never move between
+ * series: the eye goes to the same place a hundred times. */
+.dd-prices-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--dd-text-sm);
+}
+
+.dd-prices-table th {
+  padding: var(--dd-s2) var(--dd-s3);
+  border-top: 1px solid var(--dd-line);
+  border-bottom: 1px solid var(--dd-line);
+  font-size: var(--dd-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dd-soft);
+  text-align: left;
+}
+
+.dd-prices-table td {
+  padding: var(--dd-s2) var(--dd-s3);
+  border-bottom: 1px solid var(--dd-line);
+  vertical-align: middle;
+}
+
+.dd-prices-row:last-child td {
+  border-bottom: 0;
+}
+
+.dd-prices-row.is-current {
+  background: #f7f9fb;
+}
+
+.dd-prices-photo {
+  width: 64px;
+}
+
+.dd-prices-picture,
+.dd-prices-no-picture {
+  display: block;
+  width: 42px;
+  height: 46px;
+  border-radius: 6px;
+}
+
+.dd-prices-picture {
+  object-fit: contain;
+  background: var(--dd-plate);
+  box-shadow: inset 0 0 0 1px var(--dd-plate-edge);
+}
+
+.dd-prices-no-picture {
+  background: repeating-linear-gradient(
+    45deg,
+    #eef1f5,
+    #eef1f5 4px,
+    #f7f9fb 4px,
+    #f7f9fb 8px
+  );
+}
+
+.dd-prices-name-cell {
+  min-width: 0;
+}
+
+.dd-prices-name-cell small {
+  display: block;
+}
+
+.dd-prices-money {
+  width: 132px;
+  text-align: right;
+}
+
+.dd-price-input {
+  width: 104px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-prices-soft {
+  color: var(--dd-soft);
+}
+
+.dd-prices-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s3);
+  flex-wrap: wrap;
+  padding: var(--dd-s3) var(--dd-s4);
+  border-top: 1px solid var(--dd-line);
+  background: var(--dd-commitbar-bg);
+  border-radius: 0 0 var(--dd-radius-card) var(--dd-radius-card);
+}
+
+.dd-prices-keys {
+  margin: 0;
+}
+
+.dd-prices-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s2);
+}
+
+.dd-prices-error {
+  margin: 0 var(--dd-s4) var(--dd-s4);
+}
+
+.dd-prices-done {
+  display: grid;
+  gap: var(--dd-s3);
+  padding: var(--dd-s4);
+}
+
+.dd-prices-done .dd-actions {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .dd-prices-head {
+    flex-wrap: wrap;
+  }
+
+  .dd-prices-own {
+    margin-left: 0;
+  }
+
+  .dd-prices-table th:nth-child(3),
+  .dd-prices-table td:nth-child(3) {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

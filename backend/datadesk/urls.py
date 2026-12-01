@@ -11,6 +11,7 @@ from datadesk.views.auth import DataDeskLoginView, DataDeskLogoutView
 from datadesk.views.dashboard import DashboardView
 from datadesk.views.images import StampImageView
 from datadesk.views.language import set_datadesk_language
+from datadesk.views.prices import PricesView
 from datadesk.views.lookups import (
     LookupDeleteJsonView,
     LookupIndexView,
@@ -43,6 +44,8 @@ urlpatterns = [
     path("issues/", WorkbenchView.as_view(), name="issues"),
     path("issues/new/", IssueNewView.as_view(), name="issue_new"),
     path("issues/<int:pk>/", IssueWorkspaceView.as_view(), name="issue_workspace"),
+    path("prices/", PricesView.as_view(), name="prices_start"),
+    path("prices/<int:pk>/", PricesView.as_view(), name="prices"),
     path("stamps/<int:pk>/image", StampImageView.as_view(), name="stamp_image"),
     path(
         "stamps/<int:pk>/dependencies",

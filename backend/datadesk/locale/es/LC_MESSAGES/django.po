@@ -1,3 +1,4 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: DataDesk\n"
@@ -20,8 +21,8 @@ msgid ""
 "Internal database maintenance. The workbench, the issue workspace and the "
 "lookup admin arrive in the next steps."
 msgstr ""
-"Mantenimiento interno de la base de datos. El banco de trabajo, el editor de "
-"series y la administración de tablas de referencia llegan en los próximos "
+"Mantenimiento interno de la base de datos. El banco de trabajo, el editor de"
+" series y la administración de tablas de referencia llegan en los próximos "
 "pasos."
 
 #: datadesk/templates/datadesk/login.html
@@ -35,7 +36,8 @@ msgstr "Mantenimiento interno de la base de datos"
 #: datadesk/templates/datadesk/partials/login_form.html
 #, python-format
 msgid "Too many failed attempts. Try again in %(seconds)s seconds."
-msgstr "Demasiados intentos fallidos. Vuelve a intentarlo en %(seconds)s segundos."
+msgstr ""
+"Demasiados intentos fallidos. Vuelve a intentarlo en %(seconds)s segundos."
 
 #: datadesk/templates/datadesk/partials/login_form.html
 msgid "Username"
@@ -104,7 +106,6 @@ msgstr "Tipo de impresión"
 #: datadesk/registry.py
 msgid "Stamp type"
 msgstr "Tipo de sello"
-
 
 #: datadesk/views/workbench.py
 msgid "Issues"
@@ -246,7 +247,6 @@ msgstr "Nota"
 msgid "No stamps in this issue."
 msgstr "Esta serie no tiene sellos."
 
-
 #: datadesk/views/workbench.py
 msgid "Open"
 msgstr "Abrir"
@@ -255,14 +255,9 @@ msgstr "Abrir"
 msgid "Issue metadata"
 msgstr "Metadatos de la serie"
 
-
 #: datadesk/templates/datadesk/issue_workspace.html
 msgid "Back to the issues workbench"
 msgstr "Volver al banco de series"
-
-
-
-
 
 #: datadesk/views/workspace.py
 msgid "No stamp rows yet."
@@ -282,10 +277,12 @@ msgstr "Filas"
 
 #: datadesk/templates/datadesk/issue_workspace.html
 msgid "series values describe the whole set, stamp values the stamp"
-msgstr "los valores de la serie describen el conjunto y los del sello, el sello"
+msgstr ""
+"los valores de la serie describen el conjunto y los del sello, el sello"
 
 #: datadesk/templates/datadesk/issue_workspace.html
-msgid "This year does not exist yet: it will be created when the series is saved."
+msgid ""
+"This year does not exist yet: it will be created when the series is saved."
 msgstr "Este año todavía no existe: se creará al guardar la serie."
 
 #: datadesk/views/workspace.py
@@ -475,7 +472,8 @@ msgstr "Ninguna colección de usuario tiene estos sellos."
 
 #: datadesk/dependencies.py
 msgid "These stamps are in user collections, which lose them too."
-msgstr "Estos sellos están en colecciones de usuario, que también los pierden."
+msgstr ""
+"Estos sellos están en colecciones de usuario, que también los pierden."
 
 #: datadesk/views/workspace.py
 msgid "Cloning…"
@@ -546,8 +544,12 @@ msgid "Reference tables"
 msgstr "Tablas de referencia"
 
 #: datadesk/templates/datadesk/lookups_index.html
-msgid "The lists every series points at. Rename a row here, or merge two that say the same thing."
-msgstr "Las listas a las que apunta cada serie. Renombra una fila aquí o fusiona dos que digan lo mismo."
+msgid ""
+"The lists every series points at. Rename a row here, or merge two that say "
+"the same thing."
+msgstr ""
+"Las listas a las que apunta cada serie. Renombra una fila aquí o fusiona dos"
+" que digan lo mismo."
 
 #: datadesk/templates/datadesk/lookups.html
 msgid "Search"
@@ -587,7 +589,9 @@ msgstr "Conservar este nombre"
 
 #: datadesk/views/lookups.py
 msgid "The references move for good: this cannot be undone. Back up first."
-msgstr "Las referencias se mueven para siempre: esto no se puede deshacer. Haz antes una copia de seguridad."
+msgstr ""
+"Las referencias se mueven para siempre: esto no se puede deshacer. Haz antes"
+" una copia de seguridad."
 
 #: datadesk/views/lookups.py
 msgid "That name already exists. Merge the two rows instead?"
@@ -650,8 +654,12 @@ msgid "Nothing missing here:"
 msgstr "Aquí no falta nada:"
 
 #: datadesk/templates/datadesk/dashboard.html
-msgid "Nothing needs attention: every series has its country, date and stamps, and every stamp has its colour, face value and picture."
-msgstr "Nada necesita atención: todas las series tienen país, fecha y sellos, y todos los sellos tienen color, valor facial e imagen."
+msgid ""
+"Nothing needs attention: every series has its country, date and stamps, and "
+"every stamp has its colour, face value and picture."
+msgstr ""
+"Nada necesita atención: todas las series tienen país, fecha y sellos, y "
+"todos los sellos tienen color, valor facial e imagen."
 
 #: datadesk/service.py
 msgid "Series with no country"
@@ -678,8 +686,12 @@ msgid "Stamps with no picture"
 msgstr "Sellos sin imagen"
 
 #: datadesk/templates/datadesk/dashboard.html
-msgid "Internal database maintenance. What is missing comes first, everything else is one click away."
-msgstr "Mantenimiento interno de la base de datos. Lo que falta va primero; el resto está a un clic."
+msgid ""
+"Internal database maintenance. What is missing comes first, everything else "
+"is one click away."
+msgstr ""
+"Mantenimiento interno de la base de datos. Lo que falta va primero; el resto"
+" está a un clic."
 
 #: datadesk/templates/datadesk/dashboard.html
 msgid "%(issues)s series · %(stamps)s stamps"
@@ -701,8 +713,12 @@ msgid "The commit was reverted."
 msgstr "El commit se ha revertido."
 
 #: datadesk/templates/datadesk/activity.html
-msgid "Every change made from DataDesk, newest first. A commit is undone whole or not at all."
-msgstr "Cada cambio hecho desde DataDesk, lo más reciente primero. Un commit se deshace entero o no se deshace."
+msgid ""
+"Every change made from DataDesk, newest first. A commit is undone whole or "
+"not at all."
+msgstr ""
+"Cada cambio hecho desde DataDesk, lo más reciente primero. Un commit se "
+"deshace entero o no se deshace."
 
 #: datadesk/templates/datadesk/activity.html
 msgid "Revert this commit"
@@ -713,8 +729,12 @@ msgid "Undo this commit"
 msgstr "Deshacer este commit"
 
 #: datadesk/templates/datadesk/activity.html
-msgid "Collection items removed with a series or a stamp are not restored: the catalogue comes back, who owned those stamps does not."
-msgstr "Los ítems de colección que se borraron con una serie o un sello no se recuperan: vuelve el catálogo, no quién tenía esos sellos."
+msgid ""
+"Collection items removed with a series or a stamp are not restored: the "
+"catalogue comes back, who owned those stamps does not."
+msgstr ""
+"Los ítems de colección que se borraron con una serie o un sello no se "
+"recuperan: vuelve el catálogo, no quién tenía esos sellos."
 
 #: datadesk/templates/datadesk/activity.html
 msgid "Revert"
@@ -788,12 +808,20 @@ msgid "Stamp"
 msgstr "Sello"
 
 #: datadesk/templates/datadesk/workbench.html
-msgid "Slash focuses the search, J and K move the selection, Enter opens the series and N starts a new one."
-msgstr "La barra diagonal lleva al buscador, J y K mueven la selección, Enter abre la serie y N crea una nueva."
+msgid ""
+"Slash focuses the search, J and K move the selection, Enter opens the series"
+" and N starts a new one."
+msgstr ""
+"La barra diagonal lleva al buscador, J y K mueven la selección, Enter abre "
+"la serie y N crea una nueva."
 
 #: datadesk/templates/datadesk/lookups.html
-msgid "Slash focuses the search and J and K move the selection. Two selected rows can be merged."
-msgstr "La barra diagonal lleva al buscador, J y K mueven la selección y N añade una fila. Dos filas seleccionadas se pueden fusionar."
+msgid ""
+"Slash focuses the search and J and K move the selection. Two selected rows "
+"can be merged."
+msgstr ""
+"La barra diagonal lleva al buscador, J y K mueven la selección y N añade una"
+" fila. Dos filas seleccionadas se pueden fusionar."
 
 #: datadesk/templates/datadesk/issue_workspace.html
 msgid "Delete this stamp"
@@ -929,3 +957,144 @@ msgstr "Quitar la fecha"
 #: datadesk/templates/datadesk/issue_workspace.html
 msgid "Today"
 msgstr "Hoy"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Catalogue prices"
+msgstr "Precios de catálogo"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Series without catalogue prices"
+msgstr "Series sin precios de catálogo"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Saved in this session:"
+msgstr "Guardadas en esta sesión:"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "of %(done)s series"
+msgstr "de %(done)s series"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "only what is pending"
+msgstr "solo lo que falta"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "every series, to correct one"
+msgstr "todas las series, para corregir una"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "There are no series to show."
+msgstr "No hay series que mostrar."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Every series has its catalogue prices. Nothing left to type."
+msgstr ""
+"Todas las series tienen sus precios de catálogo. No queda nada por teclear."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Browse every series"
+msgstr "Ver todas las series"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "printed"
+msgstr "tirados"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "series prices pending"
+msgstr "faltan precios de la serie"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "series prices set"
+msgstr "precios de la serie puestos"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "New price, whole series"
+msgstr "Precio nuevo de la serie"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Used price, whole series"
+msgstr "Precio usado de la serie"
+
+#. datadesk/templates/datadesk/prices.html
+msgid ""
+"The two prices of the series describe the complete set; the ones of each "
+"stamp, the piece on its own."
+msgstr ""
+"Los dos precios de la serie describen el conjunto completo; los de cada "
+"sello, la pieza suelta."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "No picture"
+msgstr "Sin imagen"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "New price of %(code)s"
+msgstr "Precio nuevo de %(code)s"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Used price of %(code)s"
+msgstr "Precio usado de %(code)s"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "This series has no stamps yet, so there is no price to type."
+msgstr "Esta serie aún no tiene sellos, así que no hay precios que teclear."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "next stamp"
+msgstr "sello siguiente"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "new / used"
+msgstr "nuevo / usado"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "save and follow"
+msgstr "guardar y seguir"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Skip"
+msgstr "Saltar"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Save without following"
+msgstr "Guardar sin seguir"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Save and follow"
+msgstr "Guardar y seguir"
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Prices saved."
+msgstr "Precios guardados."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "Some prices were refused. What is not marked was saved."
+msgstr "Algunos precios no se aceptaron. Lo que no está marcado se guardó."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "There is nothing to save."
+msgstr "No hay nada que guardar."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "The prices could not be saved."
+msgstr "No se pudieron guardar los precios."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "That is not a price."
+msgstr "Eso no es un precio."
+
+#. datadesk/templates/datadesk/prices.html
+msgid "There are prices typed but not saved on this series."
+msgstr "Hay precios escritos y sin guardar en esta serie."
+
+#. datadesk — plural
+msgid "%(count)s stamp to type"
+msgid_plural "%(count)s stamps to type"
+msgstr[0] "%(count)s sello por teclear"
+msgstr[1] "%(count)s sellos por teclear"
+
+#. datadesk — plural
+msgid "%(count)s stamp"
+msgid_plural "%(count)s stamps"
+msgstr[0] "%(count)s sello"
+msgstr[1] "%(count)s sellos"
