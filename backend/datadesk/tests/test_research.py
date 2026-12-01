@@ -13,7 +13,7 @@ from unittest.mock import patch
 import pytest
 from django.test import Client
 
-from datadesk.research import Proposal, SeriesMatch
+from datadesk.research import Creation, Proposal, SeriesMatch
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 from years_api.models import Year
@@ -220,6 +220,48 @@ class TestTheProposal:
 
 
 @pytest.mark.django_db
+class TestTheCreation:
+    """R3: when nothing matches, the answer can become a series."""
+
+    def test_every_value_is_offered_and_ticked(self, answer) -> None:
+        facts = {fact.key: fact for fact in Creation(answer).facts()}
+
+        assert facts["printer"].ticked is True
+        assert facts["printer"].current == ""
+        assert "artist" not in facts
+
+    def test_the_payload_holds_the_series_and_its_stamps(self, answer) -> None:
+        creation = Creation(answer, lambda key, name: 9)
+
+        payload = creation.payload(
+            {"name", "printer"}, {0}
+        )
+
+        assert payload["issue"]["name"] == "Castillos"
+        assert payload["issue"]["year"] == 2007
+        assert payload["issue"]["printer"] == 9
+        assert len(payload["stamps"]) == 1
+        stamp = payload["stamps"][0]
+        assert stamp["name"] == "Castillos"
+        assert stamp["edifil_code"] == "4349"
+        assert stamp["market_value_mnh"] == "2.50"
+
+    def test_unticked_rows_are_left_out(self, answer) -> None:
+        payload = Creation(answer).payload({"name"}, set())
+
+        assert set(payload["issue"]) == {"year", "name"}
+        assert payload["stamps"] == []
+
+    def test_a_series_needs_a_name_and_a_year(self, answer) -> None:
+        answer["issue_date"] = None
+
+        assert Creation(answer).missing()
+
+    def test_an_existing_name_and_year_is_a_duplicate(self, series, answer) -> None:
+        assert Creation(answer).duplicate() == series["issue"]
+
+
+@pytest.mark.django_db
 class TestTheScreen:
     """The page: the question, the proposal and the write."""
 
@@ -276,6 +318,66 @@ class TestTheScreen:
         assert series["issue"].perforation == "13 1/4 x 13"
         assert series["stamp"].market_value_mnh == Decimal("2.50")
         assert DataDeskChange.objects.filter(object_id=str(series["issue"].pk)).exists()
+
+    def test_a_research_with_no_match_offers_creation(
+        self, staff_client, series, answer
+    ) -> None:
+        answer["issue_name"] = "Serie Nueva"
+        answer["issue_date"] = "1999-05-05"
+        answer["stamps"][0]["edifil_code"] = "8888"
+        answer["stamps"][0]["fesofi_code"] = "8888"
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(RESEARCH_URL, {"name": "serie nueva"})
+
+        assert page.context["stage"] == "proposal"
+        assert page.context["creation"] is not None
+        assert not page.context["candidates"]
+
+    def test_creating_writes_the_series_and_its_stamps(
+        self, staff_client, series, answer
+    ) -> None:
+        """R3: the series and its stamps, in one transaction, audited."""
+        from datadesk.models import DataDeskChange
+
+        answer["issue_name"] = "Serie Nueva"
+        answer["issue_date"] = "1999-05-05"
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(RESEARCH_URL, {"name": "serie nueva"})
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {"action": "create", "fact": ["name"], "stamp": ["0"]},
+        )
+
+        created = Issue.objects.get(name="Serie Nueva")
+        assert page.context["stage"] == "result"
+        assert page.context["created"] is True
+        assert created.stamps.count() == 1
+        assert created.stamps.first().edifil_code == "4349"
+        assert DataDeskChange.objects.filter(object_id=str(created.pk)).exists()
+
+    def test_a_duplicate_is_refused_and_named(self, staff_client, series, answer) -> None:
+        """A series with that name and year appeared: refuse, with a link to it."""
+        answer["issue_name"] = "Serie Nueva"
+        answer["issue_date"] = "1999-05-05"
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(RESEARCH_URL, {"name": "serie nueva"})
+
+        # The database gained that series between the proposal and the write.
+        duplicate = Issue.objects.create(
+            year=Year.objects.create(year=1999), name="Serie Nueva", date="1999-05-05"
+        )
+
+        page = staff_client.post(
+            RESEARCH_URL, {"action": "create", "fact": ["name"], "stamp": ["0"]}
+        )
+
+        assert page.context["stage"] == "proposal"
+        assert page.context["duplicate"] == duplicate
+        assert Issue.objects.filter(name="Serie Nueva").count() == 1
 
     def test_nothing_ticked_writes_nothing(self, staff_client, series, answer) -> None:
         with patch("datadesk.views.research.SeriesResearch") as research:

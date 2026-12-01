@@ -1244,3 +1244,29 @@ msgid_plural ""
 "Applied %(applied)s of %(total)s changes; what was refused is listed below."
 msgstr[0] "Aplicados %(applied)s de %(total)s cambios; lo rechazado va abajo."
 msgstr[1] "Aplicados %(applied)s de %(total)s cambios; lo rechazado va abajo."
+
+msgid "Not in the database: this would create the series and its stamps."
+msgstr "No está en la base: esto crearía la serie y sus sellos."
+
+msgid "new series"
+msgstr "serie nueva"
+
+msgid "Create the series"
+msgstr "Crear la serie"
+
+msgid "The answer carries no series name."
+msgstr "La respuesta no trae nombre de serie."
+
+msgid "The answer carries no date, so the series has no year."
+msgstr "La respuesta no trae fecha, así que la serie no tiene año."
+
+msgid "That series already exists."
+msgstr "Esa serie ya existe."
+
+msgid "no face value: it will be created empty"
+msgstr "sin facial: se creará vacío"
+
+msgid "The series was created with %(count)s stamps."
+msgid_plural "The series was created with %(count)s stamps."
+msgstr[0] "La serie se creó con %(count)s sellos."
+msgstr[1] "La serie se creó con %(count)s sellos."

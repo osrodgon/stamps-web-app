@@ -1247,3 +1247,29 @@ msgstr[0] ""
 "Applied %(applied)s of %(total)s changes; what was refused is listed below."
 msgstr[1] ""
 "Applied %(applied)s of %(total)s changes; what was refused is listed below."
+
+msgid "Not in the database: this would create the series and its stamps."
+msgstr "Not in the database: this would create the series and its stamps."
+
+msgid "new series"
+msgstr "new series"
+
+msgid "Create the series"
+msgstr "Create the series"
+
+msgid "The answer carries no series name."
+msgstr "The answer carries no series name."
+
+msgid "The answer carries no date, so the series has no year."
+msgstr "The answer carries no date, so the series has no year."
+
+msgid "That series already exists."
+msgstr "That series already exists."
+
+msgid "no face value: it will be created empty"
+msgstr "no face value: it will be created empty"
+
+msgid "The series was created with %(count)s stamps."
+msgid_plural "The series was created with %(count)s stamps."
+msgstr[0] "The series was created with %(count)s stamps."
+msgstr[1] "The series was created with %(count)s stamps."

@@ -20,9 +20,9 @@ from django.views.generic import TemplateView
 
 from common.log.logger import Logger
 from datadesk.mixins import DataDeskAccessMixin
-from datadesk.research import Proposal, SeriesMatch
+from datadesk.research import Creation, Proposal, SeriesMatch
 from datadesk.service import Issue
-from datadesk.write import WriteError, apply_changes, create_lookup
+from datadesk.write import WriteError, apply_changes, create_lookup, create_series
 from ai_api.services.research import SeriesResearch
 from ai_api.sources.errors import SourceError, SourceNotFound
 
@@ -40,8 +40,11 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
 
     def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """Researches a series, or applies the ticks of the proposal on screen."""
-        if request.POST.get("action") == "apply":
+        action = request.POST.get("action")
+        if action == "apply":
             return self.__apply(request)
+        if action == "create":
+            return self.__create(request)
         return self.__research(request)
 
     # ------------------------------------------------------------------
@@ -93,6 +96,15 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             else [],
             "gaps": Proposal(answer, candidates[0]).gaps() if candidates else [],
         }
+
+        if not candidates:
+            creation = Creation(answer, self.__resolve)
+            context["creation"] = creation
+            context["facts"] = creation.facts()
+            context["stamps"] = creation.stamps()
+            context["count"] = len(creation.facts()) + len(creation.stamps())
+            request.session[SESSION_KEY] = json.dumps(answer, default=str)
+            return self.render_to_response(context)
 
         if len(candidates) == 1:
             proposal = Proposal(answer, candidates[0], self.__resolve)
@@ -152,6 +164,71 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             }
         )
         return self.render_to_response(context)
+
+    # ------------------------------------------------------------------
+    # Create
+    # ------------------------------------------------------------------
+
+    def __create(self, request: HttpRequest) -> HttpResponse:
+        """Writes the series and its stamps, in one transaction (R3)."""
+        answer = self.__answer_from_session(request)
+        if answer is None:
+            return self.render_to_response(
+                {
+                    "stage": "ask",
+                    "error": _("The proposal is gone. Research the series again."),
+                }
+            )
+
+        creation = Creation(answer, self.__resolve)
+        facts = set(request.POST.getlist("fact"))
+        stamps = {self.__int(value) for value in request.POST.getlist("stamp")}
+        payload = creation.payload(facts, stamps)
+
+        context = {
+            "stage": "proposal",
+            "answer": answer,
+            "creation": creation,
+            "facts": creation.facts(),
+            "stamps": creation.stamps(),
+            "count": len(facts) + len(stamps),
+        }
+
+        if creation.missing():
+            context["error"] = creation.missing()
+            return self.render_to_response(context)
+
+        duplicate = creation.duplicate()
+        if duplicate is not None:
+            context["error"] = _("That series already exists.")
+            context["duplicate_url"] = reverse(
+                "datadesk:issue_workspace", args=[duplicate.pk]
+            )
+            context["duplicate"] = duplicate
+            return self.render_to_response(context)
+
+        if not payload["stamps"] and not facts:
+            context["error"] = _("Nothing was ticked, so nothing was written.")
+            return self.render_to_response(context)
+
+        try:
+            created = create_series(payload, request.user)
+        except WriteError as error:
+            context["error"] = str(error)
+            return self.render_to_response(context)
+
+        return self.render_to_response(
+            {
+                "stage": "result",
+                "created": True,
+                "issue": created.issue,
+                "created_count": len(created.stamps),
+                "series_url": reverse(
+                    "datadesk:issue_workspace", args=[created.issue.pk]
+                ),
+                "activity_url": reverse("datadesk:activity"),
+            }
+        )
 
     # ------------------------------------------------------------------
     # Pieces
