@@ -1,0 +1,270 @@
+{% extends "datadesk/base.html" %}
+{% load i18n static %}
+
+{% block title %}DataDesk — {% translate "Research a series" %}{% endblock %}
+
+{% block breadcrumbs %}
+  <a href="{% url 'datadesk:issues' %}">{% translate "Issues" %}</a>
+  <span class="dd-crumb-sep">/</span>
+  <b>{% translate "Research a series" %}</b>
+{% endblock %}
+
+{% block content %}
+  <section class="dd-page dd-research-page">
+
+    {% comment %}
+      The question. A research takes seconds and costs model calls, so the line
+      under the box says so before the button is pressed.
+    {% endcomment %}
+    <form class="dd-card dd-research-ask" method="post" action="{% url 'datadesk:research' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="research">
+      <h1 class="dd-research-title">{% translate "Research a series" %}</h1>
+      <p class="dd-hint">
+        {% translate "The series is looked up in the Fesofi catalogue and the sources say what they know. You decide afterwards what is written." %}
+      </p>
+      <div class="dd-research-row">
+        <label class="dd-field dd-research-name">
+          <span class="dd-label">{% translate "Series or motive" %}</span>
+          <input class="dd-input" name="name" value="{{ name|default:'' }}"
+                 autocomplete="off" required autofocus>
+        </label>
+        <label class="dd-field dd-research-year">
+          <span class="dd-label">{% translate "Year" %}</span>
+          <input class="dd-input" name="date" value="{{ date|default:'' }}"
+                 inputmode="numeric" autocomplete="off">
+        </label>
+        <button class="dd-btn dd-btn-primary" type="submit">{% translate "Research" %}</button>
+      </div>
+      <p class="dd-hint">
+        {% translate "A request takes 10 to 25 s and spends one or more model calls; if the budget runs out the answer arrives marked as partial." %}
+      </p>
+    </form>
+
+    {% if error %}
+      <p class="dd-alert dd-alert-error">{{ error }}</p>
+    {% endif %}
+
+    {% if stage == "proposal" %}
+      {% if not candidates %}
+        <div class="dd-card dd-research-empty">
+          <p class="dd-empty">
+            {% translate "Nothing in the catalogue matches that name." %}
+          </p>
+        </div>
+      {% elif not issue %}
+        {% comment %}
+          Two series could be the one: both are shown with what tells them apart and
+          nobody chooses for the editor (the API reports a tie as a gap for the same
+          reason).
+        {% endcomment %}
+        <div class="dd-card dd-research-empty">
+          <p class="dd-empty">
+            {% translate "More than one series could be the one: open the right one and research it from there." %}
+          </p>
+          <ul class="dd-research-candidates">
+            {% for candidate in candidates %}
+              <li>
+                <a href="{% url 'datadesk:issue_workspace' candidate.pk %}">
+                  {{ candidate.name }}
+                </a>
+                <span class="dd-hint">{{ candidate.year.year }} · {{ candidate.stamps.count }} {% translate "stamps" %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <form class="dd-card dd-research-proposal" method="post"
+              action="{% url 'datadesk:research' %}" id="research-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="apply">
+          <input type="hidden" name="issue" value="{{ issue.pk }}">
+
+          <div class="dd-research-head">
+            <div>
+              <h2 class="dd-research-series">{{ issue.name }}</h2>
+              <p class="dd-hint">
+                {{ issue.year.year }}{% if issue.date %} · {{ issue.date|date:"j M Y" }}{% endif %}
+                · {{ stamps|length }} {% translate "stamps in the answer" %}
+              </p>
+              <p class="dd-research-chips">
+                <span class="dd-chip {% if reason == 'code' %}dd-chip-green{% else %}dd-chip-amber{% endif %}">
+                  {% if reason == "code" %}
+                    {% translate "matched by Fesofi code" %}
+                  {% else %}
+                    {% translate "matched by year and name" %}
+                  {% endif %}
+                </span>
+                <span class="dd-chip">{{ facts|length }} {% translate "fields" %}</span>
+              </p>
+            </div>
+            <a class="dd-research-open" href="{% url 'datadesk:issue_workspace' issue.pk %}">
+              ↗ {% translate "Open the series" %}
+            </a>
+          </div>
+
+          {% if sources %}
+            <div class="dd-research-block">
+              <h3 class="dd-section-title">{% translate "Where it comes from" %}</h3>
+              <div class="dd-research-sources">
+                {% for source in sources %}
+                  <span class="dd-research-source is-{{ source.status }}">
+                    <span class="dd-research-dot"></span>
+                    {{ source.source }} · {{ source.status }}
+                  </span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="dd-research-block">
+            <h3 class="dd-section-title">{% translate "What would be written" %}</h3>
+            <table class="dd-research-table">
+              <thead>
+                <tr>
+                  <th>{% translate "Field" %}</th>
+                  <th>{% translate "From the sources" %}</th>
+                  <th>{% translate "In the series now" %}</th>
+                  <th class="dd-research-tick">{% translate "Write" %}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for fact in facts %}
+                  <tr>
+                    <td class="dd-research-field">{{ fact.label }}</td>
+                    <td class="dd-research-incoming{% if not fact.incoming %} is-empty{% endif %}{% if fact.incoming and not fact.ticked %} is-kept{% endif %}">
+                      {{ fact.incoming|default:"—" }}
+                    </td>
+                    <td class="dd-research-current">{{ fact.current|default:"—" }}</td>
+                    <td class="dd-research-tick">
+                      {% if fact.incoming %}
+                        <input type="checkbox" class="dd-check" name="fact"
+                               value="{{ fact.key }}" id="fact-{{ fact.key }}"
+                               {% if fact.ticked %}checked{% endif %}>
+                      {% else %}
+                        <span class="dd-hint" title="{% translate 'No source supports it' %}">—</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% if answer.description_source == "llm" %}
+              <p class="dd-hint">{% translate "The description is written by the model from the facts, not quoted from the catalogue." %}</p>
+            {% endif %}
+          </div>
+
+          <div class="dd-research-block">
+            <h3 class="dd-section-title">{% translate "Stamps and prices" %}</h3>
+            <table class="dd-research-table dd-research-stamps">
+              <thead>
+                <tr>
+                  <th class="dd-research-tick">{% translate "Write" %}</th>
+                  <th>{% translate "Edifil" %}</th>
+                  <th>{% translate "Fesofi" %}</th>
+                  <th>{% translate "Name and description" %}</th>
+                  <th>{% translate "Colour" %}</th>
+                  <th class="dd-research-money">{% translate "New" %}</th>
+                  <th class="dd-research-money">{% translate "Used" %}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in stamps %}
+                  <tr>
+                    <td class="dd-research-tick">
+                      {% if row.row %}
+                        <input type="checkbox" class="dd-check" name="stamp"
+                               value="{{ row.row.pk }}" id="stamp-{{ row.row.pk }}"
+                               {% if row.ticked %}checked{% endif %}>
+                      {% else %}
+                        <span class="dd-hint" title="{% translate 'Creating stamps comes later' %}">—</span>
+                      {% endif %}
+                    </td>
+                    <td class="dd-mono">{{ row.edifil|default:"—" }}</td>
+                    <td class="dd-mono">{{ row.fesofi|default:"—" }}</td>
+                    <td class="dd-research-name-cell">
+                      {{ row.name|default:"—" }}
+                      {% if row.description %}
+                        <small class="dd-hint dd-clamp" title="{{ row.description }}">{{ row.description }}</small>
+                      {% endif %}
+                      {% if not row.row %}
+                        <small class="dd-hint">{% translate "not in the series yet" %}</small>
+                      {% endif %}
+                    </td>
+                    <td>{{ row.color|default:"—" }}</td>
+                    <td class="dd-research-money">
+                      {{ row.mnh|default_if_none:"—" }}
+                      {% if row.current_mnh is not None %}
+                        <small class="dd-hint">{{ row.current_mnh }}</small>
+                      {% endif %}
+                    </td>
+                    <td class="dd-research-money">
+                      {{ row.used|default_if_none:"—" }}
+                      {% if row.current_used is not None %}
+                        <small class="dd-hint">{{ row.current_used }}</small>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="7" class="dd-empty">{% translate "The answer carries no stamps." %}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {% if gaps %}
+            <div class="dd-research-block">
+              <h3 class="dd-section-title">{% translate "What no source supports" %}</h3>
+              <ul class="dd-research-gaps">
+                {% for gap in gaps %}
+                  <li><b>{{ gap.field }}</b>: {{ gap.reason }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="dd-research-foot">
+            <p class="dd-hint">{% translate "It writes one commit: the activity screen shows it and can revert it." %}</p>
+            <button class="dd-btn dd-btn-primary" type="submit">
+              {% translate "Apply what is ticked" %} (<span id="tick-count">{{ count }}</span>)
+            </button>
+          </div>
+        </form>
+      {% endif %}
+    {% endif %}
+
+    {% if stage == "result" %}
+      <div class="dd-card dd-research-result">
+        <h2 class="dd-research-series">{{ issue.name }}</h2>
+        <p class="dd-alert {% if refused %}dd-alert-error{% else %}dd-alert-ok{% endif %}">
+          {% if refused %}
+            {% blocktranslate with applied=applied total=changes|length %}Applied {{ applied }} of {{ total }} changes; what was refused is listed below.{% endblocktranslate %}
+          {% else %}
+            {% blocktranslate with applied=applied %}Applied {{ applied }} changes.{% endblocktranslate %}
+          {% endif %}
+        </p>
+        {% if rejected %}
+          <ul class="dd-research-gaps">
+            {% for row in rejected %}
+              <li>
+                <b>#{{ row.index }}</b>:
+                {% for field, messages in row.errors.items %}
+                  {{ field }} — {{ messages.0 }}
+                {% endfor %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        <div class="dd-research-row">
+          <a class="dd-btn" href="{{ series_url }}">↗ {% translate "Open the series" %}</a>
+          <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:research' %}">{% translate "Research another" %}</a>
+          <a class="dd-btn dd-btn-ghost" href="{{ activity_url }}">{% translate "See the commit in the activity" %}</a>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'datadesk/research.js' %}?v={{ datadesk_asset_version }}"></script>
+{% endblock %}

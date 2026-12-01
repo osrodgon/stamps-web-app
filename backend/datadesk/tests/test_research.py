@@ -1,0 +1,308 @@
+"""R2: the research screen — which series, what would be written, and the write.
+
+The pipeline itself is R1 and tested there; this file is about the two decisions
+that belong to DataDesk: matching the answer to a series of the database, and
+turning the ticks of the panel into the change set the writer already accepts.
+"""
+
+import json
+from datetime import date
+from decimal import Decimal
+from unittest.mock import patch
+
+import pytest
+from django.test import Client
+
+from datadesk.research import Proposal, SeriesMatch
+from issues_api.models import Issue
+from stamps_api.models import Stamp
+from years_api.models import Year
+
+RESEARCH_URL = "/datadesk/research/"
+
+
+@pytest.fixture
+def staff_client(mounted, django_user_model) -> Client:
+    """A logged-in staff client."""
+    django_user_model.objects.create_user(
+        username="curator", password="s3cret-pass", is_staff=True
+    )
+    client = Client()
+    client.login(username="curator", password="s3cret-pass")
+    return client
+
+
+@pytest.fixture
+def series(db) -> dict:
+    """One series with a stamp that a research answer can point at."""
+    year = Year.objects.create(year=2007)
+    issue = Issue.objects.create(
+        year=year,
+        date=date(2007, 9, 10),
+        name="Castillos",
+        perforation="",
+        total_printed=None,
+    )
+    stamp = Stamp.objects.create(
+        issue=issue,
+        name="Alcázar",
+        face_value="5 PTA",
+        edifil_code="4349",
+        fesofi_code="7001",
+    )
+    return {"issue": issue, "stamp": stamp}
+
+
+@pytest.fixture
+def answer() -> dict:
+    """A research answer with something to write and something that is already there."""
+    return {
+        "issue_name": "Castillos",
+        "description": "Una serie de castillos.",
+        "description_source": "llm",
+        "issue_date": "2007-09-10",
+        "artist": "n/a",
+        "printer": "FNMT",
+        "print_type": "Offset",
+        "perforation": "13 1/4 x 13",
+        "paper_type": None,
+        "stamp_type": "n/a",
+        "notes": None,
+        "total_printed": 100000,
+        "market_value_mnh": None,
+        "market_value_used": None,
+        "sources": [{"source": "fesofi", "status": "ok"}],
+        "observations": [],
+        "valuation": None,
+        "partial": False,
+        "gaps": [{"field": "artist", "reason": "No source supports this value."}],
+        "stamps": [
+            {
+                "edifil_code": "4349",
+                "fesofi_code": "7001",
+                "face_value": "5 PTA",
+                "description": "Alcázar de Segovia",
+                "description_source": "llm",
+                "color": "Multicolor",
+                "market_value_mnh": 2.5,
+                "market_value_used": 1.25,
+            }
+        ],
+    }
+
+
+@pytest.mark.django_db
+class TestTheMatch:
+    """A series is matched by the Fesofi code of its stamps, then by year and name."""
+
+    def test_by_code(self, series) -> None:
+        answer = {
+            "issue_name": "Otro nombre",
+            "issue_date": "2007-01-01",
+            "stamps": [{"fesofi_code": "7001"}],
+        }
+
+        match = SeriesMatch(answer)
+
+        assert match.issue() == series["issue"]
+        assert match.reason() == "code"
+
+    def test_by_year_and_name_when_no_code_matches(self, series, answer) -> None:
+        answer["stamps"] = [{"edifil_code": "9999"}]
+
+        match = SeriesMatch(answer)
+
+        assert match.issue() == series["issue"]
+        assert match.reason() == "name"
+
+    def test_two_candidates_are_shown_and_not_chosen(self, series) -> None:
+        other = Issue.objects.create(
+            year=Year.objects.get(year=2007), name="Otro", date=date(2007, 5, 5)
+        )
+        Stamp.objects.create(
+            issue=other, name="X", face_value="1", fesofi_code="7001"
+        )
+
+        match = SeriesMatch({"stamps": [{"fesofi_code": "7001"}]})
+
+        assert match.issue() is None
+        assert len(match.candidates()) == 2
+
+    def test_nothing_matches_nothing(self, db) -> None:
+        assert SeriesMatch({"issue_name": "Nada", "stamps": []}).candidates() == []
+
+
+@pytest.mark.django_db
+class TestTheProposal:
+    """What the panel offers: a box per field, ticked only when there is room."""
+
+    def test_an_empty_field_is_offered_ticked(self, series, answer) -> None:
+        facts = {fact.key: fact for fact in Proposal(answer, series["issue"]).facts()}
+
+        assert facts["perforation"].ticked is True
+        assert facts["perforation"].incoming == "13 1/4 x 13"
+
+    def test_a_field_with_a_value_is_offered_unticked(self, series, answer) -> None:
+        facts = {fact.key: fact for fact in Proposal(answer, series["issue"]).facts()}
+
+        assert facts["name"].ticked is False
+        assert facts["name"].current == "Castillos"
+
+    def test_what_a_source_does_not_carry_has_no_box(self, series, answer) -> None:
+        facts = {fact.key: fact for fact in Proposal(answer, series["issue"]).facts()}
+
+        assert facts["artist"].incoming is None
+        assert facts["paper_type"].incoming is None
+
+    def test_the_change_set_holds_only_what_is_ticked(self, series, answer) -> None:
+        proposal = Proposal(answer, series["issue"])
+
+        changes = proposal.changes({"perforation", "total_printed"}, {series["stamp"].pk})
+
+        issue_change = changes[0]
+        assert issue_change["model"] == "issue"
+        assert issue_change["patch"] == {
+            "perforation": "13 1/4 x 13",
+            "total_printed": 100000,
+        }
+        stamp_change = changes[1]
+        assert stamp_change["object_id"] == series["stamp"].pk
+        assert stamp_change["patch"]["market_value_mnh"] == "2.50"
+        assert stamp_change["patch"]["description"] == "Alcázar de Segovia"
+
+    def test_the_row_takes_the_name_of_the_stamp_and_its_description_below(
+        self, series, answer
+    ) -> None:
+        """A description from the sources can be a paragraph; the name is the row's."""
+        rows = Proposal(answer, series["issue"]).stamps()
+
+        assert rows[0]["name"] == "Alcázar"
+        assert rows[0]["description"] == "Alcázar de Segovia"
+
+    def test_a_description_the_series_already_has_is_not_repeated(
+        self, series, answer
+    ) -> None:
+        """The model copies the series' text into every stamp; it is shown once."""
+        answer["stamps"][0]["description"] = answer["description"]
+
+        rows = Proposal(answer, series["issue"]).stamps()
+
+        assert rows[0]["description"] is None
+
+    def test_a_stamp_outside_the_series_is_not_offered(self, series, answer) -> None:
+        answer["stamps"][0]["edifil_code"] = "0000"
+        answer["stamps"][0]["fesofi_code"] = "0000"
+
+        rows = Proposal(answer, series["issue"]).stamps()
+
+        assert rows[0]["row"] is None
+        assert rows[0]["ticked"] is False
+
+    def test_the_face_value_is_only_offered_when_it_is_empty(self, series, answer) -> None:
+        """The stamp already has one: the answer does not overwrite it."""
+        proposal = Proposal(answer, series["issue"])
+
+        changes = proposal.changes(set(), {series["stamp"].pk})
+
+        assert "face_value" not in changes[0]["patch"]
+
+    def test_a_lookup_is_resolved_through_the_callable(self, series, answer) -> None:
+        resolved = []
+        proposal = Proposal(
+            answer, series["issue"], lambda key, name: resolved.append((key, name)) or 9
+        )
+
+        changes = proposal.changes({"printer", "print_type", "artist"}, set())
+
+        assert changes[0]["patch"]["printer"] == 9
+        assert ("printer", "FNMT") in resolved
+        assert ("artist", "n/a") not in resolved
+
+
+@pytest.mark.django_db
+class TestTheScreen:
+    """The page: the question, the proposal and the write."""
+
+    def test_the_gate(self, mounted) -> None:
+        assert Client().get(RESEARCH_URL).status_code == 302
+
+    def test_it_opens_on_the_question(self, staff_client) -> None:
+        answer = staff_client.get(RESEARCH_URL)
+
+        assert answer.status_code == 200
+        assert answer.context["stage"] == "ask"
+
+    def test_the_research_renders_the_proposal(self, staff_client, series, answer) -> None:
+        with patch(
+            "datadesk.views.research.SeriesResearch"
+        ) as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(RESEARCH_URL, {"name": "castillos", "date": "2007"})
+
+        assert page.context["stage"] == "proposal"
+        assert page.context["issue"] == series["issue"]
+        assert page.context["reason"] == "code"
+
+    def test_a_name_with_no_match_says_so(self, staff_client, answer) -> None:
+        answer["issue_name"] = "No existe"
+        answer["stamps"] = []
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(RESEARCH_URL, {"name": "zzzz"})
+
+        assert page.context["stage"] == "proposal"
+        assert not page.context["candidates"]
+
+    def test_the_ticks_are_written_and_audited(self, staff_client, series, answer) -> None:
+        from datadesk.models import DataDeskChange
+
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(RESEARCH_URL, {"name": "castillos", "date": "2007"})
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "apply",
+                "issue": series["issue"].pk,
+                "fact": ["perforation"],
+                "stamp": [series["stamp"].pk],
+            },
+        )
+
+        series["issue"].refresh_from_db()
+        series["stamp"].refresh_from_db()
+        assert page.context["stage"] == "result"
+        assert series["issue"].perforation == "13 1/4 x 13"
+        assert series["stamp"].market_value_mnh == Decimal("2.50")
+        assert DataDeskChange.objects.filter(object_id=str(series["issue"].pk)).exists()
+
+    def test_nothing_ticked_writes_nothing(self, staff_client, series, answer) -> None:
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(RESEARCH_URL, {"name": "castillos", "date": "2007"})
+
+        page = staff_client.post(
+            RESEARCH_URL, {"action": "apply", "issue": series["issue"].pk}
+        )
+
+        series["issue"].refresh_from_db()
+        assert page.context["stage"] == "proposal"
+        assert series["issue"].perforation == ""
+
+    def test_an_apply_without_the_proposal_asks_again(self, staff_client, series) -> None:
+        page = staff_client.post(
+            RESEARCH_URL, {"action": "apply", "issue": series["issue"].pk}
+        )
+
+        assert page.context["stage"] == "ask"
+        assert page.context["error"]
+
+    def test_the_answer_survives_in_the_session(self, staff_client, series, answer) -> None:
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(RESEARCH_URL, {"name": "castillos", "date": "2007"})
+
+        stored = staff_client.session["datadesk.research"]
+
+        assert json.loads(stored)["issue_name"] == "Castillos"

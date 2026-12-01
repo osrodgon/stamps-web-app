@@ -357,6 +357,27 @@ class TestThePicturePlate:
         assert "box-shadow: 0 0 0 1px var(--dd-plate-edge)" in rule
 
 
+class TestTheResearchScreen:
+    """R2's panel follows its mockup: a tick per row, on the app's own control."""
+
+    def stylesheet(self) -> str:
+        path = settings.BASE_DIR / "datadesk" / "static" / "datadesk"
+        return (path / "datadesk.css").read_text(encoding="utf-8")
+
+    def rule(self, selector: str) -> str:
+        return self.stylesheet().split(selector + " {", 1)[1].split("}", 1)[0]
+
+    def test_the_tick_wears_the_brand_colour(self) -> None:
+        """A native checkbox is fine; the colour is what makes it ours."""
+        rule = self.rule(".dd-check")
+
+        assert "accent-color: var(--dd-navy)" in rule
+        assert "cursor: pointer" in rule
+
+    def test_the_money_of_a_stamp_is_right_aligned(self) -> None:
+        assert "text-align: right" in self.rule(".dd-research-money")
+
+
 class TestThePriceScreen:
     """The catalogue-price screen follows the mockup it was drawn from.
 

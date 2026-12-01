@@ -1,0 +1,207 @@
+"""The research screen: ask the AI API about a series and apply what holds.
+
+The pipeline (R1) is called in process, so the screen needs no HTTP client and no
+master key; the writing goes through the same `apply_changes()` the rest of DataDesk
+uses, so the audit trail, the activity screen and the revert are the same ones.
+
+A research takes seconds and costs model calls, so it runs on the form post and the
+page renders the answer — no polling, no JSON endpoint to keep in step. The answer
+is kept in the session between the proposal and the apply, because the apply must
+not pay for the research twice.
+"""
+
+import json
+from typing import Any, Dict, List, Optional
+
+from django.http import HttpRequest, HttpResponse
+from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
+from django.views.generic import TemplateView
+
+from common.log.logger import Logger
+from datadesk.mixins import DataDeskAccessMixin
+from datadesk.research import Proposal, SeriesMatch
+from datadesk.service import Issue
+from datadesk.write import WriteError, apply_changes, create_lookup
+from ai_api.services.research import SeriesResearch
+from ai_api.sources.errors import SourceError, SourceNotFound
+
+SESSION_KEY = "datadesk.research"
+
+
+class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
+    """One screen, three states: the question, the proposal and the result."""
+
+    template_name = "datadesk/research.html"
+
+    def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        """Renders the question."""
+        return self.render_to_response({"stage": "ask"})
+
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        """Researches a series, or applies the ticks of the proposal on screen."""
+        if request.POST.get("action") == "apply":
+            return self.__apply(request)
+        return self.__research(request)
+
+    # ------------------------------------------------------------------
+    # Research
+    # ------------------------------------------------------------------
+
+    def __research(self, request: HttpRequest) -> HttpResponse:
+        """Calls the pipeline and renders what it answered."""
+        name = (request.POST.get("name") or "").strip()
+        date = (request.POST.get("date") or "").strip()
+        if not name:
+            return self.render_to_response(
+                {"stage": "ask", "error": _("Write the name of a series.")}
+            )
+
+        try:
+            answer = SeriesResearch().research(name, date)
+        except SourceNotFound as error:
+            return self.render_to_response(
+                {"stage": "ask", "name": name, "date": date, "error": str(error)}
+            )
+        except SourceError as error:
+            self.log.warning(f"Research failed for {name}: {error}")
+            return self.render_to_response(
+                {"stage": "ask", "name": name, "date": date, "error": str(error)}
+            )
+        except Exception as error:  # noqa: BLE001 — the pipeline raises its own errors
+            self.log.error(f"Research failed for {name}: {error}")
+            return self.render_to_response(
+                {
+                    "stage": "ask",
+                    "name": name,
+                    "date": date,
+                    "error": _("The research could not be completed. Try again."),
+                }
+            )
+
+        match = SeriesMatch(answer)
+        candidates: List[Issue] = match.candidates()
+        context: Dict[str, Any] = {
+            "stage": "proposal",
+            "name": name,
+            "date": date,
+            "answer": answer,
+            "candidates": candidates,
+            "reason": match.reason(),
+            "sources": Proposal(answer, candidates[0]).sources()
+            if candidates
+            else [],
+            "gaps": Proposal(answer, candidates[0]).gaps() if candidates else [],
+        }
+
+        if len(candidates) == 1:
+            proposal = Proposal(answer, candidates[0], self.__resolve)
+            context["issue"] = candidates[0]
+            context["proposal"] = proposal
+            context["facts"] = proposal.facts()
+            context["stamps"] = proposal.stamps()
+            context["count"] = proposal.count(
+                {fact.key for fact in proposal.facts() if fact.ticked},
+                {row["row"].pk for row in proposal.stamps() if row["ticked"] and row["row"]},
+            )
+            request.session[SESSION_KEY] = json.dumps(answer, default=str)
+
+        return self.render_to_response(context)
+
+    # ------------------------------------------------------------------
+    # Apply
+    # ------------------------------------------------------------------
+
+    def __apply(self, request: HttpRequest) -> HttpResponse:
+        """Writes the ticked rows of the proposal, one commit."""
+        answer = self.__answer_from_session(request)
+        issue = Issue.objects.filter(pk=self.__int(request.POST.get("issue"))).first()
+        if answer is None or issue is None:
+            return self.render_to_response(
+                {
+                    "stage": "ask",
+                    "error": _("The proposal is gone. Research the series again."),
+                }
+            )
+
+        proposal = Proposal(answer, issue, self.__resolve)
+        facts = set(request.POST.getlist("fact"))
+        stamps = {self.__int(value) for value in request.POST.getlist("stamp")}
+        changes = proposal.changes(facts, stamps)
+
+        if not changes:
+            return self.__researched(
+                request, issue, _("Nothing was ticked, so nothing was written.")
+            )
+
+        try:
+            result = apply_changes(changes, request.user)
+        except WriteError as error:
+            return self.__researched(request, issue, str(error))
+
+        context = self.__researched_context(issue)
+        context.update(
+            {
+                "stage": "result",
+                "issue": issue,
+                "applied": result.applied,
+                "rejected": result.rejected,
+                "commit_id": result.commit_id,
+                "changes": changes,
+                "refused": bool(result.rejected),
+            }
+        )
+        return self.render_to_response(context)
+
+    # ------------------------------------------------------------------
+    # Pieces
+    # ------------------------------------------------------------------
+
+    def __answer_from_session(self, request: HttpRequest) -> Optional[Dict[str, Any]]:
+        """The answer kept between the proposal and the apply, if it is still there."""
+        raw = request.session.get(SESSION_KEY)
+        if not raw:
+            return None
+        try:
+            return json.loads(raw)
+        except (TypeError, ValueError):
+            return None
+
+    def __resolve(self, key: str, name: str) -> int:
+        """Turns a name from the sources into the id of a reference row."""
+        return create_lookup(key, name, self.request.user).row.pk
+
+    def __researched(
+        self, request: HttpRequest, issue: Issue, error: Any
+    ) -> HttpResponse:
+        """The proposal again, with something said on top."""
+        answer = self.__answer_from_session(request) or {}
+        proposal = Proposal(answer, issue, self.__resolve)
+        context = {
+            "stage": "proposal",
+            "issue": issue,
+            "proposal": proposal,
+            "facts": proposal.facts(),
+            "stamps": proposal.stamps(),
+            "sources": proposal.sources(),
+            "gaps": proposal.gaps(),
+            "candidates": [issue],
+            "reason": "code",
+            "error": error,
+        }
+        return self.render_to_response(context)
+
+    def __researched_context(self, issue: Issue) -> Dict[str, Any]:
+        """What the result page needs about the series it wrote to."""
+        return {
+            "series_url": reverse("datadesk:issue_workspace", args=[issue.pk]),
+            "activity_url": reverse("datadesk:activity"),
+        }
+
+    @staticmethod
+    def __int(value: Any) -> Optional[int]:
+        """An integer from the form, or None when it is not one."""
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None

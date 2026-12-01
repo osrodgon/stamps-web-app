@@ -44,7 +44,9 @@ log: `archive/datadesk-implementation-plan.md`.
 per stamp, and the stamp description in the row) · R1 the pipeline to a service · R2 the screen
 by name, updating · R3 create · R4 blocks by name · R5 lookup by Fesofi code · R6 blocks by
 range · R7 keep the evidence. **R1 done** (the pipeline is `ai_api/services/research.py`, two
-classes, and the view only calls it; 6 new tests). Next: R2.
+classes, and the view only calls it; 6 new tests). **R2 done** (`/datadesk/research/`: by
+name, matched by code, ticks per field and per stamp, written through `/apply`; 23 new
+tests). Next: R3 (create).
 
 
 - [ ] **Research a series from DataDesk and apply what the sources support** (asked 2026-12-01).

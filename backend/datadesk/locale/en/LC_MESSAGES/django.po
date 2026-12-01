@@ -1112,3 +1112,138 @@ msgstr "%(count)s stamp without a price"
 
 msgid "%(count)s stamps without a price"
 msgstr "%(count)s stamps without a price"
+
+msgid "Research a series"
+msgstr "Research a series"
+
+msgid ""
+"The series is looked up in the Fesofi catalogue and the sources say what "
+"they know. You decide afterwards what is written."
+msgstr ""
+"The series is looked up in the Fesofi catalogue and the sources say what "
+"they know. You decide afterwards what is written."
+
+msgid "Series or motive"
+msgstr "Series or motive"
+
+msgid "Research"
+msgstr "Research"
+
+msgid ""
+"A request takes 10 to 25 s and spends one or more model calls; if the budget"
+" runs out the answer arrives marked as partial."
+msgstr ""
+"A request takes 10 to 25 s and spends one or more model calls; if the budget"
+" runs out the answer arrives marked as partial."
+
+msgid "Write the name of a series."
+msgstr "Write the name of a series."
+
+msgid "The research could not be completed. Try again."
+msgstr "The research could not be completed. Try again."
+
+msgid "The proposal is gone. Research the series again."
+msgstr "The proposal is gone. Research the series again."
+
+msgid "Nothing was ticked, so nothing was written."
+msgstr "Nothing was ticked, so nothing was written."
+
+msgid "Nothing in the catalogue matches that name."
+msgstr "Nothing in the catalogue matches that name."
+
+msgid ""
+"More than one series could be the one: open the right one and research it "
+"from there."
+msgstr ""
+"More than one series could be the one: open the right one and research it "
+"from there."
+
+msgid "stamps in the answer"
+msgstr "stamps in the answer"
+
+msgid "matched by Fesofi code"
+msgstr "matched by Fesofi code"
+
+msgid "matched by year and name"
+msgstr "matched by year and name"
+
+msgid "fields"
+msgstr "fields"
+
+msgid "Where it comes from"
+msgstr "Where it comes from"
+
+msgid "What would be written"
+msgstr "What would be written"
+
+msgid "Field"
+msgstr "Field"
+
+msgid "From the sources"
+msgstr "From the sources"
+
+msgid "In the series now"
+msgstr "In the series now"
+
+msgid "Write"
+msgstr "Write"
+
+msgid "No source supports it"
+msgstr "No source supports it"
+
+msgid ""
+"The description is written by the model from the facts, not quoted from the "
+"catalogue."
+msgstr ""
+"The description is written by the model from the facts, not quoted from the "
+"catalogue."
+
+msgid "Stamps and prices"
+msgstr "Stamps and prices"
+
+msgid "Name and description"
+msgstr "Name and description"
+
+msgid "Colour"
+msgstr "Colour"
+
+msgid "Creating stamps comes later"
+msgstr "Creating stamps comes later"
+
+msgid "not in the series yet"
+msgstr "not in the series yet"
+
+msgid "The answer carries no stamps."
+msgstr "The answer carries no stamps."
+
+msgid "What no source supports"
+msgstr "What no source supports"
+
+msgid "It writes one commit: the activity screen shows it and can revert it."
+msgstr "It writes one commit: the activity screen shows it and can revert it."
+
+msgid "Apply what is ticked"
+msgstr "Apply what is ticked"
+
+msgid "Research another"
+msgstr "Research another"
+
+msgid "See the commit in the activity"
+msgstr "See the commit in the activity"
+
+msgid "stamps"
+msgstr "stamps"
+
+msgid "Applied %(applied)s changes."
+msgid_plural "Applied %(applied)s changes."
+msgstr[0] "Applied %(applied)s changes."
+msgstr[1] "Applied %(applied)s changes."
+
+msgid ""
+"Applied %(applied)s of %(total)s changes; what was refused is listed below."
+msgid_plural ""
+"Applied %(applied)s of %(total)s changes; what was refused is listed below."
+msgstr[0] ""
+"Applied %(applied)s of %(total)s changes; what was refused is listed below."
+msgstr[1] ""
+"Applied %(applied)s of %(total)s changes; what was refused is listed below."

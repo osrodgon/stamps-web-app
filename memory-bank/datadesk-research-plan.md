@@ -6,7 +6,8 @@ what holds — update the series that exists or create the one that does not.
 **Status:** plan (2026-12-01). **R0 done** — the drawing is
 `memory-bank/mockups/datadesk-research.html` (with three `.png`, one per state).
 **R1 done** — the pipeline is `ai_api/services/research.py` and the view only calls it.
-Next: R2. The first version uses what the AI API already does (search by name); the
+**R2 done** — `/datadesk/research/` researches by name, matches the series and writes what
+is ticked. Next: R3 (create). The first version uses what the AI API already does (search by name); the
 Fesofi-code lookup and the block by range come after.
 
 ## 1. What it is, and what it is not
@@ -125,7 +126,7 @@ payload validation, `@extend_schema` and an error-to-status map; it instantiates
   modules whose patches moved with the code, `ai_api/README.md`.
 - `manage.py check`, `spectacular` and the 322 tests of the module green.
 
-### R2 — the screen: search by name, review, update · M
+### R2 — the screen: search by name, review, update · M · **done 2026-12-01**
 
 `/datadesk/research/`: a box for the name (and optionally the year), `Research`, and the
 proposal underneath. It finds the series **already in the database** — by the Fesofi
@@ -142,6 +143,22 @@ values. Creating is refused here with a pointer to R3.
   fields; the panel says how long the request took and which sources answered.
 - Tests: the matching (by code, by name+year, ambiguous → two candidates), the write
   (a real `/apply` with the fields), empty never overwrites, and the layout pins.
+
+**What building it settled** (2026-12-01):
+
+- The research runs on the **form post** (no JSON endpoint, no polling) and the answer is
+  kept in the **session** between the proposal and the apply, so the apply never pays for
+  the research twice.
+- `SeriesMatch` looks for the stamps' **Fesofi or Edifil code** (a real answer for
+  `isabel ii 1850` carries both), and only then by **year and name with `icontains`**,
+  because the database names a series `Castillos de España 2007` where the source says
+  `Castillos`. Two candidates are listed and nobody chooses.
+- The stamp rows take the **name of the catalogue row** and put the sources' description
+  under it, clamped to two lines — the model repeats the series' description in every
+  stamp, and the same paragraph five times was making the table unreadable. When the
+  stamp's description is the series' own, it is not repeated at all.
+- Tested live against the real API with `isabel ii 1850`: matched by Fesofi code, five
+  stamps, seven rows ticked, and the budget gap and the "no price" gap both visible.
 
 ### R3 — create when nothing matches · M
 
