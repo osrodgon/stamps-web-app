@@ -9,7 +9,8 @@ what holds — update the series that exists or create the one that does not.
 **R2 done** — `/datadesk/research/` researches by name, matches the series and writes what
 is ticked. **R3 done** — when nothing matches, the same panel creates the series and its
 stamps. **R4 done** — a list of names runs one request per line and writes only the defaults.
-**R5 done** — a Fesofi code identifies the series by itself. Next: R6 (blocks by range). The first version uses what the AI API already does (search by name); the
+**R5 done** — a Fesofi code identifies the series by itself. **R6 done** — a range of codes
+walks only the codes no series has covered. Next: R7 (keep the evidence). The first version uses what the AI API already does (search by name); the
 Fesofi-code lookup and the block by range come after.
 
 ## 1. What it is, and what it is not
@@ -237,13 +238,29 @@ per-series result (updated / skipped / failed). Each series is applied as it arr
   1986 in our database and *Deportes* in Fesofi's catalogue, which is exactly why the code is asked
   with its source and not trusted as an identity of ours.
 
-### R6 — block by Fesofi range · M
+### R6 — block by Fesofi range · M · **done 2026-12-01**
 
 `from` / `to` codes: the browser walks the range and, for each code **not yet covered by a
 series already resolved**, asks. Every resolved series marks its own codes as covered, so
 the calls are the number of distinct series in the range — one for 1–6 if they are all the
 same series, two if 6 opens another. Codes with no entry are counted and reported, not
 hidden.
+
+**What building it settled** (2026-12-01):
+
+- The range is built **on the server** (`CodeRange`) and handed to the page as JSON, so the
+  padding, the width rule and the cap live in one place and are tested without a screen: `0001`
+  to `0006` walks `0001`…`0006`, a range that mixes widths is refused rather than renumbered, and
+  more than **500 codes** is refused with the number — a typo from `1` to `99999999` would spend
+  an hour of model calls.
+- The codes that mark the rest covered come from **our own stamps first** and from the answer
+  after: we hold the authoritative list of the series' codes, and the model copies codes and can
+  leave one out. A series that is **not in the database** still reports its codes, so the walk
+  skips them instead of asking again.
+- Live in Chromium with `0001-0006`: **two requests for six codes**, both landing on *Isabel II*.
+  The second one is real and not a bug: `0006` is a code of that series in Fesofi's catalogue
+  that we do not hold, so nothing covered it — and the walk asks for it because it cannot know.
+  That is the limit of the promise "one call per series": it holds for the codes we can see.
 
 ### R7 — keep the evidence · S (optional, decided after R2)
 

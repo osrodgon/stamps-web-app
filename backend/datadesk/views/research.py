@@ -20,7 +20,7 @@ from django.views.generic import TemplateView
 
 from common.log.logger import Logger
 from datadesk.mixins import DataDeskAccessMixin
-from datadesk.research import Creation, LookupResolver, Proposal, SeriesMatch
+from datadesk.research import CodeRange, Creation, LookupResolver, Proposal, SeriesMatch
 from datadesk.service import Issue
 from datadesk.write import WriteError, apply_changes, create_series
 from ai_api.services.research import SeriesResearch
@@ -45,6 +45,8 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             return self.__apply(request)
         if action == "create":
             return self.__create(request)
+        if action == "range":
+            return self.__range(request)
         return self.__research(request)
 
     # ------------------------------------------------------------------
@@ -174,6 +176,38 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             }
         )
         return self.render_to_response(context)
+
+    # ------------------------------------------------------------------
+    # Range
+    # ------------------------------------------------------------------
+
+    def __range(self, request: HttpRequest) -> HttpResponse:
+        """Checks a range of Fesofi codes and hands the walk the list (R6).
+
+        The walk itself is the browser's, one request per code not yet covered; the
+        list is built here so the padding, the width and the cap live in one place
+        and can be tested without a screen.
+        """
+        codes = CodeRange(request.POST.get("from"), request.POST.get("to"))
+        error = codes.error()
+        if error is not None:
+            return self.render_to_response(
+                {
+                    "stage": "ask",
+                    "range_error": error,
+                    "range_from": codes.start,
+                    "range_to": codes.end,
+                }
+            )
+
+        return self.render_to_response(
+            {
+                "stage": "ask",
+                "range_from": codes.start,
+                "range_to": codes.end,
+                "range_codes": codes.values(),
+            }
+        )
 
     # ------------------------------------------------------------------
     # Create

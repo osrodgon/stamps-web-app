@@ -74,6 +74,63 @@ FACT_FIELDS: Sequence[tuple[str, Any, Optional[str]]] = (
 )
 
 
+class CodeRange:
+    """A range of Fesofi codes, walked code by code (R6).
+
+    Codes are numbers written with a width (`0001`, `4604`), so the range keeps the
+    width of its first end: `0001-0100` walks `0001`, `0002`… and a range that
+    mixes widths is refused instead of renumbered, because renumbering writes to
+    codes nobody asked for.
+
+    Args:
+        start: The first code, as typed.
+        end: The last code, as typed.
+    """
+
+    #: The widest range accepted. A typo (`1` to `99999999`) would otherwise spend
+    #: an hour of model calls before anyone notices.
+    MAX_CODES = 500
+
+    def __init__(self, start: Any, end: Any) -> None:
+        self.start = str(start or "").strip()
+        self.end = str(end or "").strip()
+
+    def error(self) -> Optional[str]:
+        """What stops the walk, when something does."""
+        if not self.start or not self.end:
+            return _("Write the two ends of the range.")
+        if not (self.start.isdigit() and self.end.isdigit()):
+            return _("A Fesofi code is a number: %(start)s-%(end)s is not a range.") % {
+                "start": self.start,
+                "end": self.end,
+            }
+        if len(self.start) != len(self.end):
+            return _("The two ends must have the same width: %(start)s-%(end)s mixes them.") % {
+                "start": self.start,
+                "end": self.end,
+            }
+        if int(self.start) > int(self.end):
+            return _("The range ends before it starts.")
+        if self.count() > self.MAX_CODES:
+            return _("A range of %(count)s codes is too wide: at most %(max)s.") % {
+                "count": self.count(),
+                "max": self.MAX_CODES,
+            }
+        return None
+
+    def count(self) -> int:
+        """How many codes the range holds."""
+        if not (self.start.isdigit() and self.end.isdigit()):
+            return 0
+        return max(int(self.end) - int(self.start) + 1, 0)
+
+    def values(self) -> List[str]:
+        """The codes, written with the width of the first end."""
+        if self.error() is not None:
+            return []
+        width = len(self.start)
+        return [str(number).zfill(width) for number in range(int(self.start), int(self.end) + 1)]
+
 class LookupResolver:
     """Turns a name from the sources into the id of a reference row.
 

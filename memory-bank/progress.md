@@ -49,7 +49,8 @@ name, matched by code, ticks per field and per stamp, written through `/apply`; 
 tests). **R3 done** (when nothing matches, the panel creates the series and its stamps with
 `create_series`, with a duplicate check; 7 new tests). **R4 done** (a list of names, one request
 per line, writing only the defaults; 7 new tests). **R5 done** (a Fesofi code identifies the series
-by itself; one of name or code, never both; 8 new tests). Next: R6 (blocks by range).
+by itself; one of name or code, never both; 8 new tests). **R6 done** (a range of codes, walking
+only what no series covered, with its cap; 11 new tests). Next: R7 (keep the evidence).
 
 
 - [ ] **Research a series from DataDesk and apply what the sources support** (asked 2026-12-01).

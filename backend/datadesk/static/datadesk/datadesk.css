@@ -2933,6 +2933,28 @@ textarea.dd-input {
   gap: var(--dd-s3);
 }
 
+.dd-batch-modes {
+  display: flex;
+  gap: var(--dd-s2);
+}
+
+.dd-batch-mode {
+  font: inherit;
+  font-size: var(--dd-text-sm);
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--dd-line-strong);
+  background: var(--dd-surface);
+  color: var(--dd-muted);
+  cursor: pointer;
+}
+
+.dd-batch-mode.is-on {
+  background: var(--dd-navy);
+  border-color: var(--dd-navy);
+  color: #fff;
+}
+
 .dd-batch-text {
   height: auto;
   min-height: 120px;

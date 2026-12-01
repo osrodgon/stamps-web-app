@@ -13,7 +13,7 @@ from unittest.mock import patch
 import pytest
 from django.test import Client
 
-from datadesk.research import Creation, Proposal, SeriesMatch
+from datadesk.research import CodeRange, Creation, Proposal, SeriesMatch
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 from years_api.models import Year
@@ -251,6 +251,21 @@ class TestTheBatch:
         assert page.json()["status"] == "skipped"
         assert not Issue.objects.filter(name="No existe").exists()
 
+    def test_a_skipped_series_still_reports_its_codes(
+        self, staff_client, answer
+    ) -> None:
+        """The catalogue named the series, so a range walk can skip its codes."""
+        answer["issue_name"] = "No existe"
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "4604"}),
+                content_type="application/json",
+            )
+
+        assert page.json()["status"] == "skipped"
+        assert page.json()["codes"] == ["7001"]
+
     def test_two_candidates_are_skipped(self, staff_client, series, answer) -> None:
         other = Issue.objects.create(
             year=Year.objects.get(year=2007), name="Otro", date=date(2007, 5, 5)
@@ -333,6 +348,61 @@ class TestTheBatch:
         )
 
         assert answer.status_code == 400
+
+
+@pytest.mark.django_db
+class TestTheRange:
+    """R6: a range of codes, walked only where no series has covered the code."""
+
+    def test_the_codes_keep_the_width_of_the_first_end(self) -> None:
+        assert CodeRange("0001", "0003").values() == ["0001", "0002", "0003"]
+
+    def test_a_range_of_one_code_is_one_code(self) -> None:
+        assert CodeRange("4604", "4604").values() == ["4604"]
+
+    def test_the_cap_refuses_a_typo(self) -> None:
+        """`1` to `99999999` would spend an hour of model calls."""
+        assert CodeRange("1", "99999999").error()
+
+    def test_mixed_widths_are_refused_instead_of_renumbered(self) -> None:
+        assert CodeRange("0001", "1200").error()
+
+    def test_a_range_that_ends_before_it_starts_is_refused(self) -> None:
+        assert CodeRange("4610", "4604").error()
+
+    def test_what_is_not_a_number_is_not_a_range(self) -> None:
+        assert CodeRange("navidad", "4604").error()
+
+    def test_a_good_range_has_no_error(self) -> None:
+        assert CodeRange("4604", "4610").error() is None
+
+    def test_the_response_carries_the_codes_of_the_series(
+        self, staff_client, series, answer
+    ) -> None:
+        """That is what lets the walk skip the codes a series already covered."""
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "castillos"}),
+                content_type="application/json",
+            )
+
+        assert page.json()["codes"] == ["7001"]
+
+    def test_the_screen_builds_the_list_to_walk(self, staff_client) -> None:
+        page = staff_client.post(
+            RESEARCH_URL, {"action": "range", "from": "4604", "to": "4606"}
+        )
+
+        assert page.context["range_codes"] == ["4604", "4605", "4606"]
+
+    def test_a_refused_range_says_why_and_builds_nothing(self, staff_client) -> None:
+        page = staff_client.post(
+            RESEARCH_URL, {"action": "range", "from": "1", "to": "99999999"}
+        )
+
+        assert page.context["range_error"]
+        assert "range_codes" not in page.context
 
 
 @pytest.mark.django_db
@@ -421,6 +491,9 @@ class TestTheScreen:
 
         research.return_value.research.assert_called_once_with("", "", "7001")
         assert page.json()["status"] == "updated"
+        # The stamps we already hold are what a range walk trusts: the model copies
+        # codes and can leave one out.
+        assert "7001" in page.json()["codes"]
 
     def test_a_name_batch_line_is_a_name(self, staff_client, series, answer) -> None:
         with patch("datadesk.views.research_api.SeriesResearch") as research:
