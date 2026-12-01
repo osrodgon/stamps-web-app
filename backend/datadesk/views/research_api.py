@@ -37,8 +37,11 @@ class ResearchOneJsonView(JsonPostView, Logger):
                 errors={"query": [str(_("This field is required."))]},
             )
 
+        # A line of digits is a code: a name search for "4604" would match the
+        # first title that happens to contain those digits.
+        code = query if query.isdigit() else ""
         try:
-            answer = SeriesResearch().research(query, "")
+            answer = SeriesResearch().research("" if code else query, "", code)
         except SourceNotFound as error:
             return self.__skipped(_("Not in the catalogue"), str(error))
         except SourceError as error:

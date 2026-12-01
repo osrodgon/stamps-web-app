@@ -9,7 +9,7 @@ what holds — update the series that exists or create the one that does not.
 **R2 done** — `/datadesk/research/` researches by name, matches the series and writes what
 is ticked. **R3 done** — when nothing matches, the same panel creates the series and its
 stamps. **R4 done** — a list of names runs one request per line and writes only the defaults.
-Next: R5 (lookup by Fesofi code). The first version uses what the AI API already does (search by name); the
+**R5 done** — a Fesofi code identifies the series by itself. Next: R6 (blocks by range). The first version uses what the AI API already does (search by name); the
 Fesofi-code lookup and the block by range come after.
 
 ## 1. What it is, and what it is not
@@ -215,11 +215,27 @@ per-series result (updated / skipped / failed). Each series is applied as it arr
   something: `JsonPostView` has no `Logger`, so the error branch itself crashed; the view now
   mixes it in, and a model answer with broken JSON lands on the row as `failed`.
 
-### R5 — search by Fesofi code (needs `ai_api`) · S
+### R5 — search by Fesofi code (needs `ai_api`) · S · **done 2026-12-01**
 
 `FesofiCatalogue.by_code(code)` through the Store API `?sku=` (proven in A0: it returns
 `Número EDIFIL`, series title, year, face value, print run, colour and perforation), and a
 `code` field in the research request. The ones that answer nothing are reported as such.
+
+**What building it settled** (2026-12-01):
+
+- `by_code()` finds the product by `sku`, reads its series title and year, and then fetches the
+  **whole series** with the same widening the name search uses — so it returns the same `Match`
+  and nothing downstream knows the difference.
+- A number is never handed to the term search: that would match the first title containing those
+  digits. A code with no product is `SourceNotFound` with the code in the message.
+- The request takes **exactly one of `name` or `code`**: both is a 400 (picking one silently is how
+  the wrong series is written) and so is neither. `name` stopped being required, and the 400 for a
+  missing one keeps its `required` code and message so a client keying on it does not break.
+- DataDesk: a `Fesofi code` box beside the name, and a batch line of **digits is sent as a code**.
+- Live against the real API: `4604` → *Castillos* (2 products), `2867` → *Deportes* (3),
+  `99999999` → no product, with the gap. The shop's code assignment is its own: `2867` is Navidad
+  1986 in our database and *Deportes* in Fesofi's catalogue, which is exactly why the code is asked
+  with its source and not trusted as an identity of ours.
 
 ### R6 — block by Fesofi range · M
 

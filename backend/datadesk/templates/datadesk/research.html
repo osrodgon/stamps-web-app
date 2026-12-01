@@ -29,6 +29,12 @@
           <input class="dd-input" name="name" value="{{ name|default:'' }}"
                  autocomplete="off" required autofocus>
         </label>
+        <label class="dd-field dd-research-code">
+          <span class="dd-label">{% translate "Fesofi code" %}</span>
+          <input class="dd-input" name="code" value="{{ code|default:'' }}"
+                 inputmode="numeric" autocomplete="off"
+                 placeholder="{% translate 'or a code' %}">
+        </label>
         <label class="dd-field dd-research-year">
           <span class="dd-label">{% translate "Year" %}</span>
           <input class="dd-input" name="date" value="{{ date|default:'' }}"

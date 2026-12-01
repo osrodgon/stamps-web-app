@@ -287,6 +287,54 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         assert response.json()['errors'][0]['code'] == Messages.Code.other()
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
+    def test_post_series_extraction_accepts_a_code(self, api_client) -> None:
+        """R5: a code instead of a name, with the same answer."""
+        self.permission(granted=True)
+        stub = Mock()
+        stub.by_code.return_value = Match(
+            products=[{"permalink": "x"}], term={"name": "Castillos"}, score=1.0
+        )
+        stub.facts.return_value = {
+            "serie_info": {"issue_name": "Castillos", "issue_date": "2007-09-10"},
+            "stamps": [],
+        }
+        model = Mock()
+        model.series_extract.return_value = {
+            "issue_name": "Castillos",
+            "description": "d",
+            "issue_date": "2007-09-10",
+            "artist": "n/a",
+            "printer": "n/a",
+            "print_type": "n/a",
+            "perforation": "n/a",
+            "paper_type": "n/a",
+            "stamp_type": "n/a",
+            "notes": "n/a",
+            "total_printed": None,
+            "stamps": [],
+        }
+        with patch(
+            "ai_api.services.research.FesofiCatalogue", return_value=stub
+        ), patch("ai_api.services.research.LLMService", return_value=model):
+            response = api_client.post(
+                self.__get_url(), {"code": "4604"}, format="json"
+            )
+
+        stub.by_code.assert_called_once_with("4604")
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_post_series_extraction_refuses_a_name_and_a_code(
+        self, api_client
+    ) -> None:
+        self.permission(granted=True)
+
+        response = api_client.post(
+            self.__get_url(), {"name": "Castillos", "code": "4604"}, format="json"
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()["errors"][0]["field"] == "code"
+
     def test_post_series_extraction_with_url_and_zero_date_skips_search(
         self, 
         api_client, 

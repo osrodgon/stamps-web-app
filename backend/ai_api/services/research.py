@@ -242,13 +242,15 @@ class PriceResearch(Logger):
 class SeriesResearch(Logger):
     """One research run: from a name and a date to the answer the API returns."""
 
-    def research(self, name: str, date: str = "") -> dict:
+    def research(self, name: str = "", date: str = "", code: str = "") -> dict:
         """Research a series and return the answer the response contract speaks.
 
         Args:
             name: The series name, the motive of one of its stamps, or a catalogue
                 URL when `date` is `"0"`.
             date: The publication date; a four-digit year is enough.
+            code: A Fesofi code. When it is given, it identifies the series instead
+                of the name, which is what the sheet a person is reading carries.
 
         Returns:
             The response body: the facts, `description_source`, `sources`,
@@ -283,6 +285,7 @@ class SeriesResearch(Logger):
         match = None
         identity_gap = None
         report: List[Dict[str, Any]] = []
+        code = str(code or "").strip()
 
         # A URL plus date "0" skips every lookup, but only for a host the client
         # may fetch: accepting any URL here made the endpoint an authenticated
@@ -295,6 +298,20 @@ class SeriesResearch(Logger):
             self.log.debug(f"Using provided URL directly: {name}")
             report.append(self.__source_row("fesofi", "skipped"))
             clean_data = self.__scraped(scraping_service, name)
+        elif code:
+            # A code identifies the series by itself: nothing to search for, and a
+            # number is never handed to the term search, which would match titles
+            # that happen to contain those digits.
+            match = catalogue.by_code(code)
+            report.append(self.__source_row("fesofi", "ok" if match.found else "empty"))
+            if match.found:
+                clean_data = catalogue.facts(match.products)
+            else:
+                self.log.warning(f"Catalogue has no answer for the code {code}: {match.gap}")
+                identity_gap = match.gap
+                raise SourceNotFound(
+                    f"No series was found for the Fesofi code {code}. {match.gap or ''}".strip()
+                )
         else:
             # The catalogue answers with the facts themselves; the search and the
             # scraper are what is left when it does not.

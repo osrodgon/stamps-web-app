@@ -1353,3 +1353,9 @@ msgstr "This field is required."
 
 msgid "lines"
 msgstr "lines"
+
+msgid "Fesofi code"
+msgstr "Fesofi code"
+
+msgid "or a code"
+msgstr "or a code"

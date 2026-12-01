@@ -93,6 +93,37 @@ class TestTheService:
 
         assert "sources" in answer
 
+    def test_a_code_identifies_the_series_instead_of_the_name(
+        self, collaborators
+    ) -> None:
+        """R5: the sheet carries a code, and the term search is not asked."""
+        collaborators["catalogue"].by_code.return_value = Match(
+            products=[{"permalink": "x"}], term={"name": "Castillos"}, score=1.0
+        )
+        # The facts are what supports the name: without them the validator drops it.
+        collaborators["catalogue"].facts.return_value = {
+            "serie_info": {"issue_name": "Castillos", "issue_date": "2007-09-10"},
+            "stamps": [],
+        }
+
+        answer = SeriesResearch().research("", "", "4604")
+
+        collaborators["catalogue"].by_code.assert_called_once_with("4604")
+        collaborators["catalogue"].identify.assert_not_called()
+        assert answer["issue_name"] == "Castillos"
+
+    def test_a_code_the_catalogue_does_not_have_is_not_found(
+        self, collaborators
+    ) -> None:
+        collaborators["catalogue"].by_code.return_value = Match(
+            gap="The catalogue has no product for the code 9999."
+        )
+
+        with pytest.raises(SourceNotFound) as found:
+            SeriesResearch().research("", "", "9999")
+
+        assert "9999" in str(found.value)
+
     def test_nothing_found_is_not_found_and_says_why(self, collaborators) -> None:
         collaborators["locator"].find_series_url.return_value = None
 

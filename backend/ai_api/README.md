@@ -12,7 +12,7 @@ and it is not allowed to invent a code, a date or a price.
 - **Endpoint:** `POST /stamps-backend/api/v1/issues/extraction/`
 - **Auth:** master key only (`Authorization: API-KEY <key>` with `X_API_MASTER_KEY`);
   the view is deliberately **not** in `USER_VIEWS`.
-- **Pipeline:** `ai_api/services/research.py` — `SeriesResearch().research(name, date)`.
+- **Pipeline:** `ai_api/services/research.py` — `SeriesResearch().research(name, date, code)`.
   The view validates the payload, calls it and maps its errors; DataDesk calls the same
   service in process, with no HTTP and no key.
 - **Cost per request:** a handful of catalogue calls, one shop lookup and one search
@@ -84,10 +84,21 @@ only publishes a hammer price per lot, and never a catalogue code.
 }
 ```
 
+```json
+{
+  "code": "4604"
+}
+```
+
 | Field | Type | Description |
 | :--- | :--- | :--- |
 | `name` | string | Series name or the motive of one of its stamps. Max 200 characters. |
+| `code` | string | A Fesofi code. It identifies the series by itself, through the Store API's `?sku=`, and the name search is not asked. |
 | `date` | string | Publication date. A four-digit year is enough; `"0"` only with a URL as `name`. |
+
+**Exactly one of `name` or `code`.** Two ways of naming a series at once is an ambiguous
+request, and picking one silently is how the wrong series gets written: sending both is a
+400, and so is sending neither.
 
 `name` may also be a catalogue URL when `date` is `"0"`, in which case the page is
 scraped directly and the host must be in the allowlist.

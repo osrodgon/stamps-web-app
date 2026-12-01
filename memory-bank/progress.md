@@ -48,7 +48,8 @@ classes, and the view only calls it; 6 new tests). **R2 done** (`/datadesk/resea
 name, matched by code, ticks per field and per stamp, written through `/apply`; 23 new
 tests). **R3 done** (when nothing matches, the panel creates the series and its stamps with
 `create_series`, with a duplicate check; 7 new tests). **R4 done** (a list of names, one request
-per line, writing only the defaults; 7 new tests). Next: R5 (lookup by Fesofi code).
+per line, writing only the defaults; 7 new tests). **R5 done** (a Fesofi code identifies the series
+by itself; one of name or code, never both; 8 new tests). Next: R6 (blocks by range).
 
 
 - [ ] **Research a series from DataDesk and apply what the sources support** (asked 2026-12-01).
