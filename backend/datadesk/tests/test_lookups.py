@@ -438,6 +438,34 @@ class TestTheEndpoints:
         assert 'href="/datadesk/lookups/artist/"' in content
         assert 'href="/datadesk/lookups/condition/"' in content
 
+    def test_the_index_groups_the_tables_by_what_they_belong_to(
+        self, staff_client, artists
+    ) -> None:
+        """v2: eight attributes of a series and two of a copy, said as two lists."""
+        page = staff_client.get(INDEX_URL)
+
+        assert len(page.context["series"]) == 8
+        assert len(page.context["copies"]) == 2
+        # The biggest table first, so the order is by size and not by registry.
+        assert sorted(row["key"] for row in page.context["copies"]) == [
+            "condition",
+            "location",
+        ]
+
+    def test_every_table_says_what_it_is(self, staff_client, artists) -> None:
+        """"Paper type 15" tells nobody whether it is about stamps or photocopies."""
+        page = staff_client.get(INDEX_URL)
+
+        assert all(row["about"] for row in page.context["series"])
+
+    def test_the_index_adds_up(self, staff_client, artists) -> None:
+        page = staff_client.get(INDEX_URL)
+
+        assert page.context["tables"] == 10
+        assert page.context["total"] == sum(
+            row["rows"] for row in page.context["series"] + page.context["copies"]
+        )
+
     def test_the_table_page_renders_the_grid(self, staff_client, artists) -> None:
         content = staff_client.get(TABLE_URL.format(key="artist")).content.decode()
 

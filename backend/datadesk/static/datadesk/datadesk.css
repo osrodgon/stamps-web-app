@@ -58,6 +58,10 @@
    * Nothing here is below 11px — the uppercase micro-labels earn their size
    * back with letter-spacing, not by shrinking. */
   --dd-text-xl: 22px;
+  /* The display size: the one figure a page leads with (the dashboard's two).
+   * It is a seventh step on purpose, and the only one: a headline number is not
+   * the same job as a heading. */
+  --dd-text-display: 32px;
   --dd-text-lg: 16px;
   --dd-text: 14px;
   --dd-text-sm: 13px;
@@ -295,17 +299,8 @@ a {
   text-decoration: none;
 }
 
-.dd-btn-primary {
-  background: var(--dd-green);
-  color: #fff;
-}
-
-.dd-btn-primary:hover {
-  background: var(--dd-green-hover);
-}
-
-/* Neutral primary action for screens that are not committing data (the login
- * form). Green stays reserved for the commit/apply action. */
+/* The primary action of every screen, whatever it does. Green is not a button in
+ * DataDesk: it says "state" (a complete series, a valid row) and nothing else. */
 .dd-btn-dark {
   background: var(--dd-navy);
   color: #fff;
@@ -1940,35 +1935,11 @@ textarea.dd-input {
   margin: 18px 0 10px;
 }
 
-.dd-dash-totals {
-  margin: 0 0 4px;
-  font-size: var(--dd-text-xs);
-  color: var(--dd-soft);
-  font-variant-numeric: tabular-nums;
-}
-
 /* The second line of a stamp card: the series the stamps live in, because the
  * grid behind the link counts series. */
 .dd-card-note {
   font-size: var(--dd-text-xs);
   color: var(--dd-soft);
-}
-
-.dd-dash-done {
-  margin-top: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--dd-line);
-  border-left: 3px solid var(--dd-green);
-  border-radius: var(--dd-radius);
-  background: var(--dd-surface);
-}
-
-.dd-dash-done .dd-hint {
-  margin: 6px 0 0;
-}
-
-.dd-dash-clear {
-  margin: 16px 0 0;
 }
 
 /* --- Activity -----------------------------------------------------------
@@ -2644,6 +2615,18 @@ textarea.dd-input {
   margin: 0;
 }
 
+@media (max-width: 1000px) {
+  .dd-dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .dd-dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 900px) {
   .dd-prices-head {
     flex-wrap: wrap;
@@ -2964,8 +2947,23 @@ textarea.dd-input {
   resize: vertical;
 }
 
+.dd-batch-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s3);
+  margin-top: var(--dd-s4);
+  padding-top: var(--dd-s3);
+  border-top: 1px solid var(--dd-line);
+}
+
 .dd-batch-count {
   flex: 1 1 auto;
+}
+
+.dd-batch-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s2);
 }
 
 .dd-batch-results {
@@ -3036,6 +3034,250 @@ textarea.dd-input {
   .dd-research-stamps thead th:nth-child(5),
   .dd-research-stamps tbody td:nth-child(5) {
     display: none;
+  }
+}
+
+/* --- Dashboard (v2, 2026-12-01) ----------------------------------------
+ *
+ * The size of the catalogue leads, the queues are cards with the number as the
+ * hero and the empty ones are dimmed instead of gone. Everything is a token and
+ * the grid is three columns, which is what makes it read as a grid.
+ */
+
+.dd-dash {
+  display: grid;
+  gap: var(--dd-s6);
+}
+
+.dd-dash-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dd-s4);
+  flex-wrap: wrap;
+}
+
+.dd-dash-figures {
+  display: flex;
+  gap: var(--dd-s6);
+}
+
+.dd-dash-figure b {
+  display: block;
+  font-size: var(--dd-text-display);
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-dash-figure span {
+  display: block;
+  margin-top: var(--dd-s1);
+  font-size: var(--dd-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dd-soft);
+}
+
+.dd-dash-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s2);
+}
+
+.dd-dash-section {
+  display: grid;
+  gap: var(--dd-s3);
+}
+
+.dd-dash-sechead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dd-s2);
+  padding-bottom: var(--dd-s2);
+  border-bottom: 1px solid var(--dd-line);
+}
+
+.dd-dash-sechead h2 {
+  margin: 0;
+  font-size: var(--dd-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dd-soft);
+}
+
+.dd-dash-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dd-dash-count {
+  font-size: var(--dd-text-xl);
+  line-height: 1.15;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-dash-card-title {
+  font-size: var(--dd-text-sm);
+  font-weight: 600;
+}
+
+/* A queue at zero is still a card: dimmed, not gone. */
+.dd-card.is-done {
+  background: #fafbfc;
+}
+
+.dd-card.is-done .dd-dash-count,
+.dd-card.is-done .dd-dash-card-title {
+  color: var(--dd-soft);
+  font-weight: 500;
+}
+
+/* The catalogue prices: its own block, because it is its own job. */
+.dd-dash-wide {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s4);
+  flex-wrap: wrap;
+  padding: var(--dd-s4);
+  border: 1px solid #f2e0b0;
+  border-radius: var(--dd-radius-card);
+  background: var(--dd-amber-soft);
+}
+
+.dd-dash-why {
+  margin: 0;
+  max-width: 340px;
+  font-size: var(--dd-text-xs);
+  color: #8a6100;
+}
+
+.dd-dash-wide .dd-dash-figure span {
+  color: #8a6100;
+}
+
+/* --- Reference tables index (v2, 2026-12-01) ---------------------------
+ *
+ * Two lists instead of ten equal boxes: the eight tables a series uses and the
+ * two that belong to a copy. The number is right-aligned like a column of
+ * numbers, and every row says what the table is.
+ */
+
+.dd-lookups-index {
+  display: grid;
+  gap: var(--dd-s6);
+}
+
+.dd-lookups-intro h1 {
+  margin: 0 0 var(--dd-s1);
+  font-size: var(--dd-text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dd-lookups-intro p {
+  max-width: 720px;
+}
+
+.dd-lookups-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--dd-s6);
+  align-items: start;
+}
+
+.dd-lookups-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dd-s2);
+  padding-bottom: var(--dd-s2);
+  border-bottom: 1px solid var(--dd-line);
+}
+
+.dd-lookups-head h2 {
+  margin: 0;
+  font-size: var(--dd-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dd-soft);
+}
+
+.dd-lookups-head span {
+  font-size: var(--dd-text-xs);
+  color: var(--dd-muted);
+}
+
+.dd-lookups-rows {
+  display: grid;
+}
+
+.dd-lookups-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 20px;
+  align-items: center;
+  gap: var(--dd-s3);
+  padding: var(--dd-s2);
+  border-bottom: 1px solid var(--dd-line);
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--dd-ease);
+}
+
+.dd-lookups-row:last-child {
+  border-bottom: 0;
+}
+
+.dd-lookups-row:hover {
+  background: #f7f9fb;
+}
+
+.dd-lookups-name {
+  display: block;
+  font-size: var(--dd-text);
+  font-weight: 500;
+}
+
+.dd-lookups-about {
+  display: block;
+  font-size: var(--dd-text-xs);
+  color: var(--dd-muted);
+}
+
+.dd-lookups-count {
+  min-width: 48px;
+  text-align: right;
+  font-size: var(--dd-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-lookups-go {
+  text-align: right;
+  color: var(--dd-soft);
+}
+
+.dd-lookups-note {
+  margin: var(--dd-s4) 0 0;
+}
+
+.dd-lookups-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s3);
+  padding-top: var(--dd-s4);
+  border-top: 1px solid var(--dd-line);
+}
+
+.dd-lookups-foot .dd-btn {
+  margin-left: auto;
+}
+
+@media (max-width: 1000px) {
+  .dd-lookups-groups {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -12,6 +12,7 @@ Closed work, kept as a record. **Nothing here is needed to start a session**: `i
 | `datadesk-perf.md` | Measurements of the workbench read layer (S9, 2026-11-18). | The numbers behind "no index was added". |
 | `ai-api-plan.md` | A0–A10: replacing the model as a source with real ones. | Closed 2026-11-26. The module documents itself in `backend/ai_api/README.md`. |
 | `ai-sources-spike.md` | What each supplier answered in the A0 probe (2026-11-25). | The evidence the plan was decided on. |
+| `datadesk-research-plan.md` | R0–R6: the AI API inside DataDesk — research by name, by code and by range, update and create. | Closed 2026-12-01; R7 (keeping each price as an observation) dropped by decision. |
 | `user-collections-plan.md` | Phases A, B and C of the normal-user collections screens. | Closed; phase C ended 2026-11-27. |
 | `collection-screens-polish-plan.md` | Plan O1–O4 / L1–L5 / D1–D5 behind the v2 mockups. | Closed 2026-11-30. |
 | `collection-screens-checklist.md` | The tick list used to walk that plan, screen by screen. | Closed; useful to see what was checked and when. |

@@ -1407,3 +1407,99 @@ msgstr "The range ends before it starts."
 
 msgid "A range of %(count)s codes is too wide: at most %(max)s."
 msgstr "A range of %(count)s codes is too wide: at most %(max)s."
+
+msgid "what is missing, and where it is"
+msgstr "what is missing, and where it is"
+
+msgid "nothing to do"
+msgstr "nothing to do"
+
+msgid "typed from the book, one series at a time"
+msgstr "typed from the book, one series at a time"
+
+msgid "Stamps to type"
+msgstr "Stamps to type"
+
+msgid ""
+"Every series is waiting for its prices. A session is a book page and a "
+"series at a time."
+msgstr ""
+"Every series is waiting for its prices. A session is a book page and a "
+"series at a time."
+
+msgid "All series"
+msgstr "All series"
+
+msgid "Type the prices"
+msgstr "Type the prices"
+
+msgid "Also one click away"
+msgstr "Also one click away"
+
+msgid "ask the AI API and take what holds"
+msgstr "ask the AI API and take what holds"
+
+msgid "rename, merge, create"
+msgstr "rename, merge, create"
+
+msgid "every commit, revertible"
+msgstr "every commit, revertible"
+
+msgid "the year an emission belongs to"
+msgstr "the year an emission belongs to"
+
+msgid "where the series was issued"
+msgstr "where the series was issued"
+
+msgid "the colours a stamp can carry"
+msgstr "the colours a stamp can carry"
+
+msgid "engravers and designers"
+msgstr "engravers and designers"
+
+msgid "who printed the series"
+msgstr "who printed the series"
+
+msgid "estucado, mate, satinado…"
+msgstr "estucado, mate, satinado…"
+
+msgid "offset, calcografía, litografía…"
+msgstr "offset, calcografía, litografía…"
+
+msgid "sello, hoja bloque, carné…"
+msgstr "sello, hoja bloque, carné…"
+
+msgid "new, used… and their English label"
+msgstr "new, used… and their English label"
+
+msgid "album, binder, other"
+msgstr "album, binder, other"
+
+msgid ""
+"The lists every series and every copy points at. Rename a row here, merge "
+"two that say the same thing, or create one where it is used."
+msgstr ""
+"The lists every series and every copy points at. Rename a row here, merge "
+"two that say the same thing, or create one where it is used."
+
+msgid "Series attributes"
+msgstr "Series attributes"
+
+msgid "Copy attributes"
+msgstr "Copy attributes"
+
+msgid "tables"
+msgstr "tables"
+
+msgid ""
+"These two are not attributes of a series: they belong to the copy a "
+"collector holds, so they are not filters of the workbench."
+msgstr ""
+"These two are not attributes of a series: they belong to the copy a "
+"collector holds, so they are not filters of the workbench."
+
+msgid "Back to the dashboard"
+msgstr "Back to the dashboard"
+
+msgid "%(tables)s tables · %(rows)s rows in total"
+msgstr "%(tables)s tables · %(rows)s rows in total"

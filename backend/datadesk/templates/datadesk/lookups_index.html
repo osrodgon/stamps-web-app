@@ -6,18 +6,72 @@
 {% block breadcrumbs %}<b>{% translate "Reference tables" %}</b>{% endblock %}
 
 {% block content %}
-  <section class="dd-page">
-    <p class="dd-hint dd-page-hint">
-      {% translate "The lists every series points at. Rename a row here, or merge two that say the same thing." %}
-    </p>
+  <section class="dd-page dd-lookups-index">
 
-    <div class="dd-cards">
-      {% for card in cards %}
-        <a class="dd-card" href="{{ card.url }}">
-          <span class="dd-card-label">{{ card.label }}</span>
-          <span class="dd-card-value">{{ card.rows }}</span>
-        </a>
-      {% endfor %}
+    <div class="dd-lookups-intro">
+      <h1>{% translate "Reference tables" %}</h1>
+      <p class="dd-hint">
+        {% translate "The lists every series and every copy points at. Rename a row here, merge two that say the same thing, or create one where it is used." %}
+      </p>
+    </div>
+
+    <div class="dd-lookups-groups">
+
+      {% comment %}
+        Eight tables belong to a series; two belong to a copy. That difference is
+        already in the registry (series_linked) and it was invisible in the ten
+        equal boxes this screen used to draw.
+      {% endcomment %}
+      <section class="dd-lookups-group">
+        <div class="dd-lookups-head">
+          <h2>{% translate "Series attributes" %}</h2>
+          <span>{{ series|length }} {% translate "tables" %}</span>
+        </div>
+        <div class="dd-lookups-rows">
+          {% for row in series %}
+            <a class="dd-lookups-row" href="{{ row.url }}">
+              <span>
+                <span class="dd-lookups-name">{{ row.label }}</span>
+                <span class="dd-lookups-about">{{ row.about }}</span>
+              </span>
+              <span class="dd-lookups-count">{{ row.rows }}</span>
+              <span class="dd-lookups-go">›</span>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="dd-lookups-group">
+        <div class="dd-lookups-head">
+          <h2>{% translate "Copy attributes" %}</h2>
+          <span>{{ copies|length }} {% translate "tables" %}</span>
+        </div>
+        <div class="dd-lookups-rows">
+          {% for row in copies %}
+            <a class="dd-lookups-row" href="{{ row.url }}">
+              <span>
+                <span class="dd-lookups-name">{{ row.label }}</span>
+                <span class="dd-lookups-about">{{ row.about }}</span>
+              </span>
+              <span class="dd-lookups-count">{{ row.rows }}</span>
+              <span class="dd-lookups-go">›</span>
+            </a>
+          {% endfor %}
+        </div>
+        <p class="dd-hint dd-lookups-note">
+          {% translate "These two are not attributes of a series: they belong to the copy a collector holds, so they are not filters of the workbench." %}
+        </p>
+      </section>
+
+    </div>
+
+    <div class="dd-lookups-foot">
+      <span class="dd-hint">
+        {% blocktranslate with tables=tables rows=total %}{{ tables }} tables · {{ rows }} rows in total{% endblocktranslate %}
+      </span>
+      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:dashboard' %}">
+        {% translate "Back to the dashboard" %}
+      </a>
     </div>
   </section>
 {% endblock %}

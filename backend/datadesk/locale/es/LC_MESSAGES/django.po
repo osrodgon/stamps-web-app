@@ -1404,3 +1404,99 @@ msgstr "El rango termina antes de empezar."
 
 msgid "A range of %(count)s codes is too wide: at most %(max)s."
 msgstr "Un rango de %(count)s códigos es demasiado ancho: como mucho %(max)s."
+
+msgid "what is missing, and where it is"
+msgstr "lo que falta y dónde está"
+
+msgid "nothing to do"
+msgstr "nada que hacer"
+
+msgid "typed from the book, one series at a time"
+msgstr "tecleados del libro, una serie a la vez"
+
+msgid "Stamps to type"
+msgstr "Sellos por teclear"
+
+msgid ""
+"Every series is waiting for its prices. A session is a book page and a "
+"series at a time."
+msgstr ""
+"Todas las series esperan sus precios. Una sesión es una página del libro y "
+"una serie a la vez."
+
+msgid "All series"
+msgstr "Todas las series"
+
+msgid "Type the prices"
+msgstr "Teclear los precios"
+
+msgid "Also one click away"
+msgstr "También a un clic"
+
+msgid "ask the AI API and take what holds"
+msgstr "pregunta a la AI API y toma lo que se sostenga"
+
+msgid "rename, merge, create"
+msgstr "renombrar, fusionar, crear"
+
+msgid "every commit, revertible"
+msgstr "cada commit, reversible"
+
+msgid "the year an emission belongs to"
+msgstr "el año al que pertenece una emisión"
+
+msgid "where the series was issued"
+msgstr "dónde se emitió la serie"
+
+msgid "the colours a stamp can carry"
+msgstr "los colores que puede llevar un sello"
+
+msgid "engravers and designers"
+msgstr "grabadores y diseñadores"
+
+msgid "who printed the series"
+msgstr "quién imprimió la serie"
+
+msgid "estucado, mate, satinado…"
+msgstr "estucado, mate, satinado…"
+
+msgid "offset, calcografía, litografía…"
+msgstr "offset, calcografía, litografía…"
+
+msgid "sello, hoja bloque, carné…"
+msgstr "sello, hoja bloque, carné…"
+
+msgid "new, used… and their English label"
+msgstr "nuevo, usado… y su etiqueta en inglés"
+
+msgid "album, binder, other"
+msgstr "álbum, archivador, otros"
+
+msgid ""
+"The lists every series and every copy points at. Rename a row here, merge "
+"two that say the same thing, or create one where it is used."
+msgstr ""
+"Las listas a las que apunta cada serie y cada ejemplar. Renombra una fila "
+"aquí, fusiona dos que digan lo mismo o crea una donde se usa."
+
+msgid "Series attributes"
+msgstr "Atributos de serie"
+
+msgid "Copy attributes"
+msgstr "Atributos del ejemplar"
+
+msgid "tables"
+msgstr "tablas"
+
+msgid ""
+"These two are not attributes of a series: they belong to the copy a "
+"collector holds, so they are not filters of the workbench."
+msgstr ""
+"Estas dos no son atributos de una serie: pertenecen al ejemplar que tiene el"
+" coleccionista, así que no son filtros del banco de trabajo."
+
+msgid "Back to the dashboard"
+msgstr "Volver al panel"
+
+msgid "%(tables)s tables · %(rows)s rows in total"
+msgstr "%(tables)s tablas · %(rows)s filas en total"

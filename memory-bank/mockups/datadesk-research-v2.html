@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DataDesk — Research v2 (mockup)</title>
+<style>
+/* ---------------------------------------------------------------------------
+ * Research v2: los botones de la app (azul marino) y el bloque con aire — la
+ * fila del botón ya no toca la caja de texto. Tokens de datadesk.css (S28).
+ * ------------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../backend/datadesk/static/datadesk/vendor/inter-latin-var.woff2") format("woff2");
+}
+
+:root {
+  --dd-ink: #12161c;
+  --dd-muted: #667085;
+  --dd-soft: #6b7280;
+  --dd-line: #e6e9ee;
+  --dd-line-strong: #d3d9e1;
+  --dd-bg: #f5f6f8;
+  --dd-surface: #fff;
+  --dd-navy: #232f3e;
+  --dd-navy-hover: #1a2531;
+  --dd-green: #1e8e3e;
+  --dd-green-soft: #eef7ee;
+  --dd-amber-soft: #fff8e1;
+  --dd-red: #c5221f;
+  --dd-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dd-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dd-text-xl: 22px;
+  --dd-text-lg: 16px;
+  --dd-text: 14px;
+  --dd-text-sm: 13px;
+  --dd-text-xs: 12px;
+  --dd-label: 11px;
+  --dd-s1: 4px;
+  --dd-s2: 8px;
+  --dd-s3: 12px;
+  --dd-s4: 16px;
+  --dd-s6: 24px;
+  --dd-topbar-height: 52px;
+  --dd-radius: 8px;
+  --dd-radius-card: 12px;
+  --dd-btn-height: 32px;
+  --dd-input-height: 34px;
+  --dd-shadow-rest: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+  --dd-ease: 120ms ease;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--dd-bg); color: var(--dd-ink); font: var(--dd-text) / 1.5 var(--dd-font); }
+a { color: var(--dd-navy); text-decoration: none; }
+
+.dd-topbar {
+  display: flex; align-items: center; gap: 18px;
+  height: var(--dd-topbar-height); padding: 0 16px;
+  background: var(--dd-navy); color: #fff;
+}
+.dd-brand { font-size: var(--dd-text); font-weight: 700; letter-spacing: .3px; color: #fff; }
+.dd-brand span { color: #8fd18f; }
+.dd-crumbs { font-size: var(--dd-text-lg); color: #aab4c0; }
+.dd-crumbs span.sep { padding: 0 6px; color: #6f7a86; }
+.dd-crumbs b { color: #fff; font-weight: 600; }
+.dd-topbar-right { display: flex; gap: 14px; margin-left: auto; font-size: var(--dd-text-xs); color: #c3ccd6; }
+
+.dd-page {
+  max-width: 1180px; margin: var(--dd-s4) auto; padding: var(--dd-s6);
+  background: var(--dd-surface); border-radius: var(--dd-radius-card);
+  box-shadow: var(--dd-shadow-rest); display: grid; gap: var(--dd-s6);
+}
+
+h1 { margin: 0; font-size: var(--dd-text-xl); font-weight: 700; line-height: 1.2; }
+.dd-hint { font-size: var(--dd-text-xs); color: var(--dd-muted); margin: 0; }
+
+/* controles de la casa */
+.dd-label {
+  display: block; font-size: var(--dd-label); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--dd-soft);
+}
+.dd-input {
+  height: var(--dd-input-height); padding: 0 10px;
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius);
+  background: var(--dd-surface); font: inherit; color: var(--dd-ink); width: 100%;
+}
+.dd-field { display: grid; gap: 2px; min-width: 0; flex: 1 1 280px; }
+.dd-field.short { flex: 0 0 130px; }
+
+.dd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--dd-btn-height); padding: 0 12px;
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius);
+  background: var(--dd-surface); color: var(--dd-ink);
+  font: inherit; font-size: var(--dd-text-sm); font-weight: 500;
+  cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.dd-btn-dark { background: var(--dd-navy); border-color: var(--dd-navy); color: #fff; }
+.dd-btn-dark:hover { background: var(--dd-navy-hover); }
+.dd-btn-ghost { border-color: transparent; color: var(--dd-muted); }
+.dd-btn-ghost:hover { border-color: var(--dd-line-strong); color: var(--dd-ink); }
+
+/* la pregunta */
+.ask { display: grid; gap: var(--dd-s3); }
+.ask-row { display: flex; gap: var(--dd-s3); align-items: flex-end; flex-wrap: wrap; }
+.ask-row .dd-btn { margin-left: auto; }
+
+/* el bloque */
+.batch { display: grid; gap: var(--dd-s4); border-top: 1px solid var(--dd-line); padding-top: var(--dd-s4); }
+.modes { display: flex; gap: var(--dd-s2); }
+.mode {
+  font: inherit; font-size: var(--dd-text-sm); padding: 6px 14px;
+  border-radius: 999px; border: 1px solid var(--dd-line-strong);
+  background: var(--dd-surface); color: var(--dd-muted); cursor: pointer;
+}
+.mode.on { background: var(--dd-navy); border-color: var(--dd-navy); color: #fff; }
+
+textarea.dd-input {
+  height: auto; min-height: 108px; padding: var(--dd-s2) 10px;
+  font-family: var(--dd-font-mono); font-size: var(--dd-text-sm); resize: vertical;
+}
+
+/* la fila de acción: separada de la caja, y el botón a la derecha */
+.batch-row {
+  display: flex; align-items: center; gap: var(--dd-s3);
+  margin-top: var(--dd-s4);
+  padding-top: var(--dd-s3);
+  border-top: 1px solid var(--dd-line);
+}
+.batch-row .count { font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.batch-row .right { margin-left: auto; display: flex; gap: var(--dd-s2); }
+
+/* el pie de una propuesta, en pequeño, para enseñar sus botones */
+.foot-strip {
+  display: flex; align-items: center; gap: var(--dd-s3);
+  padding: var(--dd-s3) var(--dd-s4);
+  background: #fbfcfd; border: 1px solid var(--dd-line); border-radius: var(--dd-radius-card);
+  font-size: var(--dd-text-xs); color: var(--dd-muted);
+}
+.foot-strip .right { margin-left: auto; display: flex; gap: var(--dd-s2); }
+
+.mock-note { max-width: 1180px; margin: 0 auto var(--dd-s6); font-size: var(--dd-text-sm); color: var(--dd-muted); }
+.mock-note h3 { font-size: var(--dd-text); color: var(--dd-ink); margin: var(--dd-s4) 0 var(--dd-s1); }
+.mock-note ul { margin: 0; padding-left: 18px; }
+.mock-note code { font-family: var(--dd-font-mono); font-size: var(--dd-text-xs); background: #eef1f5; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header class="dd-topbar">
+  <a class="dd-brand" href="#">Data<span>Desk</span></a>
+  <nav class="dd-crumbs"><a href="#">Issues</a><span class="sep">/</span><b>Research a series</b></nav>
+  <div class="dd-topbar-right"><span>EN</span><span>ES</span><span>admin</span><span>Sign out</span></div>
+</header>
+
+<main class="dd-page">
+
+  <section class="ask">
+    <h1>Research a series</h1>
+    <p class="dd-hint">
+      The series is looked up in the Fesofi catalogue and the sources say what they know. You
+      decide afterwards what is written.
+    </p>
+    <div class="ask-row">
+      <label class="dd-field">
+        <span class="dd-label">Series or motive</span>
+        <input class="dd-input" value="isabel ii 1850">
+      </label>
+      <label class="dd-field short">
+        <span class="dd-label">Fesofi code</span>
+        <input class="dd-input" placeholder="or a code">
+      </label>
+      <label class="dd-field short">
+        <span class="dd-label">Year</span>
+        <input class="dd-input" value="1850">
+      </label>
+      <button class="dd-btn dd-btn-dark" type="button">Research</button>
+    </div>
+    <p class="dd-hint">
+      A request takes 10 to 25 s and spends one or more model calls; if the budget runs out the
+      answer arrives marked as partial.
+    </p>
+  </section>
+
+  <section class="batch">
+    <div>
+      <h2 style="margin:0 0 var(--dd-s1); font-size:var(--dd-text-lg); font-weight:600">A list of series</h2>
+      <p class="dd-hint">
+        One per line, with the year if you have it. Each line is one request and can spend model
+        calls; a line is only written when the series exists and has something empty to fill.
+      </p>
+    </div>
+
+    <div class="modes">
+      <button class="mode on" type="button">By names</button>
+      <button class="mode" type="button">By Fesofi range</button>
+    </div>
+
+    <label class="dd-field" style="flex:1 1 auto">
+      <span class="dd-label">Series, one per line</span>
+      <textarea class="dd-input" spellcheck="false">navidad 1986
+castillos 2007
+isabel ii 1850</textarea>
+    </label>
+
+    <div class="batch-row">
+      <span class="count">3 lines</span>
+      <a class="dd-btn dd-btn-ghost" href="#">Stop</a>
+      <span class="right">
+        <button class="dd-btn dd-btn-dark" type="button">Research the list</button>
+      </span>
+    </div>
+
+    <p class="dd-hint" style="margin:0">2 asked · 1 updated · 1 skipped · 0 failed · 0 without a sheet</p>
+
+    <div style="display:grid; gap:2px; font-size:var(--dd-text-sm)">
+      <div style="display:grid; grid-template-columns: minmax(160px,1fr) 130px minmax(160px,2fr) auto; gap:var(--dd-s3); padding:var(--dd-s2) 0; border-bottom:1px solid var(--dd-line)">
+        <span style="font-family:var(--dd-font-mono); font-size:var(--dd-text-sm)">navidad 1986</span>
+        <span style="font-weight:600; color:var(--dd-green)">Updated</span>
+        <span class="dd-hint"></span>
+        <a href="#">Navidad</a>
+      </div>
+      <div style="display:grid; grid-template-columns: minmax(160px,1fr) 130px minmax(160px,2fr) auto; gap:var(--dd-s3); padding:var(--dd-s2) 0">
+        <span style="font-family:var(--dd-font-mono); font-size:var(--dd-text-sm)">castillos 2007</span>
+        <span style="font-weight:600; color:#8a6100">Not in the database</span>
+        <span class="dd-hint">No series matches that name.</span>
+        <span></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot-strip">
+    <span>It writes one commit: the activity screen shows it and can revert it.</span>
+    <span class="right">
+      <button class="dd-btn dd-btn-ghost">Discard</button>
+      <button class="dd-btn dd-btn-dark">Apply what is ticked (7)</button>
+    </span>
+  </div>
+
+</main>
+
+<section class="mock-note">
+  <h3>What changes, and why</h3>
+  <ul>
+    <li><b>One ink for the action.</b> Every other DataDesk screen uses the navy button
+      (<code>.dd-btn-dark</code>) — the workspace's commit included — and this screen was the only
+      one painting its actions green. Green goes back to meaning what it means everywhere else in
+      the app (a state, a validation), and <b>navy = do it</b>.</li>
+    <li><b>The list's button takes its own row.</b> Today <em>Research the list</em> sits on the same
+      line as the box, touching its bottom edge. It moves to a row of its own under a hairline,
+      with the count on the left, the button on the right and 16px of air between the box and the
+      row.</li>
+    <li><b>The two modes are pills, not two floating Texts</b>, and the chosen one is the navy pill:
+      the same shape the activity screen uses for its badges.</li>
+    <li><b>The question gets a rhythm</b>: the three boxes and the button on one line, the button
+      aligned to the right of them, and the cost line under it as a small note.</li>
+    <li><b>Nothing changes in what the screen does</b> — this is the same form with air and with the
+      app's button.</li>
+  </ul>
+</section>
+
+</body>
+</html>

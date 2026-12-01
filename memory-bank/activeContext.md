@@ -11,8 +11,9 @@ maintaining the catalogue by hand.
 ## Where we are (2026-12-01)
 
 - Suites: **backend 1.981 · frontend 1.050**, both green. `manage.py check` and `spectacular` clean.
-- **New in the tree**: `/datadesk/prices/`, the catalogue-price entry screen (S39), with the
-  `DATADESK_CATALOGUE_EDITION` setting for the badge.
+- **New in the tree**: `/datadesk/prices/` (S39, the catalogue-price entry screen, with the
+  `DATADESK_CATALOGUE_EDITION` badge) and `/datadesk/research/` (R2–R6: research a series by name,
+  by Fesofi code or by a range, review it and apply or create it).
 - The working tree is **uncommitted** and carries a lot: the collection screens close-out, the
   bilingual condition/location tables, `Esc` and the acquisition date, D5b (migrations, backups,
   maintenance commands) and the fixes of the last two days.

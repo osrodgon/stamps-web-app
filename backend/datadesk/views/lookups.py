@@ -41,17 +41,32 @@ class LookupIndexView(DataDeskAccessMixin, TemplateView):
     template_name = "datadesk/lookups_index.html"
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        """Lists every lookup with how many rows it holds."""
+        """Lists every lookup, in the two groups that mean something.
+
+        A series has a country, an artist and a print type; a copy has a condition
+        and a location. The registry already says which is which
+        (``series_linked``), so the index shows it instead of ten equal boxes.
+        """
         context = super().get_context_data(**kwargs)
-        context["cards"] = [
+
+        rows = [
             {
                 "key": key,
                 "label": lookup.label,
+                "about": lookup.about,
                 "rows": lookup.model.objects.count(),
                 "url": reverse("datadesk:lookups_table", args=[key]),
             }
             for key, lookup in LOOKUPS.items()
         ]
+        rows.sort(key=lambda row: (-row["rows"], str(row["label"])))
+
+        context.update(
+            series=[row for row in rows if LOOKUPS[row["key"]].series_linked],
+            copies=[row for row in rows if not LOOKUPS[row["key"]].series_linked],
+            total=sum(row["rows"] for row in rows),
+            tables=len(rows),
+        )
         return context
 
 

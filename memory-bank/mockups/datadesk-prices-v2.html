@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DataDesk — Catalogue prices v2 (mockup)</title>
+<style>
+/* ---------------------------------------------------------------------------
+ * Mockup de la pantalla de entrada de precios de catálogo.
+ *
+ * No es la app: es el dibujo de la app. Los tokens, la tipografía y las formas
+ * son los de `backend/datadesk/static/datadesk/datadesk.css` (S28): Inter,
+ * controles de 34 px, filas de 38, radio 8/12, dos niveles de sombra, la escala
+ * de seis tamaños y el ritmo de 4 px. Si algo de aquí no se puede construir con
+ * los controles que ya hay, es que el dibujo está mal.
+ * ------------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../backend/datadesk/static/datadesk/vendor/inter-latin-var.woff2") format("woff2");
+}
+
+:root {
+  --dd-ink: #12161c;
+  --dd-muted: #667085;
+  --dd-soft: #6b7280;
+  --dd-line: #e6e9ee;
+  --dd-line-strong: #d3d9e1;
+  --dd-bg: #f5f6f8;
+  --dd-surface: #fff;
+  --dd-plate: #404954;
+  --dd-plate-edge: #b6c0cc;
+  --dd-navy: #232f3e;
+  --dd-navy-hover: #1a2531;
+  --dd-green: #1e8e3e;
+  --dd-green-soft: #eef7ee;
+  --dd-amber: #f0b429;
+  --dd-amber-soft: #fff8e1;
+  --dd-red: #c5221f;
+  --dd-red-soft: #fdecec;
+  --dd-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dd-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dd-text-xl: 22px;
+  --dd-text-lg: 16px;
+  --dd-text: 14px;
+  --dd-text-sm: 13px;
+  --dd-text-xs: 12px;
+  --dd-label: 11px;
+  --dd-s1: 4px;
+  --dd-s2: 8px;
+  --dd-s3: 12px;
+  --dd-s4: 16px;
+  --dd-s6: 24px;
+  --dd-topbar-height: 52px;
+  --dd-radius: 8px;
+  --dd-radius-card: 12px;
+  --dd-btn-height: 32px;
+  --dd-input-height: 34px;
+  --dd-shadow-rest: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+  --dd-ring: 0 0 0 3px rgba(35, 47, 62, .12);
+  --dd-ease: 120ms ease;
+  --tabulator-border: var(--dd-line);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--dd-bg);
+  color: var(--dd-ink);
+  font: var(--dd-text) / 1.5 var(--dd-font);
+}
+a { color: var(--dd-navy); text-decoration: none; }
+
+/* --- barra superior y miga, como base.html ----------------------------- */
+.dd-topbar {
+  display: flex; align-items: center; gap: 18px;
+  height: var(--dd-topbar-height); padding: 0 16px;
+  background: var(--dd-navy); color: #fff;
+}
+.dd-brand { font-size: var(--dd-text); font-weight: 700; letter-spacing: .3px; color: #fff; }
+.dd-brand span { color: #8fd18f; }
+.dd-crumbs {
+  min-width: 0; overflow: hidden; font-size: var(--dd-text-lg); color: #aab4c0;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.dd-crumbs b { color: #fff; font-weight: 600; }
+.dd-crumb-sep { padding: 0 6px; color: #6f7a86; }
+.dd-topbar-right {
+  display: flex; align-items: center; gap: 14px; margin-left: auto;
+  font-size: var(--dd-text-xs); color: #c3ccd6;
+}
+
+/* --- la página --------------------------------------------------------- */
+.dd-page { max-width: 1100px; margin: 0 auto; padding: var(--dd-s4); display: grid; gap: var(--dd-s4); }
+
+.dd-card {
+  background: var(--dd-surface);
+  border-radius: var(--dd-radius-card);
+  box-shadow: var(--dd-shadow-rest);
+}
+
+/* cabecera de la serie: identidad a la izquierda, los dos precios de la serie
+   a la derecha, con la misma pareja de cajas que cada sello */
+.series-head { display: flex; gap: var(--dd-s4); align-items: flex-start; padding: var(--dd-s4) var(--dd-s4) var(--dd-s3); }
+.series-id { min-width: 0; }
+.series-name { font-size: var(--dd-text-xl); font-weight: 700; line-height: 1.2; }
+.series-meta { margin-top: var(--dd-s1); font-size: var(--dd-text-sm); color: var(--dd-muted); }
+.series-codes { margin-top: var(--dd-s2); display: flex; gap: var(--dd-s2); flex-wrap: wrap; }
+
+.dd-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: var(--dd-text-xs); font-weight: 600;
+  background: #eef1f5; color: #3b4652;
+}
+.dd-chip-green { background: var(--dd-green-soft); color: var(--dd-green); }
+.dd-chip-amber { background: var(--dd-amber-soft); color: #8a6100; }
+
+.series-prices { margin-left: auto; display: flex; gap: var(--dd-s3); align-items: flex-end; }
+
+/* etiqueta + caja: una sola forma en toda la pantalla */
+.price-field { display: grid; gap: 2px; }
+.price-field > .dd-label {
+  font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--dd-soft);
+}
+.dd-input {
+  height: var(--dd-input-height);
+  padding: 0 10px;
+  border: 1px solid var(--dd-line-strong);
+  border-radius: var(--dd-radius);
+  background: var(--dd-surface);
+  font: inherit; color: var(--dd-ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  width: 104px;
+}
+.dd-input:focus { outline: none; border-color: var(--dd-navy); box-shadow: var(--dd-ring); }
+.dd-input.is-empty { color: var(--dd-soft); }
+.dd-input.is-empty:focus { color: var(--dd-ink); }
+.suffix { color: var(--dd-soft); font-size: var(--dd-text-sm); padding-left: 4px; }
+.price-field .row { display: flex; align-items: center; }
+
+/* la línea que dice de qué edición son los precios y cuánto queda */
+.series-foot {
+  display: flex; align-items: center; gap: var(--dd-s3);
+  padding: var(--dd-s2) var(--dd-s4);
+  border-top: 1px solid var(--dd-line);
+  font-size: var(--dd-text-xs); color: var(--dd-muted);
+}
+.series-foot .right { margin-left: auto; display: flex; align-items: center; gap: var(--dd-s2); }
+
+/* --- la rejilla de sellos --------------------------------------------- */
+.stamps-head, .stamp-row {
+  display: grid;
+  grid-template-columns: 64px 84px 84px 1fr 128px 128px;
+  align-items: center;
+  gap: var(--dd-s3);
+  padding: var(--dd-s2) var(--dd-s4);
+}
+.stamps-head {
+  font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--dd-soft);
+  border-bottom: 1px solid var(--dd-line);
+  padding-top: var(--dd-s3); padding-bottom: var(--dd-s2);
+}
+.stamps-head .right { text-align: right; }
+
+.stamp-row { min-height: 56px; border-bottom: 1px solid var(--dd-line); }
+.stamp-row:last-of-type { border-bottom: 0; }
+.stamp-row.is-current { background: #f7f9fb; }
+.stamp-row.is-current .dd-input { border-color: var(--dd-navy); }
+
+.plate {
+  width: 48px; height: 52px; border-radius: 6px;
+  background: var(--dd-plate);
+  box-shadow: inset 0 0 0 1px var(--dd-plate-edge);
+  display: grid; place-items: center; overflow: hidden;
+}
+.plate img { width: 100%; height: 100%; object-fit: contain; }
+
+.code { font-family: var(--dd-font-mono); font-size: var(--dd-text-sm); }
+.code.muted { color: var(--dd-soft); }
+.stamp-name { font-size: var(--dd-text-sm); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stamp-name small { display: block; color: var(--dd-soft); font-size: var(--dd-text-xs); }
+
+/* --- pie: guardar y seguir -------------------------------------------- */
+.actions {
+  display: flex; align-items: center; gap: var(--dd-s2);
+  padding: var(--dd-s3) var(--dd-s4);
+  border-top: 1px solid var(--dd-line);
+  background: #fbfcfd;
+  border-radius: 0 0 var(--dd-radius-card) var(--dd-radius-card);
+}
+.actions .right { margin-left: auto; display: flex; align-items: center; gap: var(--dd-s2); }
+
+.dd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--dd-btn-height); padding: 0 12px;
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius);
+  background: var(--dd-surface); color: var(--dd-ink);
+  font: inherit; font-size: var(--dd-text-sm); font-weight: 500;
+  cursor: pointer;
+}
+.dd-btn:hover { border-color: var(--dd-soft); }
+.dd-btn:focus-visible { outline: none; box-shadow: var(--dd-ring); }
+.dd-btn-dark {
+  background: var(--dd-navy); border-color: var(--dd-navy); color: #fff;
+}
+.dd-btn-dark:hover { background: var(--dd-navy-hover); border-color: var(--dd-navy-hover); }
+.dd-btn-ghost { border-color: transparent; color: var(--dd-muted); }
+.dd-btn-ghost:hover { border-color: var(--dd-line-strong); color: var(--dd-ink); }
+
+.dd-kbd {
+  font-family: var(--dd-font-mono); font-size: var(--dd-text-xs);
+  padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--dd-line-strong); background: #f7f9fb; color: var(--dd-muted);
+}
+
+.dd-hint { font-size: var(--dd-text-xs); color: var(--dd-muted); }
+
+/* --- barra de progreso de la tanda ------------------------------------ */
+.progress-wrap { padding: var(--dd-s4) var(--dd-s4) var(--dd-s3); display: grid; gap: var(--dd-s2); }
+.progress-head { display: flex; align-items: baseline; gap: var(--dd-s2); }
+.progress-head b { font-size: var(--dd-text-lg); }
+.progress-track { height: 6px; border-radius: 999px; background: #eceff3; overflow: hidden; }
+.progress-fill { height: 100%; width: 34%; background: var(--dd-navy); }
+.progress-legend { display: flex; gap: var(--dd-s4); font-size: var(--dd-text-xs); color: var(--dd-muted); }
+
+/* --- pie del mockup, no de la pantalla -------------------------------- */
+.mock-note {
+  max-width: 1100px; margin: 0 auto var(--dd-s6); padding: 0 var(--dd-s4);
+  font-size: var(--dd-text-sm); color: var(--dd-muted); line-height: 1.6;
+}
+.mock-note h2 { font-size: var(--dd-text); color: var(--dd-ink); margin: var(--dd-s4) 0 var(--dd-s1); }
+.mock-note ul { margin: 0; padding-left: 18px; }
+.mock-note code { font-family: var(--dd-font-mono); font-size: var(--dd-text-xs); background: #eef1f5; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header class="dd-topbar">
+  <a class="dd-brand" href="#">Data<span>Desk</span></a>
+  <nav class="dd-crumbs">
+    <a href="#">Series</a><span class="dd-crumb-sep">/</span>
+    <b>Precios de catálogo</b>
+  </nav>
+  <div class="dd-topbar-right">
+    <span>Admin</span>
+    <span class="dd-crumb-sep">|</span>
+    <span>ES · EN</span>
+  </div>
+</header>
+
+<main class="dd-page">
+
+  <!-- 1. la tanda: cuánto queda, porque teclear es una sesión y hay que verla acabar -->
+  <section class="dd-card progress-wrap">
+    <div class="progress-head">
+      <b>Series sin precios de catálogo</b>
+      <span class="dd-hint">1.204 series · 4.312 sellos por delante</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <div class="progress-legend">
+      <span>Hecho en esta tanda: <b>38</b></span>
+      <span>Guardado hace un momento</span>
+      <span>Edición <b>Edifil 2027</b></span>
+    </div>
+  </section>
+
+  <!-- 2. la serie abierta: su nombre, sus datos y SUS DOS PRECIOS -->
+  <section class="dd-card">
+    <div class="series-head">
+      <div class="series-id">
+        <div class="series-name">Navidad 1986</div>
+        <div class="series-meta">España · 16 noviembre 1986 · 2 sellos · tirada 4.000.000</div>
+        <div class="series-codes">
+          <span class="dd-chip">Edifil 2867–2868</span>
+          <span class="dd-chip">Fesofi 2884–2883</span>
+          <span class="dd-chip dd-chip-green">precios de la serie puestos</span>
+        </div>
+      </div>
+      <div class="series-prices">
+        <label class="price-field">
+          <span class="dd-label">Precio nuevo serie</span>
+          <span class="row"><input class="dd-input" value="9,00" aria-label="Precio nuevo de la serie"><span class="suffix">€</span></span>
+        </label>
+        <label class="price-field">
+          <span class="dd-label">Precio usado serie</span>
+          <span class="row"><input class="dd-input" value="3,20" aria-label="Precio usado de la serie"><span class="suffix">€</span></span>
+        </label>
+      </div>
+    </div>
+    <div class="series-foot">
+      <span>Los dos precios de la serie describen el conjunto completo; los de cada sello, la pieza suelta.</span>
+      <span class="right">
+        <a class="dd-btn dd-btn-ghost" href="#">↗ Abrir la serie</a>
+        <a class="dd-btn dd-btn-ghost" href="#">⤺ Saltar</a>
+      </span>
+    </div>
+
+    <!-- 3. los sellos, uno por fila, con las mismas dos cajas -->
+    <div class="stamps-head">
+      <span></span>
+      <span>Edifil</span>
+      <span>Fesofi</span>
+      <span>Sello</span>
+      <span class="right">Nuevo</span>
+      <span class="right">Usado</span>
+    </div>
+
+    <div class="stamp-row is-current">
+      <span class="plate"><img src="../../frontend/assets/stamps/1986/2867.webp" alt=""></span>
+      <span class="code">2867</span>
+      <span class="code muted">2884</span>
+      <span class="stamp-name">Natividad. Toledo<small>17 PTA · Multicolor</small></span>
+      <label class="price-field"><span class="row"><input class="dd-input" value="4,20" aria-label="Precio nuevo de 2867"><span class="suffix">€</span></span></label>
+      <label class="price-field"><span class="row"><input class="dd-input" value="1,50" aria-label="Precio usado de 2867"><span class="suffix">€</span></span></label>
+    </div>
+
+    <div class="stamp-row">
+      <span class="plate"><img src="../../frontend/assets/stamps/1986/2868.webp" alt=""></span>
+      <span class="code">2868</span>
+      <span class="code muted">2883</span>
+      <span class="stamp-name">La Sagrada Familia. Valladolid<small>17 PTA · Multicolor</small></span>
+      <label class="price-field"><span class="row"><input class="dd-input is-empty" value="—" aria-label="Precio nuevo de 2868"><span class="suffix">€</span></span></label>
+      <label class="price-field"><span class="row"><input class="dd-input is-empty" value="—" aria-label="Precio usado de 2868"><span class="suffix">€</span></span></label>
+    </div>
+
+    <div class="actions">
+      <span class="dd-hint">
+        <span class="dd-kbd">Enter</span> siguiente sello ·
+        <span class="dd-kbd">Tab</span> nuevo / usado ·
+        <span class="dd-kbd">Ctrl</span>+<span class="dd-kbd">Enter</span> guardar y seguir
+      </span>
+      <span class="right">
+        <button class="dd-btn dd-btn-ghost">‹ Anterior</button>
+        <button class="dd-btn">Guardar sin seguir</button>
+        <button class="dd-btn dd-btn-dark">Guardar y seguir ›</button>
+      </span>
+    </div>
+  </section>
+
+</main>
+
+<section class="mock-note">
+  <h2>Qué cambia</h2>
+  <p>
+    <b>Los botones de la app son de una sola tinta.</b> El resto de DataDesk usa el azul marino
+    (<code>.dd-btn-dark</code>) para su acción principal — el commit del workspace incluido —, y
+    esta pantalla era la única que traía el verde de <code>.dd-btn-primary</code>. Aquí el verde
+    desaparece: <b>azul = hacerlo</b>, y el blanco con borde para lo secundario. El verde se queda
+    donde ya significa otra cosa (las píldoras de estado, la validación), no en un botón.
+  </p>
+  <p class="dd-hint">
+    Nada más de la pantalla cambia: la banda, la tabla, el total y el pie son los de hoy.
+  </p>
+  <ul>
+    <li><b>La serie también tiene sus dos precios</b> —«precio nuevo serie» y «precio usado serie»— y van
+      arriba, con la misma pareja de cajas que cada sello, para que la mano aprenda un solo gesto.
+      Son <code>Issue.market_value_mnh</code> / <code>market_value_used</code>; los de cada fila son
+      <code>Stamp.market_value_mnh</code> / <code>market_value_used</code>.</li>
+    <li><b>Una fila por sello</b> con su foto, sus dos códigos y su nombre: el libro se lee por el número
+      Edifil, así que ese va primero y es el único que no se puede tapar.</li>
+    <li><b>La tanda se ve</b>: cuántas series faltan, cuántas van en esta sesión y de qué edición son los
+      precios. Sin eso, teclear 1.200 series es un túnel.</li>
+    <li><b>La caja vacía dice <code>—</code></b> y no <code>0</code>: un precio que nadie ha mirado no
+      es cero.</li>
+    <li>Las cajas son las del resto de DataDesk (34 px, radio 8, raya fina) y los botones, los tres que
+      ya existen. Lo único nuevo de la pantalla es la rejilla: seis columnas fijas y el foco en la caja
+      que toca.</li>
+  </ul>
+</section>
+
+</body>
+</html>
