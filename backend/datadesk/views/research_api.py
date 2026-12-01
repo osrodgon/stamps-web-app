@@ -9,7 +9,7 @@ or a series with nothing left to fill is **skipped and said**, never created and
 never overwritten.
 """
 
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from django.http import HttpRequest, JsonResponse
 from django.urls import reverse
@@ -57,13 +57,19 @@ class ResearchOneJsonView(JsonPostView, Logger):
         match = SeriesMatch(answer)
         candidates = match.candidates()
         if not candidates:
+            # The catalogue did identify a series, so its codes are known even
+            # though we hold nothing: a range walk can skip them instead of asking
+            # for each one again.
             return self.__skipped(
-                _("Not in the database"), _("No series matches that name.")
+                _("Not in the database"),
+                _("No series matches that name."),
+                codes=self.__codes(answer),
             )
         if len(candidates) > 1:
             return self.__skipped(
                 _("Two candidates"),
                 _("More than one series could be the one; research it on its own."),
+                codes=self.__codes(answer),
             )
 
         issue = candidates[0]
@@ -75,6 +81,7 @@ class ResearchOneJsonView(JsonPostView, Logger):
                 _("Nothing to write"),
                 _("Every field it could fill already has a value."),
                 issue,
+                self.__codes(answer, issue),
             )
 
         try:
@@ -89,6 +96,7 @@ class ResearchOneJsonView(JsonPostView, Logger):
                 "label": str(_("Updated")),
                 "reason": "",
                 "series": issue.name,
+                "codes": self.__codes(answer, issue),
                 "url": reverse("datadesk:issue_workspace", args=[issue.pk]),
                 "applied": result.applied,
                 "rejected": len(result.rejected),
@@ -96,7 +104,28 @@ class ResearchOneJsonView(JsonPostView, Logger):
             commit_id=result.commit_id,
         )
 
-    def __skipped(self, label: Any, reason: Any, issue=None) -> JsonResponse:
+    @staticmethod
+    def __codes(answer: Dict[str, Any], issue=None) -> List[str]:
+        """The Fesofi codes the series carries, ours first.
+
+        A range walk marks them covered with one answer: that is what turns 60 codes
+        into as many requests as series. The stamps we already hold are the
+        authoritative list — the model copies codes and can leave one out — so they
+        are asked first and the answer only adds what we do not have.
+        """
+        codes: List[str] = []
+        if issue is not None:
+            for code in issue.stamps.values_list("fesofi_code", flat=True):
+                text = str(code or "").strip()
+                if text and text not in codes:
+                    codes.append(text)
+        for stamp in answer.get("stamps") or []:
+            code = str(stamp.get("fesofi_code") or "").strip()
+            if code and code not in codes:
+                codes.append(code)
+        return codes
+
+    def __skipped(self, label: Any, reason: Any, issue=None, codes=None) -> JsonResponse:
         """A line that was looked at and left alone, which is not a failure."""
         return written(
             str(reason),
@@ -104,6 +133,7 @@ class ResearchOneJsonView(JsonPostView, Logger):
                 "status": "skipped",
                 "label": str(label),
                 "reason": str(reason),
+                "codes": codes or [],
                 "series": issue.name if issue else "",
                 "url": (
                     reverse("datadesk:issue_workspace", args=[issue.pk])

@@ -1355,3 +1355,52 @@ msgstr "Código Fesofi"
 
 msgid "or a code"
 msgstr "o un código"
+
+msgid "By names"
+msgstr "Por nombres"
+
+msgid "By Fesofi range"
+msgstr "Por rango Fesofi"
+
+msgid ""
+"The walk asks only for the codes no series has covered yet: a range of 60 "
+"codes that holds 12 series is 12 requests. Nothing is created and nothing is"
+" overwritten here either."
+msgstr ""
+"El recorrido pregunta solo por los códigos que ninguna serie ha cubierto: un"
+" rango de 60 códigos con 12 series son 12 peticiones. Aquí tampoco se crea "
+"ni se pisa nada."
+
+msgid "From"
+msgstr "Desde"
+
+msgid "To"
+msgstr "Hasta"
+
+msgid "Walk the range"
+msgstr "Recorrer el rango"
+
+msgid "asked"
+msgstr "preguntados"
+
+msgid "covered"
+msgstr "cubiertos"
+
+msgid "without a sheet"
+msgstr "sin ficha"
+
+msgid "Write the two ends of the range."
+msgstr "Escribe los dos extremos del rango."
+
+msgid "A Fesofi code is a number: %(start)s-%(end)s is not a range."
+msgstr "Un código Fesofi es un número: %(start)s-%(end)s no es un rango."
+
+msgid "The two ends must have the same width: %(start)s-%(end)s mixes them."
+msgstr ""
+"Los dos extremos deben tener el mismo ancho: %(start)s-%(end)s los mezcla."
+
+msgid "The range ends before it starts."
+msgstr "El rango termina antes de empezar."
+
+msgid "A range of %(count)s codes is too wide: at most %(max)s."
+msgstr "Un rango de %(count)s códigos es demasiado ancho: como mucho %(max)s."

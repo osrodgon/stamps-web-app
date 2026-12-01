@@ -58,6 +58,13 @@
       <p class="dd-hint">
         {% translate "One per line, with the year if you have it. Each line is one request and can spend model calls; a line is only written when the series exists and has something empty to fill — nothing is created and nothing is overwritten here." %}
       </p>
+      <div class="dd-batch-modes" role="tablist">
+        <button type="button" class="dd-batch-mode is-on" id="mode-names"
+                aria-controls="batch-form">{% translate "By names" %}</button>
+        <button type="button" class="dd-batch-mode" id="mode-range"
+                aria-controls="batch-range">{% translate "By Fesofi range" %}</button>
+      </div>
+
       <form id="batch-form">
         <label class="dd-field">
           <span class="dd-label">{% translate "Series, one per line" %}</span>
@@ -75,15 +82,48 @@
           </button>
         </div>
       </form>
+      <form id="batch-range" hidden method="post" action="{% url 'datadesk:research' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="range">
+        <p class="dd-hint">
+          {% translate "The walk asks only for the codes no series has covered yet: a range of 60 codes that holds 12 series is 12 requests. Nothing is created and nothing is overwritten here either." %}
+        </p>
+        <div class="dd-research-row">
+          <label class="dd-field dd-research-code">
+            <span class="dd-label">{% translate "From" %}</span>
+            <input class="dd-input" name="from" value="{{ range_from|default:'' }}"
+                   inputmode="numeric" autocomplete="off" placeholder="4604">
+          </label>
+          <label class="dd-field dd-research-code">
+            <span class="dd-label">{% translate "To" %}</span>
+            <input class="dd-input" name="to" value="{{ range_to|default:'' }}"
+                   inputmode="numeric" autocomplete="off" placeholder="4610">
+          </label>
+          <button class="dd-btn dd-btn-primary" type="submit">
+            {% translate "Walk the range" %}
+          </button>
+        </div>
+        {% if range_error %}
+          <p class="dd-alert dd-alert-error">{{ range_error }}</p>
+        {% endif %}
+      </form>
+
       <p class="dd-hint" id="batch-progress" hidden></p>
       <span id="batch-words" hidden
             data-updated="{% translate 'updated' %}"
             data-skipped="{% translate 'skipped' %}"
             data-failed="{% translate 'failed' %}"
             data-stopped="{% translate 'stopped' %}"
-            data-lines="{% translate 'lines' %}"></span>
+            data-lines="{% translate 'lines' %}"
+            data-asked="{% translate 'asked' %}"
+            data-covered="{% translate 'covered' %}"
+            data-missing="{% translate 'without a sheet' %}"></span>
       <ol class="dd-batch-results" id="batch-results"></ol>
     </section>
+
+    {% if range_codes %}
+      {{ range_codes|json_script:"batch-range-codes" }}
+    {% endif %}
 
     {% if error %}
       <p class="dd-alert dd-alert-error">
