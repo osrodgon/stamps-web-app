@@ -3,8 +3,10 @@
 Bringing the AI API into DataDesk: look a series up, see what the sources say, and take
 what holds — update the series that exists or create the one that does not.
 
-**Status:** plan, not started (2026-12-01). First version uses what the AI API already
-does (search by name); the Fesofi-code lookup and the block by range come after.
+**Status:** plan (2026-12-01). **R0 done** — the drawing is
+`memory-bank/mockups/datadesk-research.html` (with three `.png`, one per state). Next: R1.
+The first version uses what the AI API already does (search by name); the Fesofi-code
+lookup and the block by range come after.
 
 ## 1. What it is, and what it is not
 
@@ -35,11 +37,15 @@ in `gaps`).
 - **Identity by code first.** A series is matched by the Fesofi code of its stamps; only
   when none matches, by (year, name). Two candidates are **shown, not chosen** — the tie
   rule A6 already applies inside the API.
-- **Empty never overwrites.** A field the API returns empty or `n/a` is not written over
-  an existing value. What is written is offered field by field, and the screen says which
-  ones already had a value.
-- **`description` travels marked.** The API writes it and marks it `llm`: the panel shows
-  that, and by default it is not written over a description the series already has.
+- **Every field is a decision, and the editor makes it.** A value the sources bring is
+  offered next to what the series already has, with a checkbox per field: ticked when the
+  field is empty, unticked when there is a value. Nothing is overwritten by a rule — the
+  rule is that the box says what will happen. An empty or `n/a` value from the sources is
+  never offered as something to write.
+- **`description` travels marked.** The series' description is written by the model and
+  comes marked `llm`: the panel shows that, and it is the editor who decides to write it.
+  The **stamp** description is different: it comes from the catalogue sheet, and it is
+  offered and written per stamp, with that stamp's checkbox.
 - **Blocks are loops in the browser.** One request per series, progress, and a stop
   button; each series is applied as it arrives, so closing the tab does not lose the
   work done. The endpoint's budget (25 s, 8 s per call) cannot cover 200 series in one
@@ -49,15 +55,18 @@ in `gaps`).
 
 | From the API | Into | Rule |
 | :--- | :--- | :--- |
-| `issue_name` | `Issue.name` | offered; empty never overwrites |
+| `issue_name` | `Issue.name` | offered with its box; nothing is written unless ticked |
 | `issue_date` | `Issue.date` | only if the series has none |
-| `printer`, `print_type`, `paper_type`, `artist` | the FK of the same name | `get_or_create` by name, the S18 pattern |
+| `printer`, `print_type` | the FK of the same name | `get_or_create` by name, the S18 pattern |
+| `artist` (the sheet's `Grabador`) | `Issue.artist` | offered; **the catalogue has it on some series and not others**, so a gap is about this sheet, not about the source |
+| `paper_type` | `Issue.paper_type` | offered when a source mentions it; Fesofi exposes no attribute for it, so it usually comes from the description or not at all |
 | `perforation` | `Issue.perforation` | offered |
 | `total_printed` | `Issue.total_printed` | offered |
 | `description` | `Issue.description` | only if empty, and marked `llm` |
 | `notes` | `Issue.note` | only if empty |
 | `stamps[].edifil_code`, `fesofi_code` | `Stamp` of the series | matched by code; a stamp with no match is offered as a new row |
-| `stamps[].face_value`, `description` | same fields | offered |
+| `stamps[].face_value` | `Stamp.face_value` | offered |
+| `stamps[].description` | `Stamp.description` | offered per stamp, written with its tick |
 | `stamps[].color` | `Stamp.colors` | `get_or_create` on the name, case-insensitive check |
 | `stamps[].market_value_mnh`, `market_value_used` | same fields | offered with the valuation's `n` and condition, never as a catalogue price |
 | `market_value_mnh`, `market_value_used` (series) | — | null by decision: a set is not the sum of its stamps |
@@ -67,13 +76,36 @@ in `gaps`).
 
 Each step leaves something usable and is closed with its tests and a look in the browser.
 
-### R0 — the mockup of the research panel · S
+### R0 — the mockup of the research panel · S · **done 2026-12-01**
 
-`memory-bank/mockups/datadesk-research.html`, drawn with DataDesk's own controls and
-tokens (S28) and deleted when the screen is accepted, per the house rule. It has to show
-the three states: **the question** (name box and how many series it found), **the
-proposal** (facts, sources, observations, gaps, and what will be written), and **the
-result** (applied, created or refused). Judged at 1440 and 1024.
+`memory-bank/mockups/datadesk-research.html` (plus `datadesk-research.png` for the
+proposal and `-ask` / `-result` for the other two), drawn with DataDesk's own controls and
+tokens (S28) and deleted when the screen is accepted, per the house rule. Three states
+with a switch: **the question** (name, year, the cost of a request before it is sent),
+**the proposal** and **the result**.
+
+What the drawing decided, and R2 follows:
+
+- **The proposal is four blocks under one header**: where it comes from (each source with
+  its status), what would be written (field by field: the source's value, the series'
+  current value and a checkbox), the stamps with their picture, codes, colour, description
+  and prices with `n` and condition, and the gaps. The series' description sits under the
+  facts, marked `la escribe el modelo`.
+- **The identity is said out loud**: a chip says whether the series was matched by Fesofi
+  code, by year and name, or not at all, next to the one saying it exists in the database.
+- **Each field has its checkbox**: ticked when the series has nothing there, unticked when
+  it already has a value, with the source's figure beside it in grey. One row per field,
+  one decision per row.
+- **Each stamp has its checkbox too**, and its row carries the catalogue **description** of
+  the stamp, which is written with it — the series description is the model's, the stamp's
+  is the sheet's.
+- **The action is one button with the count**: `Aplicar 7 campos y 2 precios`, and the
+  footer says it writes one commit the activity screen can revert.
+- **The result admits a partial refusal**: what went in, what stayed, what was refused
+  and why, plus the three ways out (open the series, research another, see the commit).
+
+Checked at 1440 and 1024 with no horizontal scroll (the body measures exactly the
+window), with the real stamps of Navidad 1986.
 
 ### R1 — the pipeline moves into a service · S
 
@@ -99,10 +131,10 @@ values. Creating is refused here with a pointer to R3.
 - Files: `views/research.py`, `templates/datadesk/research.html`,
   `static/datadesk/research.js`, `urls.py`, `datadesk.css`, the locale catalogs, the
   dashboard link.
-- Acceptance: a series that exists is found and updated; the fields the series already
-  had are marked and not overwritten; a refused value marks the field and leaves the rest
-  applied; the commit appears in the activity screen with its fields; the queue and the
-  panel say how long the request took and which sources answered.
+- Acceptance: a series that exists is found and updated; each field carries its own tick,
+  the ones with a value come unticked and stay as they were; a refused value marks the
+  field and leaves the rest applied; the commit appears in the activity screen with its
+  fields; the panel says how long the request took and which sources answered.
 - Tests: the matching (by code, by name+year, ambiguous → two candidates), the write
   (a real `/apply` with the fields), empty never overwrites, and the layout pins.
 
@@ -154,6 +186,8 @@ condition, kind), which is what gives a price a page behind it. Today only
   fields to take.
 - Automatic runs (a nightly fill) and queues; the work is one screen and one person.
 - Series-level valuation: `null` by decision.
+- Inventing the artist or the paper when the sheet does not carry them: the catalogue has both
+  fields, so their absence is a gap of that stamp, and that is how the panel words it.
 
 ## 6. Open questions, to settle before R2
 

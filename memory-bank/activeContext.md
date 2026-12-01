@@ -61,6 +61,9 @@ Pick from `progress.md`. In the order that costs least for what it gives:
   then name and id. An empty collection goes last.
 - **The series search looks at stamp names too** and answers with the series they belong to, via a
   subquery (`pk__in`), so the row figures are not multiplied.
+- **DataDesk's topbar**: the brand at the body size (`Data` white, `Desk` green), the path and the
+  current screen at **16** — one size for the identity line, the screen told apart by colour and
+  weight — and the utilities (language, user, sign out) at 12. No bordered buttons in the bar.
 - **Mockups are scaffolding**: a mockup lives in `memory-bank/mockups/` only while its screen is
   being built and is deleted when the step closes; the design record is the screen. All of them
   were removed on 2026-12-01 (they remain in the git history).
