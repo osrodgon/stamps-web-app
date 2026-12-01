@@ -12,5 +12,5 @@ class LocationRequestSerializer(GenericSerializer, serializers.ModelSerializer):
     """
     class Meta:
         model = Location
-        fields = ['name']
+        fields = ['name', 'name_en']
         

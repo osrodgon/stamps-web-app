@@ -170,6 +170,35 @@ class TestFilters:
 
         assert [issue.name for issue in page["issues"]] == ["Second series"]
 
+    def test_a_stamp_name_answers_with_its_series(
+        self, collection_issues_catalogue
+    ):
+        """Who types a stamp's name is thinking of the stamp, not of the series."""
+        page = CollectionIssuesService().page(
+            collection_issues_catalogue["collection"], name="B1"
+        )
+
+        assert [issue.name for issue in page["issues"]] == ["Second series"]
+
+    def test_the_search_ignores_the_case(self, collection_issues_catalogue):
+        page = CollectionIssuesService().page(
+            collection_issues_catalogue["collection"], name="b1"
+        )
+
+        assert [issue.name for issue in page["issues"]] == ["Second series"]
+
+    def test_a_term_matching_series_and_stamp_returns_one_row(
+        self, collection_issues_catalogue
+    ):
+        """`A` is in the series name `Aardvark` and in the stamps `A1`/`A2`."""
+        page = CollectionIssuesService().page(
+            collection_issues_catalogue["collection"], name="A"
+        )
+
+        names = sorted(issue.name for issue in page["issues"])
+
+        assert names == ["Aardvark", "First series"]
+
     def test_the_year_filter(self, collection_issues_catalogue):
         page = CollectionIssuesService().page(
             collection_issues_catalogue["collection"], year="1899"

@@ -246,6 +246,99 @@ class TestFormLook:
         assert card._location.disabled is True
 
 
+class TestTranslatedReferences:
+    """Condition and location read in the language on screen (2026-11-30)."""
+
+    @staticmethod
+    def card(lang: str) -> CollectionStampCard:
+        return CollectionStampCard(
+            Cards.page(),
+            Cards.stamp(Cards.ITEM),
+            lang,
+            condition_types=[{"id": 1, "name": "Nuevo", "name_en": "New"}],
+            locations=[{"id": 2, "name": "Álbum", "name_en": "Album"}],
+        )
+
+    def test_the_options_are_written_in_english(self) -> None:
+        card = self.card("en")
+        card._start_edit(None)
+
+        assert card._condition.options[0].text == "New"
+        assert card._location.options[0].text == "Album"
+
+    def test_the_options_are_written_in_spanish(self) -> None:
+        card = self.card("es")
+        card._start_edit(None)
+
+        assert card._condition.options[0].text == "Nuevo"
+        assert card._location.options[0].text == "Álbum"
+
+    def test_the_copy_shows_the_label_of_the_language(self) -> None:
+        item = dict(Cards.ITEM)
+        item["condition_type"] = {"id": 1, "name": "Nuevo", "name_en": "New"}
+        item["location"] = {"id": 2, "name": "Álbum", "name_en": "Album"}
+
+        card = CollectionStampCard(
+            Cards.page(), Cards.stamp(item), "en", condition_types=[], locations=[]
+        )
+
+        texts = Texts.of(card._copy_box)
+
+        assert "New" in texts
+        assert "Album" in texts
+        assert "Nuevo" not in texts
+
+
+class TestTheSelectsAreSorted:
+    """The dropdowns read in alphabetical order, accents in their place."""
+
+    @staticmethod
+    def card(lang: str) -> CollectionStampCard:
+        return CollectionStampCard(
+            Cards.page(),
+            Cards.stamp(Cards.ITEM),
+            lang,
+            condition_types=[
+                {"id": 2, "name": "Usado", "name_en": "Used"},
+                {"id": 1, "name": "Nuevo", "name_en": "New"},
+            ],
+            locations=[
+                {"id": 3, "name": "Otros", "name_en": "Other"},
+                {"id": 1, "name": "Álbum", "name_en": "Album"},
+                {"id": 2, "name": "Archivador", "name_en": "Binder"},
+            ],
+        )
+
+    def test_the_conditions_read_in_order(self) -> None:
+        card = self.card("es")
+        card._start_edit(None)
+
+        assert [option.text for option in card._condition.options] == [
+            "Nuevo",
+            "Usado",
+        ]
+
+    def test_an_accented_name_goes_where_it_belongs(self) -> None:
+        """`Álbum` first: sorted by code point it would come after `Otros`."""
+        card = self.card("es")
+        card._start_edit(None)
+
+        assert [option.text for option in card._location.options] == [
+            "Álbum",
+            "Archivador",
+            "Otros",
+        ]
+
+    def test_the_order_follows_the_language(self) -> None:
+        card = self.card("en")
+        card._start_edit(None)
+
+        assert [option.text for option in card._condition.options] == [
+            "New",
+            "Used",
+        ]
+
+
 class TestCopyGrid:
     """Five fields in one row, with the note on its own line."""
 

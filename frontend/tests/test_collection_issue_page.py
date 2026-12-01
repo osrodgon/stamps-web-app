@@ -355,6 +355,29 @@ class TestKeyboard(PageTest):
 
         view.main_page.run_task.assert_not_called()
 
+    def test_escape_leaves_for_the_collections_series(self, view) -> None:
+        view._on_key(self.key("Escape"))
+
+        args = view.main_page.run_task.call_args.args
+        assert args[1] == "/collections/7"
+
+    def test_escape_closes_the_dialog_instead_of_leaving(self, view) -> None:
+        dialog = MagicMock()
+        dialog.open = True
+        view.main_page.overlay = [dialog]
+
+        view._on_key(self.key("Escape"))
+
+        assert dialog.open is False
+        view.main_page.run_task.assert_not_called()
+
+    def test_escape_keeps_the_cursor_in_the_copy_form(self, view) -> None:
+        view._cards[0]._editing = True
+
+        view._on_key(self.key("Escape"))
+
+        view.main_page.run_task.assert_not_called()
+
     def test_an_open_dialog_keeps_its_brackets(self, view) -> None:
         dialog = MagicMock()
         dialog.open = True

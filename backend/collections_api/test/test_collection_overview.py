@@ -5,6 +5,7 @@ keeps the endpoint tests about the contract. The query count is pinned because t
 whole point of the step is that a page of cards costs a fixed number of queries.
 """
 
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -15,7 +16,9 @@ from collections_api.services.collection_overview_service import CollectionOverv
 from common.test.collection_overview_test_data import overview_catalogue  # noqa: F401
 from common.test.collections_api_test_data import collections_table
 from common.test.users_api_test_data import users_table
+from issues_api.models import Issue
 from stamps_api.models import Stamp
+from years_api.models import Year
 
 
 pytestmark = pytest.mark.django_db
@@ -92,6 +95,85 @@ class TestCounters:
         rows = CollectionOverviewService().for_user(overview_catalogue["user"])
 
         assert "Nobody" not in {row["name"] for row in rows}
+
+
+class Catalogues:
+    """Small collections built just to be sorted."""
+
+    @staticmethod
+    def collection(user, name: str, year: int, dated=None) -> Collection:
+        """A collection holding one stamp of a series of that year."""
+        row, _ = Year.objects.get_or_create(year=year)
+        stamp = Stamp.objects.create(
+            issue=Issue.objects.create(year=row, name=f"Series {year}", date=dated),
+            name=f"S{year}",
+            face_value="1",
+        )
+        collection = Collection.objects.create(user=user, name=name)
+        CollectionItem.objects.create(collection=collection, stamp=stamp)
+        return collection
+
+
+class TestOrder:
+    """The cards read from the oldest period to the newest (decided 2026-12-01).
+
+    A collection covers a period and, for one country, periods do not overlap, so
+    the natural order is the one of the stamps it holds — not the name.
+    """
+
+    def test_the_collection_with_the_oldest_stamp_comes_first(self, users_table):
+        old = Catalogues.collection(users_table[0], "Zulu", 1850)
+        recent = Catalogues.collection(users_table[0], "Alpha", 1975)
+
+        names = [
+            row["name"]
+            for row in CollectionOverviewService().for_user(users_table[0])
+        ]
+
+        assert names == [old.name, recent.name]
+
+    def test_the_order_uses_the_oldest_stamp_not_the_newest(self, users_table):
+        """A collection that starts in 1850 and reaches 1975 is still an old one."""
+        collection = Catalogues.collection(users_table[0], "Mixed", 1850)
+        Catalogues.collection(users_table[0], "Recent", 1900)
+        late_issue = Issue.objects.create(
+            year=Year.objects.create(year=1975), name="Later series"
+        )
+        late = Stamp.objects.create(issue=late_issue, name="Late", face_value="1")
+        CollectionItem.objects.create(collection=collection, stamp=late)
+
+        names = [
+            row["name"]
+            for row in CollectionOverviewService().for_user(users_table[0])
+        ]
+
+        assert names == ["Mixed", "Recent"]
+
+    def test_the_same_year_is_decided_by_the_date(self, users_table):
+        june = Catalogues.collection(
+            users_table[0], "June", 1888, dated=date(1888, 6, 1)
+        )
+        january = Catalogues.collection(
+            users_table[0], "January", 1888, dated=date(1888, 1, 5)
+        )
+
+        names = [
+            row["name"]
+            for row in CollectionOverviewService().for_user(users_table[0])
+        ]
+
+        assert names == [january.name, june.name]
+
+    def test_a_collection_with_nothing_in_it_goes_last(self, users_table):
+        Catalogues.collection(users_table[0], "Zulu", 1850)
+        empty = Collection.objects.create(user=users_table[0], name="Aaa empty")
+
+        names = [
+            row["name"]
+            for row in CollectionOverviewService().for_user(users_table[0])
+        ]
+
+        assert names == ["Zulu", empty.name]
 
 
 class TestPaid:
@@ -216,20 +298,64 @@ class TestCovers:
 
         assert first == second
 
-    def test_the_covers_are_capped_at_twelve(self, overview_catalogue, users_table):
-        collection = Collection.objects.create(user=users_table[0], name="Many")
-        for index in range(13):
-            stamp = Stamp.objects.create(
-                issue=overview_catalogue["first_issue"],
-                name=f"Stamp {index}",
-                face_value="1",
-                fesofi_code=f"F-{index}",
+    @staticmethod
+    def collection_with(user, series: int, stamps: int) -> Collection:
+        """A new collection holding ``stamps`` stamps of each of ``series`` series.
+
+        The series are created in order, so their ids say which is first; every
+        stamp carries a picture code.
+        """
+        collection = Collection.objects.create(user=user, name=f"S{series}x{stamps}")
+        year = Year.objects.create(year=1900 + series * 10 + stamps)
+        for series_index in range(series):
+            issue = Issue.objects.create(
+                year=year, name=f"Serie {series_index}", date=None
             )
-            CollectionItem.objects.create(collection=collection, stamp=stamp)
+            for stamp_index in range(stamps):
+                stamp = Stamp.objects.create(
+                    issue=issue,
+                    name=f"Stamp {series_index}-{stamp_index}",
+                    face_value="1",
+                    fesofi_code=f"F-{series_index}-{stamp_index}",
+                )
+                CollectionItem.objects.create(collection=collection, stamp=stamp)
+        return collection
+
+    def test_three_series_give_one_stamp_each(self, overview_catalogue, users_table):
+        collection = self.collection_with(users_table[0], 4, 3)
 
         rows = CollectionOverviewService().for_user(users_table[0])
 
-        assert len(Rows.of(rows, collection.pk)["covers"]) == 12
+        covers = Rows.of(rows, collection.pk)["covers"]
+        assert len(covers) == 3
+        assert [cover["code"] for cover in covers] == ["F-0-0", "F-1-0", "F-2-0"]
+
+    def test_two_series_repeat_the_first(self, overview_catalogue, users_table):
+        collection = self.collection_with(users_table[0], 2, 3)
+
+        rows = CollectionOverviewService().for_user(users_table[0])
+
+        covers = Rows.of(rows, collection.pk)["covers"]
+        assert [cover["code"] for cover in covers] == ["F-0-0", "F-1-0", "F-0-0"]
+
+    def test_one_series_shows_up_to_three_of_its_stamps(
+        self, overview_catalogue, users_table
+    ):
+        collection = self.collection_with(users_table[0], 1, 4)
+
+        rows = CollectionOverviewService().for_user(users_table[0])
+
+        covers = Rows.of(rows, collection.pk)["covers"]
+        assert [cover["code"] for cover in covers] == ["F-0-0", "F-0-1", "F-0-2"]
+
+    def test_one_series_of_one_stamp_shows_one(
+        self, overview_catalogue, users_table
+    ):
+        collection = self.collection_with(users_table[0], 1, 1)
+
+        rows = CollectionOverviewService().for_user(users_table[0])
+
+        assert len(Rows.of(rows, collection.pk)["covers"]) == 1
 
 
 class TestQueryCount:

@@ -19,16 +19,22 @@ class TestConditionTypesAPI(AbstractApiUnitTest):
         self.permission(granted=True)
         response = api_client.get(self.__get_url())
 
-        original = ConditionTypeResponseSerializer(condition_types_table, many=True)
+        # The table ships with its seeded rows (Nuevo, Usado), so the fixture is
+        # not the whole answer: the endpoint returns every row there is.
+        original = ConditionTypeResponseSerializer(
+            ConditionType.objects.all(), many=True
+        )
 
         assert response.json()['success'] == True
         assert response.json()['message'] == Messages.retrieved_successfully()
         assert response.json()['errors'] == None
-        assert len(response.json()['data']) == len(condition_types_table)
+        assert len(response.json()['data']) == ConditionType.objects.count()
         assert response.json()['data'] == original.data
         assert response.status_code == status.HTTP_200_OK
 
     def test_get_all_condition_types_returns_200_ok_no_data(self, api_client):
+        # The seed gives the table two rows; the empty answer is the other case.
+        ConditionType.objects.all().delete()
         self.permission(granted=True)
         response = api_client.get(self.__get_url())
 

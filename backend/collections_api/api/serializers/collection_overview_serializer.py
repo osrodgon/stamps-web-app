@@ -10,7 +10,7 @@ from rest_framework import serializers
 
 
 class CollectionCoverSerializer(serializers.Serializer):
-    """One stamp of the collage: the year and the code that name its picture."""
+    """One stamp of the band: the year and the code that name its picture."""
 
     year = serializers.IntegerField(
         help_text="Emission year of the stamp, half of the picture's path."
@@ -57,5 +57,9 @@ class CollectionOverviewSerializer(serializers.Serializer):
     )
     covers = CollectionCoverSerializer(
         many=True,
-        help_text="Up to twelve stamps with a picture code, in a stable order.",
+        help_text=(
+            "Up to three stamps with a picture code: one from each of the "
+            "first three series, the first repeated when there are two, and up "
+            "to three of them when there is one."
+        ),
     )

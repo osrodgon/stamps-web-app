@@ -11,9 +11,12 @@ Three decisions live here:
 - **Duplicates are skipped, not refused.** The single-item endpoint answers 409
 to protect a copy that is there; this one exists to complete a set, so a stamp
 already in the collection is counted as `skipped` and left untouched.
-- **The copy is created with `collection` and `stamp` only.** Condition, price,
-date, location and note are the user's to fill in later; `quantity` keeps the
-model's default, and inventing values would write data nobody typed.
+- **The copy is created with the fields nobody has to choose.** Collection and
+stamp, `quantity` from the model and the acquisition date from the series (the
+first day of the quarter after it, as in every other door — a subscription sends
+a quarter's stamps after the quarter of the series). Condition, price, location
+and note are the user's to fill in later; inventing them would write data nobody
+typed.
 - **A cap, said out loud.** A year can resolve to thousands of stamps. Over
 `MAX_STAMPS` the request fails with `TooMany` before writing anything, and the
 screen asks the user to narrow it instead of doing half of it.
@@ -25,7 +28,7 @@ from typing import List
 
 from django.db import transaction
 
-from collection_items_api.models import CollectionItem
+from collection_items_api.models import AcquisitionDate, CollectionItem
 from collections_api.models import Collection
 from stamps_api.models import Stamp
 
@@ -92,9 +95,23 @@ class CollectionItemsBulkService:
             )
             missing = [stamp_id for stamp_id in stamp_ids if stamp_id not in owned]
 
+            # `bulk_create` does not call `save()`, so the date the model would
+            # give each copy is read here, from its own series.
+            stamps = {
+                stamp.id: stamp
+                for stamp in Stamp.objects.filter(id__in=missing).select_related(
+                    "issue", "issue__year"
+                )
+            }
             CollectionItem.objects.bulk_create(
                 [
-                    CollectionItem(collection=collection, stamp_id=stamp_id)
+                    CollectionItem(
+                        collection=collection,
+                        stamp_id=stamp_id,
+                        acquisition_date=AcquisitionDate.of_series(
+                            stamps[stamp_id].issue
+                        ),
+                    )
                     for stamp_id in missing
                 ],
                 ignore_conflicts=True,

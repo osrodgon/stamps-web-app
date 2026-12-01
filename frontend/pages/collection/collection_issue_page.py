@@ -520,12 +520,21 @@ class CollectionIssuePage(StandardPage):
             self.main_page.run_task(self.__push_series, int(following))
 
     def _on_key(self, event: ft.KeyboardEvent) -> None:
-        """`[` and `]` walk the series, as the arrows do.
+        """`[` and `]` walk the series and `Esc` goes back, as in DataDesk.
 
         The brackets are taken with modifiers because a Spanish keyboard types
         them with AltGr (Ctrl+Alt). What keeps its keys is the cursor: an open
-        copy's form, or any dialog on screen.
+        copy's form, or any dialog on screen. `Esc` closes the dialog first and
+        only then leaves the screen.
         """
+        if event.key == "Escape":
+            if any(card.editing for card in self._cards):
+                return
+            if Dialogs.close(self.main_page):
+                return
+            self._back_to_series()
+            return
+
         if any(card.editing for card in self._cards):
             return
         if Dialogs.is_open(self.main_page):
@@ -534,6 +543,13 @@ class CollectionIssuePage(StandardPage):
             self._go_next()
         elif event.key == "[":
             self._go_previous()
+
+    def _back_to_series(self) -> None:
+        """Leave for the collection's series, the screen that opened this one."""
+        self.main_page.run_task(
+            self.main_page.push_route,
+            f"{URLs.Frontend.collections}/{self._collection_id}",
+        )
 
     async def __push_series(self, issue_id: int) -> None:
         """Navigate to another series of the same collection."""

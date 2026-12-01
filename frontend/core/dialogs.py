@@ -23,6 +23,22 @@ class Dialogs:
         )
 
     @staticmethod
+    def close(page: ft.Page) -> bool:
+        """Close the dialog on top, and say whether there was one.
+
+        `Esc` means "get out of the way": the dialog first, the screen after.
+        A dialog the page never closes itself (the remove-series one has no
+        key handler) would otherwise swallow the key and keep the user there.
+        """
+        for item in reversed(Dialogs.__stack(page)):
+            if not getattr(item, "open", False):
+                continue
+            item.open = False
+            page.update()
+            return True
+        return False
+
+    @staticmethod
     def __stack(page: ft.Page) -> list[Any]:
         """Every control that could be a dialog, open or not."""
         flet_dialogs = getattr(getattr(page, "_dialogs", None), "controls", None)

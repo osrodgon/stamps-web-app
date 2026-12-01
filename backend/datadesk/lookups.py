@@ -128,7 +128,13 @@ def series_counts(lookup: Lookup) -> dict[str, Count]:
 
 
 def series_of(lookup: Lookup, row: models.Model, annotations: dict[str, Count]) -> int:
-    """Returns how many series hold this row: the series the link will show."""
+    """Returns how many series hold this row: the series the link will show.
+
+    Zero when there is no series behind it — a condition or a location belongs
+    to a copy — so the grid never offers a link it cannot honour.
+    """
+    if not lookup.series_linked:
+        return 0
     if lookup.model is Color:
         return row.series_usage or 0
     return usage_of(row, annotations)
@@ -145,6 +151,8 @@ def filter_params(key: str, row: models.Model) -> dict[str, int]:
     a ``Year`` row, and the workbench filters by the number, with the range's
     two ends set to it.
     """
+    if not get_lookup(key).series_linked:
+        return {}
     if key == "year":
         return {"year_min": row.year, "year_max": row.year}
     return {key: row.pk}
@@ -187,6 +195,7 @@ def lookup_page(
         {
             "id": row.pk,
             "name": str(getattr(row, lookup.name_field)),
+            **({"name_en": row.name_en} if lookup.translated else {}),
             "usage": usage_of(row, annotations),
             "series": series_of(lookup, row, annotations),
             "filter": filter_params(key, row),
@@ -196,7 +205,9 @@ def lookup_page(
     return LookupPage(rows=rows, page=page, last_page=last_page, total=total)
 
 
-def rename_lookup(key: str, pk: Any, name: Any, user) -> dict[str, Any]:
+def rename_lookup(
+    key: str, pk: Any, name: Any, user, english: Any = None
+) -> dict[str, Any]:
     """Renames one row, refusing a name that another row already has.
 
     Args:
@@ -204,6 +215,8 @@ def rename_lookup(key: str, pk: Any, name: Any, user) -> dict[str, Any]:
         pk: Primary key of the row.
         name: The new name, as typed.
         user: Actor, stored in the audit trail.
+        english: The English label, for the tables that carry one. Empty is
+            allowed: the screens fall back to the Spanish one.
 
     Returns:
         ``{"id", "name", "usage"}`` of the renamed row.
@@ -216,6 +229,8 @@ def rename_lookup(key: str, pk: Any, name: Any, user) -> dict[str, Any]:
     """
     lookup = get_lookup(key)
     value = _clean_name(lookup, name)
+    translated = lookup.translated
+    english_value = str(english or "").strip()
     commit_id = new_commit_id()
 
     with transaction.atomic():
@@ -223,7 +238,10 @@ def rename_lookup(key: str, pk: Any, name: Any, user) -> dict[str, Any]:
         if row is None:
             raise WriteError("The row does not exist.", status=404)
 
-        if str(getattr(row, lookup.name_field)) == str(value):
+        changed = str(getattr(row, lookup.name_field)) != str(value)
+        if translated:
+            changed = changed or str(row.name_en or "") != english_value
+        if not changed:
             return _row_ref(key, lookup, row)
 
         clash = (
@@ -244,6 +262,8 @@ def rename_lookup(key: str, pk: Any, name: Any, user) -> dict[str, Any]:
 
         before = snapshot(row)
         setattr(row, lookup.name_field, value)
+        if translated:
+            row.name_en = english_value
         row.save()
         record(commit_id, user, row, "update", before, snapshot(row))
 
@@ -472,9 +492,12 @@ def _move_references(lookup: Lookup, source: models.Model, target: models.Model)
             moved += len(owners)
             continue
 
-        moved += model.objects.filter(**{field_name: source}).update(
-            **{field_name: target}, updated_at=timezone.now()
-        )
+        changes: dict[str, Any] = {field_name: target}
+        # `auto_now` is a `save()` hook, so an update has to move the timestamp
+        # by hand — but only where there is one: a `CollectionItem` has none.
+        if any(item.name == "updated_at" for item in model._meta.get_fields()):
+            changes["updated_at"] = timezone.now()
+        moved += model.objects.filter(**{field_name: source}).update(**changes)
     return moved
 
 
@@ -487,6 +510,7 @@ def _row_ref(key: str, lookup: Lookup, row: models.Model) -> dict[str, Any]:
     return {
         "id": annotated.pk,
         "name": str(getattr(annotated, lookup.name_field)),
+        **({"name_en": annotated.name_en} if lookup.translated else {}),
         "usage": usage_of(annotated, annotations),
         "series": series_of(lookup, annotated, annotations),
         "filter": filter_params(key, annotated),

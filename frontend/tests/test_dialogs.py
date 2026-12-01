@@ -45,6 +45,34 @@ class TestIsOpen:
 
         assert Dialogs.is_open(Pages.build([], [dialog])) is True
 
+    def test_closing_an_empty_page_says_it_did_nothing(self) -> None:
+        page = Pages.build([])
+
+        assert Dialogs.close(page) is False
+
+    def test_close_shuts_the_dialog_on_top(self) -> None:
+        page = Pages.build([])
+        page.update = MagicMock()
+        dialog = MagicMock()
+        dialog.open = True
+        page.overlay = [dialog]
+
+        assert Dialogs.close(page) is True
+        assert dialog.open is False
+        page.update.assert_called_once()
+
+    def test_close_leaves_the_others_alone(self) -> None:
+        page = Pages.build([])
+        page.update = MagicMock()
+        closed = MagicMock(open=False)
+        opened = MagicMock(open=True)
+        page.overlay = [closed, opened]
+
+        Dialogs.close(page)
+
+        assert opened.open is False
+        assert closed.open is False
+
     def test_a_non_dialog_in_the_overlay_is_ignored(self) -> None:
         overlay = [ft.Text("a picker"), ft.Container()]
 

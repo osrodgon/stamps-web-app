@@ -16,6 +16,7 @@ from components.constants import PAGE_SCROLL_GUTTER
 from core.collection_names import CollectionNames
 from components.form.dropdown import Dropdown as HouseDropdown
 from core.translations import _
+from core.urls import URLs
 from pages.collection.collection_series_page import CollectionSeriesPage
 
 
@@ -110,6 +111,39 @@ class TestFilters(PageTest):
     def test_the_two_year_boxes_are_numbers(self, view):
         assert view._from_year.keyboard_type == ft.KeyboardType.NUMBER
         assert view._to_year.keyboard_type == ft.KeyboardType.NUMBER
+
+    @pytest.mark.asyncio
+    async def test_choosing_an_order_reloads_the_first_page(self, view):
+        """The dropdown fires `on_select`, which carries the key in `data`."""
+        view.load_series = AsyncMock()
+        view._sort_key = "date_asc"
+        view._page_number = 4
+
+        await view._on_sort_change(
+            ft.ControlEvent(data="name", control=view._sort, name="select")
+        )
+
+        assert view._sort_key == "name"
+        assert view._page_number == 1
+        view.load_series.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_a_key_the_screen_does_not_know_keeps_the_order(self, view):
+        view.load_series = AsyncMock()
+        view._sort_key = "date_asc"
+
+        await view._on_sort_change(
+            ft.ControlEvent(data="nonsense", control=view._sort, name="select")
+        )
+
+        assert view._sort_key == "date_asc"
+
+    def test_the_four_labels_are_written_in_caps(self, view):
+        """The card's labels wear the same caps as the copy fields' (2026-12-01)."""
+        assert view._name_field.label == _("collections.filter_series").upper()
+        assert view._from_year.label == _("collections.filter_from_year").upper()
+        assert view._to_year.label == _("collections.filter_to_year").upper()
+        assert view._sort.label == _("collections.filter_sort").upper()
 
     def test_the_sort_wears_the_house_dropdown(self, view):
         """The same underline and label as the fields beside it, not `ft.Dropdown`."""
@@ -474,6 +508,29 @@ class TestKeyboard(PageTest):
         view._on_key(self.key("]"))
 
         view.main_page.run_task.assert_called_once_with(view._on_page_change, 2)
+
+    def test_escape_goes_back_to_the_overview(self, view) -> None:
+        view._on_key(self.key("Escape"))
+
+        args = view.main_page.run_task.call_args.args
+        assert args[1] == URLs.Frontend.collections
+
+    def test_escape_is_the_fields_while_a_filter_has_the_cursor(self, view) -> None:
+        view._field_focused = True
+
+        view._on_key(self.key("Escape"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_escape_closes_the_dialog_instead_of_leaving(self, view) -> None:
+        dialog = MagicMock()
+        dialog.open = True
+        view.main_page.overlay = [dialog]
+
+        view._on_key(self.key("Escape"))
+
+        assert dialog.open is False
+        view.main_page.run_task.assert_not_called()
 
     def test_an_open_dialog_keeps_its_brackets(self, view) -> None:
         view._total = 25

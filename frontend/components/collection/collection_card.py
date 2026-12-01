@@ -1,23 +1,24 @@
-"""A collection card: collage, name, counters and progress (plan step A4).
+"""A collection card: its band of stamps, name, counters and progress (plan A4).
 
-The card is what the overview screen repeats: up to five stamps of the collection as
-its cover — one big and up to four small ones, piled on a tile — the name, how many
+The card is what the overview screen repeats: up to three stamps lying on the card's
+white band — one from each of the first three series, turned a little, none of them
+covering another (2026-11-30, variant D of the cover comparison) — the name, how many
 series and stamps it holds, and a bar that says how much of those series is already in it.
 
 The pictures are files on the frontend (`assets/stamps/<year>/<code>.webp`), so the
-component is the one that decides which of the covers the API sent can be painted —
-that is why the API sends twelve for a collage of five.
+component is the one that decides which of the covers the API sent can be painted.
 """
 
 from __future__ import annotations
 
 import os
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 import flet as ft
+from PIL import Image as Picture
 
 from components.buttons.action_icon import ActionIcon
-from components.colors import BG_ALT, DARK_IMG_BG, GREY_700, ROW_BORDER, SKY_BLUE
+from components.colors import BG_ALT, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
     SOFT_SHADOW_BLUR,
@@ -43,11 +44,24 @@ class CollectionCard(ft.Container):
         on_delete: when given, the menu also offers "Delete".
     """
 
-    #: The collage never paints more than this, however many covers the API sends.
-    MAX_COVERS: int = 5
+    #: The band never paints more than this; the API sends at most three.
+    MAX_COVERS: int = 3
+    #: How far the shadow of a stamp sits below it, in pixels.
+    SHADOW_OFFSET: int = 2
+    #: Width / height assumed when a picture cannot be read (the usual stamp).
+    DEFAULT_ASPECT: float = 0.78
+    #: The extremes are tamed: a series mixes very tall stamps (0.62) with wide
+    #: ones (1.4), and their true ratio would turn one into a giant.
+    MIN_ASPECT: float = 0.72
+    MAX_ASPECT: float = 1.15
+    #: How much a piece grows over its cell. Over 1 it spills, which is the overlap.
+    ZOOM: float = 1.4
+    #: The height of the cell the three pieces divide; the band is taller.
+    COVER_CELL_HEIGHT: int = 216
+    #: Aspect ratio of each file, read once per path.
+    _ASPECTS: Dict[str, float] = {}
     COVER_HEIGHT: int = 260
-    COVER_PADDING: int = 0
-    COVER_TILE_WIDTH: int = 264
+    COVER_PADDING: int = 14
     COVER_TILE_HEIGHT: int = 244
     SINGLE_THUMBNAIL_HEIGHT: int = 124
     BODY_SPACING: int = 4
@@ -81,6 +95,9 @@ class CollectionCard(ft.Container):
             controls=[self._cover(), self._body()],
             spacing=0,
             tight=True,
+            # The band of stamps fills the card's width; its three cells divide
+            # it, so the stamps grow with the card and not with a fixed tile.
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
         self.bgcolor = ft.Colors.WHITE
         self.border = ft.Border.all(1, ROW_BORDER)
@@ -104,108 +121,157 @@ class CollectionCard(ft.Container):
     # ------------------------------------------------------------------
 
     def _cover(self) -> ft.Container:
-        """One big stamp and its small neighbours, piled on a fixed tile.
+        """Up to three stamps lying on the white band, each one whole (2026-11-30).
 
-        The collage is a plate of its own (`COVER_TILE_WIDTH` × `COVER_TILE_HEIGHT`)
-        centred on the card, not a band that fills it: the covers are placed at
-        pixel offsets so they overlap a couple of pixels and read as a pile. The big
-        one is painted last, on top of the right column and of the small stamp under
-        it. A collection with a single cover is the special case: that one stamp
-        fills the whole tile.
+        Chosen over the pile of the earlier steps because the covers overlapped
+        and hid the perforation of the ones underneath, which is the first thing a
+        collector looks at.
+
+        The band is a row of one, two or three cells that divide the card's width:
+        the stamp takes what its cell gives it, capped by the band's height, so it
+        grows with the card instead of sitting on a fixed tile (the first version
+        did, and at three cards per row the stamps looked lost). The angles are
+        **fixed per position**, never random: four cards in a row with a different
+        turn on every load would make the grid look like it was moving.
         """
         sources = self._existing_covers()
 
         if not sources:
-            content: ft.Control = self._image(
-                NO_STAMP, self.SINGLE_THUMBNAIL_HEIGHT, faded=True
+            content: ft.Control = ft.Row(
+                controls=[
+                    self._image(
+                        NO_STAMP, self.SINGLE_THUMBNAIL_HEIGHT, faded=True
+                    )
+                ],
+                alignment=ft.MainAxisAlignment.CENTER,
             )
         else:
-            content = self._tile(sources)
+            content = self._dropped(sources)
 
         return ft.Container(
             content=content,
             height=self.COVER_HEIGHT,
-            padding=self.COVER_PADDING,
+            padding=ft.Padding.symmetric(horizontal=self.COVER_PADDING),
             bgcolor=ft.Colors.WHITE,
             alignment=ft.Alignment.CENTER,
         )
 
-    def _tile(self, sources: List[Tuple[str, str]]) -> ft.Container:
-        """The plate with the covers placed by `_slots()`."""
-        slots = self._slots(len(sources))
+    def _dropped(self, sources: List[Tuple[str, str]]) -> ft.Control:
+        """One cell per cover, sized by `_placements()` and bottom-aligned."""
         cells: List[ft.Control] = []
-        for (left, top, width, height), (year, code) in zip(slots, sources):
-            image = ft.Image(
-                src=self._source(year, code),
-                width=width,
-                height=height,
-                fit=ft.BoxFit.CONTAIN,
-            )
-            self._images.append(image)
-            cells.append(
-                ft.Container(
-                    content=image,
-                    left=left,
-                    top=top,
-                    width=width,
-                    height=height,
-                )
-            )
+        for (angle, down, align), (year, code) in zip(
+            self._placements(len(sources)), sources
+        ):
+            cells.append(self._stamp(year, code, angle, down, align))
 
-        return ft.Container(
-            content=ft.Stack(
-                controls=cells,
-                width=self.COVER_TILE_WIDTH,
-                height=self.COVER_TILE_HEIGHT,
-            ),
-            width=self.COVER_TILE_WIDTH,
-            height=self.COVER_TILE_HEIGHT,
-            bgcolor=DARK_IMG_BG,
-            border_radius=CARD_BORDER_RADIUS,
-            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-            shadow=ft.BoxShadow(
-                blur_radius=16,
-                color=ft.Colors.with_opacity(0.18, ft.Colors.BLACK),
-                offset=ft.Offset(0, 6),
-            ),
+        return ft.Row(
+            controls=cells,
+            spacing=6,
+            vertical_alignment=ft.CrossAxisAlignment.END,
         )
 
-    @staticmethod
-    def _slots(count: int) -> List[Tuple[int, int, int, int]]:
-        """`(left, top, width, height)` per cover, in paint order.
+    def _stamp(
+        self,
+        year: str,
+        code: str,
+        angle: float,
+        down: int,
+        align: ft.Alignment,
+    ) -> ft.Container:
+        """One piece: the picture over a blurred copy of itself.
 
-        The big stamp sits on the left and the rest are placed so the big one covers
-        their inner edges: the right column starts 50 px inside it and the small
-        stamp under it starts 22 px inside. The big is painted last, which is what
-        makes the pile read on the plate.
+        The shadow is the stamp's own silhouette tinted black, blurred and moved a
+        few pixels down — the only shape Flet can give a shadow that is not the
+        container's rectangle (a `BoxShadow` painted a grey box around each piece,
+        reported twice, 2026-11-30).
+
+        A cell cannot let its child be wider than itself, so the piece is drawn at
+        the cell's size and then **scaled** by `_zoom()`: the paint spills over the
+        neighbours, which is what makes the three overlap, while the layout stays
+        inside its third of the band at any width. The zoom also carries the aspect
+        ratio, so a portrait and a landscape end with the same area — sizing by
+        width made the flat ones look tiny and sizing by height made them huge.
         """
-        big = (6, 6, 154, 148)
-        big_full = (6, 6, 154, 232)
-        left_small = (6, 132, 154, 106)
-        right_x, right_w = 104, 154
+        source = self._source(year, code)
+        aspect = self._aspect(year, code)
+        shadow = ft.Container(
+            content=ft.Image(
+                src=source,
+                fit=ft.BoxFit.CONTAIN,
+                expand=True,
+                color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK),
+                color_blend_mode=ft.BlendMode.SRC_IN,
+            ),
+            margin=ft.Margin.only(top=self.SHADOW_OFFSET),
+        )
+        image = ft.Image(src=source, fit=ft.BoxFit.CONTAIN, expand=True)
+        self._images.append(image)
 
+        return ft.Container(
+            content=ft.Container(
+                content=ft.Stack(controls=[shadow, image], expand=True),
+                # Scaling from the piece's outer edge: the growth goes inwards,
+                # so the three cover each other and never the card's border.
+                scale=ft.Scale(scale=self._zoom(aspect), alignment=align),
+            ),
+            expand=1,
+            height=self.COVER_CELL_HEIGHT,
+            alignment=align,
+            rotate=ft.Rotate(angle=angle),
+            # `down` is the stagger: the middle piece sits higher than the sides,
+            # so the three read as dropped instead of lined up.
+            margin=ft.Margin.only(top=down),
+        )
+
+    @classmethod
+    def _zoom(cls, aspect: float) -> float:
+        """How much the piece grows over its cell to overlap and keep its area.
+
+        The square root of the ratio to the average stamp: two pieces of different
+        shapes then cover a similar surface, and `ZOOM` is what pushes each one over
+        the edge of its cell.
+        """
+        aspect = min(cls.MAX_ASPECT, max(cls.MIN_ASPECT, aspect))
+        return cls.ZOOM * (aspect / cls.DEFAULT_ASPECT) ** 0.5
+
+    @classmethod
+    def _aspect(cls, year: str, code: str) -> float:
+        """The picture's width / height, read once per file."""
+        path = os.path.join(IMAGE_DIR, str(year), f"{code}.webp")
+        remembered = cls._ASPECTS.get(path)
+        if remembered is not None:
+            return remembered
+        try:
+            with Picture.open(path) as picture:
+                width, height = picture.size
+            aspect = width / height if height else cls.DEFAULT_ASPECT
+        except (OSError, ValueError):
+            aspect = cls.DEFAULT_ASPECT
+        cls._ASPECTS[path] = aspect
+        return aspect
+
+    @staticmethod
+    def _placements(count: int) -> List[Tuple[int, int, float]]:
+        """`(angle, down, alignment)` per cover.
+
+        The three cells share the width equally; what changes is the turn and how
+        far each sits below the top (`down`), which is what makes them read as
+        dropped instead of lined up. The outer ones are anchored to their **outer**
+        edge and the middle one is centred, so the growth that makes them overlap
+        spills inwards: the pieces cover each other, never the card's border.
+        """
         if count == 1:
-            return [(6, 6, 252, 232)]
+            return [(-0.06, 0, ft.Alignment.CENTER)]
         if count == 2:
-            return [(right_x, 6, right_w, 232), big_full]
-        if count == 3:
             return [
-                (right_x, 6, right_w, 116),
-                (right_x, 120, right_w, 116),
-                big_full,
+                (-0.07, 0, ft.Alignment.CENTER_LEFT),
+                (0.07, 14, ft.Alignment.CENTER_RIGHT),
             ]
-
-        right = [
-            (right_x, 6, right_w, 116),
-            (right_x, 120, right_w, 116),
+        return [
+            (-0.17, 10, ft.Alignment.CENTER_LEFT),
+            (0.0, 0, ft.Alignment.CENTER),
+            (0.17, 16, ft.Alignment.CENTER_RIGHT),
         ]
-        if count >= 5:
-            right = [
-                (right_x, 6, right_w, 78),
-                (right_x, 82, right_w, 78),
-                (right_x, 158, right_w, 78),
-            ]
-        return [*right, left_small, big]
 
     def _existing_covers(self) -> List[Tuple[str, str]]:
         """The first covers whose picture file exists, up to `MAX_COVERS`."""

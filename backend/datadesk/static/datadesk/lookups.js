@@ -82,6 +82,11 @@
   const usageFormatter = (cell) => {
     const row = cell.getRow().getData();
     const count = row.series ?? row.usage ?? 0;
+    if (!row.filter_url) {
+      // A condition or a location belongs to a copy: there is no list of
+      // series behind it, so the count is the whole truth and stays a number.
+      return document.createTextNode(plural("usage", count));
+    }
     if (!count) {
       return document.createTextNode(plural("series", 0));
     }
@@ -139,9 +144,21 @@
         headerSort: false,
         widthGrow: 3,
       },
+      /* A table kept in two languages shows both, so DataDesk can maintain it. */
+      ...(config.translated
+        ? [
+            {
+              field: "name_en",
+              title: texts.english,
+              editor: "input",
+              headerSort: false,
+              widthGrow: 2,
+            },
+          ]
+        : []),
       {
         field: "usage",
-        title: texts.series,
+        title: texts.usageTitle,
         formatter: usageFormatter,
         headerSort: false,
         hozAlign: "right",
@@ -242,21 +259,27 @@
    * -------------------------------------------------------------- */
 
   table.on("cellEdited", async (cell) => {
-    if (cell.getField() !== "name") {
+    const field = cell.getField();
+    if (field !== "name" && field !== "name_en") {
       return;
     }
     const row = cell.getRow().getData();
-    const typed = cell.getValue();
     cell.getElement().classList.remove("dd-cell-invalid");
 
-    const body = await post(config.renameUrl, { id: row.id, name: typed });
+    /* Both labels travel on every edit: the Spanish one identifies the row and
+     * the English one is kept beside it, so writing one never clears the other. */
+    const body = await post(config.renameUrl, {
+      id: row.id,
+      name: row.name,
+      name_en: config.translated ? row.name_en ?? "" : undefined,
+    });
     if (body.success) {
       setStatus(texts.saved, "ok");
       table.replaceData();
       return;
     }
 
-    /* Put the old name back: the row is still called what it was. */
+    /* Put the old value back: the row is still called what it was. */
     cell.setValue(cell.getOldValue(), true);
 
     if (body.error === "duplicate_name") {

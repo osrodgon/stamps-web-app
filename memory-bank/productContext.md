@@ -35,7 +35,7 @@ The Stamps Web App is a full-stack philatelic collection management application 
 
 ### Technical Vision
 
-The application follows modern web development practices with a clean separation between frontend and backend, using Django REST Framework for the API and NiceGUI for the user interface. This architecture allows for future extensibility and potential mobile app development.
+The application follows modern web development practices with a clean separation between frontend and backend: Django REST Framework for the API and **Flet 0.84** for the user interface, talking to each other only through `/api/v1/`. A second, server-rendered view of the same database — **DataDesk**, at `/datadesk/` and off by default — exists for maintaining the catalogue by hand, faster than any screen of the public app. The separation allows future extensibility and a mobile client.
 
 ### Success Metrics
 

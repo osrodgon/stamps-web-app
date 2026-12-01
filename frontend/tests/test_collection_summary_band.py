@@ -72,6 +72,40 @@ class TestFigures:
         )
 
 
+class TestLabels:
+    """The four figures of the card: caps, and on one line."""
+
+    @staticmethod
+    def stats(band: CollectionSummaryBand) -> list:
+        """The stat columns of the figures row (the ring and the rules aside)."""
+        return [
+            control
+            for control in band.content.controls[0].controls
+            if isinstance(control, ft.Column)
+        ]
+
+    def test_the_labels_are_upper_case(self) -> None:
+        labels = [
+            column.controls[0].value for column in self.stats(Bands.build())
+        ]
+
+        assert labels == [
+            _("collections.summary_series").upper(),
+            _("collections.summary_stamps").upper(),
+            _("collections.paid").upper(),
+            _("collections.catalogue").upper(),
+        ]
+
+    def test_every_figure_keeps_its_third_line(self) -> None:
+        """`Paid` has no line under it, and without it its label rose out of line."""
+        assert [len(column.controls) for column in self.stats(Bands.build())] == [
+            3,
+            3,
+            3,
+            3,
+        ]
+
+
 class TestStates:
     """What the band hides and what it leaves blank."""
 
