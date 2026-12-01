@@ -139,6 +139,162 @@ class SeriesMatch:
         return list(found.order_by("pk")[:5])
 
 
+class Creation:
+    """A series the answer describes and the database does not have yet (R3).
+
+    The panel is the proposal with nothing to compare: every value the sources
+    bring is offered ticked, because there is no current value to respect, and an
+    untick is still the editor's.
+
+    Args:
+        answer: The research response.
+        resolve: Callable `(lookup_key, name) -> pk`, same as `Proposal`.
+    """
+
+    def __init__(
+        self,
+        answer: Dict[str, Any],
+        resolve: Optional[Callable[[str, str], int]] = None,
+    ) -> None:
+        self.answer = answer
+        self.resolve = resolve
+
+    @property
+    def name(self) -> str:
+        """The name the series would take, or empty when the answer has none."""
+        return offered(self.answer.get("issue_name")) or ""
+
+    @property
+    def year(self) -> Optional[int]:
+        """The year of the answer: a series is created with one, always."""
+        date = offered(self.answer.get("issue_date")) or ""
+        return int(date[:4]) if date[:4].isdigit() else None
+
+    def facts(self) -> List[Fact]:
+        """The fields of the new series: all offered, ticked, with no current value."""
+        rows = []
+        for key, label, lookup in FACT_FIELDS:
+            incoming = self.__incoming(key)
+            if incoming is None:
+                continue
+            if key == "name" and not incoming:
+                continue
+            rows.append(
+                Fact(
+                    key=key,
+                    label=label,
+                    incoming=incoming,
+                    current="",
+                    lookup=lookup,
+                    ticked=True,
+                )
+            )
+        return rows
+
+    def stamps(self) -> List[Dict[str, Any]]:
+        """The stamps that would be created, in the order of the answer."""
+        rows = []
+        for index, stamp in enumerate(self.answer.get("stamps") or []):
+            rows.append(
+                {
+                    "index": index,
+                    "edifil": offered(stamp.get("edifil_code")) or "",
+                    "fesofi": offered(stamp.get("fesofi_code")) or "",
+                    "name": self.name,
+                    "description": offered(stamp.get("description")),
+                    "face_value": offered(stamp.get("face_value")) or "",
+                    "color": offered(stamp.get("color")),
+                    "mnh": stamp.get("market_value_mnh"),
+                    "used": stamp.get("market_value_used"),
+                    "ticked": True,
+                }
+            )
+        return rows
+
+    def duplicate(self) -> Optional[Issue]:
+        """The series that already has that name and year, if any.
+
+        A creation is only offered when nothing matched, but the database can gain
+        a series in between and two series with one name and one year is exactly
+        what the name match exists to avoid.
+        """
+        if not self.name or self.year is None:
+            return None
+        return Issue.objects.filter(
+            name__iexact=self.name, year__year=self.year
+        ).first()
+
+    def missing(self) -> Optional[str]:
+        """What stops a creation, when something does: a name and a year."""
+        if not self.name:
+            return _("The answer carries no series name.")
+        if self.year is None:
+            return _("The answer carries no date, so the series has no year.")
+        return None
+
+    def payload(self, facts: Set[str], stamps: Set[int]) -> Dict[str, Any]:
+        """The body of `create_series`, built from the ticks.
+
+        The stamps take the series' name: the answer carries long descriptions and
+        no short name, and a series' `mode=new` prefills them the same way. The
+        editor renames them in the workspace if they want.
+        """
+        issue: Dict[str, Any] = {"year": self.year, "name": self.name}
+        for fact in self.facts():
+            if fact.key not in facts:
+                continue
+            value = self.__value(fact)
+            if value is not None:
+                issue[fact.key] = value
+
+        rows = []
+        for row in self.stamps():
+            if row["index"] not in stamps:
+                continue
+            stamp: Dict[str, Any] = {
+                "name": self.name,
+                "face_value": row["face_value"],
+            }
+            if row["edifil"]:
+                stamp["edifil_code"] = row["edifil"]
+            if row["fesofi"]:
+                stamp["fesofi_code"] = row["fesofi"]
+            if row["description"]:
+                stamp["description"] = row["description"]
+            if row["mnh"] is not None:
+                stamp["market_value_mnh"] = f"{float(row['mnh']):.2f}"
+            if row["used"] is not None:
+                stamp["market_value_used"] = f"{float(row['used']):.2f}"
+            if row["color"] and self.resolve:
+                stamp["colors"] = [self.resolve("color", row["color"])]
+            rows.append(stamp)
+
+        return {"issue": issue, "stamps": rows}
+
+    # ------------------------------------------------------------------
+
+    def __incoming(self, key: str) -> Optional[str]:
+        """The value the sources bring for one field, already as text."""
+        if key == "description":
+            return offered(self.answer.get("description"))
+        if key == "note":
+            return offered(self.answer.get("notes"))
+        return offered(self.answer.get(key))
+
+    def __value(self, fact: Fact) -> Any:
+        """The value as the writer takes it: an id for a lookup, the value otherwise."""
+        if fact.lookup and fact.incoming and self.resolve:
+            return self.resolve(fact.lookup, fact.incoming)
+        if fact.key == "total_printed":
+            try:
+                return int(float(fact.incoming or 0))
+            except (TypeError, ValueError):
+                return None
+        if fact.key == "name":
+            return fact.incoming
+        return fact.incoming
+
+
 class Proposal:
     """What the answer would change in one series, and the change set it produces.
 

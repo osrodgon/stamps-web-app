@@ -7,7 +7,8 @@ what holds — update the series that exists or create the one that does not.
 `memory-bank/mockups/datadesk-research.html` (with three `.png`, one per state).
 **R1 done** — the pipeline is `ai_api/services/research.py` and the view only calls it.
 **R2 done** — `/datadesk/research/` researches by name, matches the series and writes what
-is ticked. Next: R3 (create). The first version uses what the AI API already does (search by name); the
+is ticked. **R3 done** — when nothing matches, the same panel creates the series and its
+stamps. Next: R4 (blocks by name). The first version uses what the AI API already does (search by name); the
 Fesofi-code lookup and the block by range come after.
 
 ## 1. What it is, and what it is not
@@ -160,7 +161,7 @@ values. Creating is refused here with a pointer to R3.
 - Tested live against the real API with `isabel ii 1850`: matched by Fesofi code, five
   stamps, seven rows ticked, and the budget gap and the "no price" gap both visible.
 
-### R3 — create when nothing matches · M
+### R3 — create when nothing matches · M · **done 2026-12-01**
 
 When no series matches, the panel offers to create it: the series from the proposal and
 its stamps, in one transaction with `POST /datadesk/issues/create` (not `/apply`, which
@@ -170,6 +171,23 @@ afterwards, as `mode=new` does today.
 - Acceptance: a proposal with no match creates the series and its stamps and nothing
   else; a stamp whose code is empty is not created; a failure leaves nothing written; the
   audit shows one commit.
+
+**What building it settled** (2026-12-01):
+
+- `Creation` is the answer's own proposal: the same tables with nothing to compare, every
+  value offered ticked, and `create_series()` — the writer of the new-series workspace — in
+  one transaction. No new endpoint.
+- A **duplicate check** runs inside the create post: if a series with that name and year
+  appeared between the proposal and the write, it is refused with a link to it (a series
+  cannot be created twice by a slow tab).
+- The stamps take the **series' name**: the answer carries long descriptions and no short
+  name, and `mode=new` prefills them the same way. The editor renames them in the workspace.
+- Two things the answer often lacks are **not invented**: a stamp with no face value is
+  created empty and said on its row (the model left it out although the sheet has it — the
+  "stamps with no value" queue will pick it up), and a series with no date is not created
+  at all, because a series needs a year.
+- Checked with the real API on `castillos 2007` (in the catalogue, not in the database):
+  the panel offers `Create the series (7)` and the row says the face value will be empty.
 
 ### R4 — blocks by a list of names · M
 
