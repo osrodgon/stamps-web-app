@@ -2659,6 +2659,281 @@ textarea.dd-input {
   }
 }
 
+/* --- Research (R2, 2026-12-01) -----------------------------------------
+ *
+ * The screen that asks the AI API about a series and offers what holds. Two
+ * blocks that read like a form: the question and the proposal, with a checkbox
+ * per row so the editor decides what is written. Everything is a token.
+ */
+
+.dd-research-page {
+  max-width: 1100px;
+  display: grid;
+  gap: var(--dd-s4);
+}
+
+.dd-research-ask {
+  padding: var(--dd-s4);
+  display: grid;
+  gap: var(--dd-s3);
+}
+
+.dd-research-title {
+  margin: 0;
+  font-size: var(--dd-text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dd-research-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--dd-s3);
+  flex-wrap: wrap;
+}
+
+.dd-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dd-research-name {
+  flex: 1 1 320px;
+}
+
+.dd-research-year {
+  flex: 0 0 120px;
+}
+
+.dd-research-empty {
+  padding: var(--dd-s4);
+  display: grid;
+  gap: var(--dd-s3);
+}
+
+.dd-research-candidates {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--dd-text-sm);
+}
+
+.dd-research-candidates li {
+  margin-bottom: var(--dd-s1);
+}
+
+/* The proposal */
+.dd-research-proposal {
+  display: grid;
+  gap: var(--dd-s2);
+}
+
+.dd-research-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dd-s4);
+  padding: var(--dd-s4) var(--dd-s4) var(--dd-s2);
+}
+
+.dd-research-series {
+  margin: 0;
+  font-size: var(--dd-text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dd-research-chips {
+  margin: var(--dd-s2) 0 0;
+  display: flex;
+  gap: var(--dd-s2);
+  flex-wrap: wrap;
+}
+
+.dd-research-open {
+  margin-left: auto;
+  font-size: var(--dd-text-xs);
+  white-space: nowrap;
+}
+
+.dd-research-block {
+  padding: 0 var(--dd-s4) var(--dd-s2);
+}
+
+.dd-research-block .dd-section-title {
+  margin: var(--dd-s3) 0 var(--dd-s2);
+  border-top: 1px solid var(--dd-line);
+  padding-top: var(--dd-s3);
+}
+
+.dd-research-sources {
+  display: flex;
+  gap: var(--dd-s2);
+  flex-wrap: wrap;
+}
+
+.dd-research-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dd-line);
+  font-size: var(--dd-text-xs);
+}
+
+.dd-research-source.is-ok {
+  color: var(--dd-green);
+  background: var(--dd-green-soft);
+  border-color: #cfe8d5;
+}
+
+.dd-research-source.is-empty {
+  color: #8a6100;
+  background: var(--dd-amber-soft);
+  border-color: #f2e0b0;
+}
+
+.dd-research-source.is-error {
+  color: var(--dd-red);
+  background: var(--dd-red-soft);
+  border-color: #f6cfcd;
+}
+
+.dd-research-source.is-skipped {
+  color: var(--dd-soft);
+  background: #f4f6f8;
+}
+
+.dd-research-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+/* The tables: the same shape as the price screen, so the two read alike. */
+.dd-research-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--dd-text-sm);
+}
+
+.dd-research-table th {
+  padding: var(--dd-s2) var(--dd-s3) var(--dd-s2) 0;
+  text-align: left;
+  font-size: var(--dd-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dd-soft);
+  border-bottom: 1px solid var(--dd-line);
+}
+
+.dd-research-table td {
+  padding: var(--dd-s2) var(--dd-s3) var(--dd-s2) 0;
+  border-bottom: 1px solid var(--dd-line);
+  vertical-align: top;
+}
+
+.dd-research-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dd-research-field {
+  width: 150px;
+  color: var(--dd-soft);
+}
+
+.dd-research-incoming {
+  width: 32%;
+  font-weight: 600;
+}
+
+.dd-research-incoming.is-kept {
+  color: var(--dd-soft);
+  font-weight: 400;
+}
+
+.dd-research-incoming.is-empty {
+  font-weight: 400;
+  color: var(--dd-soft);
+}
+
+.dd-research-current {
+  width: 32%;
+}
+
+.dd-research-tick {
+  width: 64px;
+  text-align: center;
+}
+
+.dd-research-money {
+  width: 108px;
+  text-align: right;
+}
+
+.dd-research-name-cell small {
+  display: block;
+}
+
+.dd-check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--dd-navy);
+}
+
+/* A description from the sources can be a paragraph; two lines are a row and
+ * the whole text stays in the tooltip and in the proposal a person applies. */
+/* More specific than `.dd-research-name-cell small`, which sets `display: block`. */
+.dd-research-table .dd-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dd-research-gaps {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--dd-text-sm);
+  color: var(--dd-muted);
+}
+
+.dd-research-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s3);
+  padding: var(--dd-s3) var(--dd-s4);
+  border-top: 1px solid var(--dd-line);
+  background: var(--dd-commitbar-bg);
+  border-radius: 0 0 var(--dd-radius-card) var(--dd-radius-card);
+}
+
+.dd-research-foot .dd-btn {
+  margin-left: auto;
+}
+
+.dd-research-result {
+  padding: var(--dd-s4);
+  display: grid;
+  gap: var(--dd-s3);
+}
+
+@media (max-width: 900px) {
+  .dd-research-table thead th:nth-child(3),
+  .dd-research-table tbody td:nth-child(3) {
+    display: none;
+  }
+
+  .dd-research-stamps thead th:nth-child(5),
+  .dd-research-stamps tbody td:nth-child(5) {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
