@@ -11,7 +11,8 @@ import flet as ft
 from components.colors import HEADER_BG
 from components.table.column_def import ColumnDef
 from core.translations import _
-from components.constants import FONT_SIZE_DEFAULT, FONT_SIZE_XS, CHEVRON_CONTAINER_SIZE, TABLE_HEADER_HEIGHT
+from components.constants import FONT_SIZE_DEFAULT, CHEVRON_CONTAINER_SIZE, TABLE_HEADER_HEIGHT
+from components.text.label_text import LabelText
 
 
 class TableHeader(ft.Container):
@@ -72,7 +73,7 @@ class TableHeader(ft.Container):
                 cells.append(self._build_sortable_column(col))
             else:
                 cells.append(self._header_cell(
-                    _(col.translation_key).upper(),
+                    _(col.translation_key),
                     width=col.width,
                     text_align=col.text_align,
                 ))
@@ -92,13 +93,7 @@ class TableHeader(ft.Container):
         else:
             kwargs["width"] = width
         return ft.Container(
-            content=ft.Text(
-                label,
-                size=FONT_SIZE_XS,
-                font_family="Roboto-Bold",
-                color=ft.Colors.WHITE,
-                text_align=text_align,
-            ),
+            content=LabelText(label, bold=True, color=ft.Colors.WHITE, text_align=text_align),
             **kwargs,
         )
 
@@ -113,12 +108,7 @@ class TableHeader(ft.Container):
         return ft.Container(
             content=ft.Row(
                 controls=[
-                    ft.Text(
-                        _(col.translation_key).upper(),
-                        size=FONT_SIZE_XS,
-                        font_family="Roboto-Bold",
-                        color=ft.Colors.WHITE,
-                    ),
+                    LabelText(_(col.translation_key), bold=True, color=ft.Colors.WHITE),
                     ft.Container(
                         content=self._sort_icon,
                         visible=is_active,

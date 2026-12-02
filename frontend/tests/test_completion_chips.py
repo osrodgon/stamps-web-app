@@ -8,6 +8,7 @@ import flet as ft
 
 from components.collection.completion_chips import CompletionChips
 from components.colors import AMBER_INK, MINT_INK, ROW_BORDER, SKY_BLUE
+from components.constants import FONT_SIZE_DEFAULT
 from core.translations import _
 
 
@@ -42,6 +43,13 @@ class TestCounts:
         assert chips._labels["all"].value == _("collections.filter_all")
         assert chips._labels["open"].value == _("collections.filter_open")
         assert chips._labels["complete"].value == _("collections.filter_complete")
+
+    def test_the_word_and_its_count_share_the_size(self) -> None:
+        """The figure is bold, not smaller: both at the body step (2026-12-02)."""
+        chips = Chips.build()
+
+        assert chips._labels["all"].size == FONT_SIZE_DEFAULT
+        assert chips._counts["all"].size == FONT_SIZE_DEFAULT
 
     def test_open_and_complete_carry_their_colour_dot(self) -> None:
         chips = Chips.build()

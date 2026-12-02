@@ -20,6 +20,7 @@ from components.constants import (
     DIALOG_IMAGE_MAX_HEIGHT,
     FONT_SIZE_DEFAULT,
 )
+from components.text.label_text import LabelText
 from core.base_ui import BaseUI
 from core.severity import Severity
 from core.logger import Logger
@@ -441,11 +442,10 @@ class StampForm(BaseUI, Logger):
                                 ft.Divider(height=1, thickness=1, color=ft.Colors.GREY_300),
                                 ft.Column(
                                     controls=[
-                                        ft.Text(
-                                            _("common.description").upper(),
+                                        LabelText(
+                                            _("common.description"),
+                                            bold=True,
                                             size=FONT_SIZE_DEFAULT,
-                                            font_family="Roboto-Black",
-                                            color=GREY_700,
                                         ),
                                         self._description_field,
                                     ],

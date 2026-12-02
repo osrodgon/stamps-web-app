@@ -28,6 +28,7 @@ from components.constants import (
     FONT_SIZE_XS,
 )
 from components.table.column_def import fmt_currency, fmt_number
+from components.text.label_text import LabelText
 from core.translations import _
 
 
@@ -105,17 +106,17 @@ class CollectionSummaryBand(ft.Container):
                 ),
                 self.__hairline(),
                 self.__stat(
-                    _("collections.summary_series").upper(), self._series_value, self._split
+                    _("collections.summary_series"), self._series_value, self._split
                 ),
                 self.__hairline(),
                 self.__stat(
-                    _("collections.summary_stamps").upper(), self._stamps_value, self._to_find
+                    _("collections.summary_stamps"), self._stamps_value, self._to_find
                 ),
                 self.__hairline(),
-                self.__stat(_("collections.paid").upper(), self._paid_value),
+                self.__stat(_("collections.paid"), self._paid_value),
                 self.__hairline(),
                 self.__stat(
-                    _("collections.catalogue").upper(),
+                    _("collections.catalogue"),
                     self._catalogue_value,
                     self._over_paid if self._over_paid.value else None,
                 ),
@@ -198,7 +199,7 @@ class CollectionSummaryBand(ft.Container):
         """
         return ft.Column(
             controls=[
-                ft.Text(label, size=FONT_SIZE_XS, color=GREY_700),
+                LabelText(label),
                 value,
                 sub if sub is not None else self.__sub(" "),
             ],

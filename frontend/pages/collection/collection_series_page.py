@@ -26,8 +26,8 @@ from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
     DEBOUNCE_DELAY,
+    FONT_FAMILY_SMALL_CAPS,
     FONT_SIZE_DEFAULT,
-    FONT_SIZE_XS,
     HEADER_HEIGHT,
     PAGE_PADDING,
     PAGE_SCROLL_GUTTER,
@@ -137,12 +137,13 @@ class CollectionSeriesPage(StandardPage):
         self.drawer = AppDrawer(on_logout=self.request_logout)
 
         self._name_field: TextField = TextField(
-            label=_("collections.filter_series").upper(),
+            label=_("collections.filter_series"),
             hint_text=_("collections.filter_name"),
             on_change=self._on_name_change,
             on_focus=self._has_focus,
             on_blur=self._lost_focus,
             expand=True,
+            label_style=ft.TextStyle(color=ft.Colors.GREY_500, font_family=FONT_FAMILY_SMALL_CAPS),
         )
         #: The two year boxes of the mockup. Typed, not dragged: a series may be
         #: catalogued under a year that no other series uses, so nothing limits it.
@@ -286,13 +287,14 @@ class CollectionSeriesPage(StandardPage):
     def _year_field(self, label_key: str) -> TextField:
         """One year box: a number, as wide as four digits and its label."""
         return TextField(
-            label=_(label_key).upper(),
+            label=_(label_key),
             on_change=self._on_year_change,
             on_focus=self._has_focus,
             on_blur=self._lost_focus,
             expand=False,
             width=140,
             keyboard_type=ft.KeyboardType.NUMBER,
+            label_style=ft.TextStyle(color=ft.Colors.GREY_500, font_family=FONT_FAMILY_SMALL_CAPS),
         )
 
     def _build_sort(self) -> Dropdown:
@@ -303,7 +305,7 @@ class CollectionSeriesPage(StandardPage):
         put three controls of two shapes on one line.
         """
         return Dropdown(
-            label=_("collections.filter_sort").upper(),
+            label=_("collections.filter_sort"),
             options=[
                 ft.dropdown.Option(
                     key="date_asc", text=_("collections.sort_date_asc")
@@ -317,6 +319,7 @@ class CollectionSeriesPage(StandardPage):
             width=170,
             expand=False,
             on_change=self._on_sort_change,
+            label_style=ft.TextStyle(color=ft.Colors.GREY_500, font_family=FONT_FAMILY_SMALL_CAPS),
         )
 
     # ------------------------------------------------------------------

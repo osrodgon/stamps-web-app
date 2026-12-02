@@ -9,6 +9,7 @@ from unittest.mock import MagicMock
 
 import flet as ft
 
+from components.constants import FONT_FAMILY_SMALL_CAPS
 from components.form.dropdown import Dropdown
 
 
@@ -62,3 +63,12 @@ class TestTheLook:
 
     def test_it_wears_the_underline_by_default(self) -> None:
         assert Options.dropdown().border == ft.InputBorder.UNDERLINE
+
+
+class TestTheLabel:
+    """The label shares the field's preset, so it is the house one."""
+
+    def test_the_label_is_the_house_one(self) -> None:
+        dropdown = Dropdown(label="Condición", options=Options.build())
+
+        assert dropdown.label_style.font_family == FONT_FAMILY_SMALL_CAPS

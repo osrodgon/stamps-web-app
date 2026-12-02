@@ -19,6 +19,16 @@ FONT_SIZE_SMALL_HEADING: int = 16
 FONT_SIZE_HEADING: int = 24
 FONT_SIZE_XLARGE: int = 32
 
+# --- Label Faces ---
+#: Labels wear small capitals, and only a font can do that in Flet: these are the
+#: families whose lower case is already written as small capitals (see
+#: `assets/fonts/README.md`). A capital keeps its size, the rest of the word rises.
+FONT_FAMILY_SMALL_CAPS: str = "Roboto-SmallCaps"
+FONT_FAMILY_SMALL_CAPS_BOLD: str = "Roboto-SmallCaps-Bold"
+#: Small capitals read tighter than capitals: the tracking that separates caps is
+#: too much air here.
+LABEL_LETTER_SPACING: float = 0.3
+
 # --- Card / Surface ---
 CARD_PADDING: int = 20
 CARD_BORDER_RADIUS: int = 8

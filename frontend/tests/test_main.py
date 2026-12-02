@@ -1,12 +1,15 @@
 """Unit tests for main.py — entry point, routing, and page configuration."""
 
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import flet as ft
 import pytest
 
+from components.constants import FONT_FAMILY_SMALL_CAPS, FONT_FAMILY_SMALL_CAPS_BOLD
 from main import _locale_config, configure_page, route_change, view_pop, ROUTE_HANDLERS
 from core.urls import URLs
+from settings import ASSETS_DIR, FONT_SMALL_CAPS, FONT_SMALL_CAPS_BOLD
 
 
 class TestROUTE_HANDLERS:
@@ -87,6 +90,25 @@ class TestConfigurePage:
         assert "Roboto" in page.fonts
         assert "Roboto-Bold" in page.fonts
         assert "Roboto-Black" in page.fonts
+
+    def test_fonts_contain_the_small_caps_faces(self) -> None:
+        """A label asking for a family nobody serves is painted in Roboto."""
+        page = MagicMock()
+        configure_page(page)
+
+        assert page.fonts[FONT_FAMILY_SMALL_CAPS] == FONT_SMALL_CAPS
+        assert page.fonts[FONT_FAMILY_SMALL_CAPS_BOLD] == FONT_SMALL_CAPS_BOLD
+
+    def test_every_registered_font_is_a_file(self) -> None:
+        page = MagicMock()
+        configure_page(page)
+
+        missing = [
+            path
+            for path in page.fonts.values()
+            if not (Path(ASSETS_DIR) / path).is_file()
+        ]
+        assert missing == []
 
 
 class TestLocaleConfig:

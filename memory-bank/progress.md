@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-01): **backend 1.955 · frontend 1.050**. The tree is uncommitted.
+Suites at the last run (2026-12-02): **backend 2.065 · frontend 1.077**. The tree is uncommitted.
 
 ---
 
@@ -46,6 +46,59 @@ log: `archive/datadesk-implementation-plan.md`.
       screen.
 - [ ] **Catalogue browser with "Select All in Series"** — out of scope so far. What exists today
       is the "Add stamps" dialog (one stamp, one series, one year).
+
+### Labels in small caps (2026-12-02)
+
+The house rule says labels wear the caps; they are moving from `.upper()` to real small
+capitals, which only the font can do (Flet exposes no `font_features`).
+
+- [x] **F1 — the faces, built and committed**: `Roboto-SmallCaps-Regular/Bold.ttf` in
+      `frontend/assets/fonts/`, the same Roboto with `smcp` baked into the `cmap` by
+      `tools/make_small_caps.py`, subset to Latin-1 (29 KB each). Only `smcp`, never `c2sc`: the
+      capital keeps its size and the rest of the word rises to the small capitals — with both
+      features every letter ends at the same height and the label reads as a flat line of tiny
+      capitals, which is not the look. Seven tests in `test_small_caps_fonts.py`: both weights,
+      the lowercase above its old height and under the capital, accents included, no `GSUB`
+      left, the family named `Roboto SmallCaps`, the declared range present, and every character
+      of both catalogues covered. Frontend **1057**.
+- [x] **F2 — registered**: the two paths in `settings.py` (`FONT_SMALL_CAPS`,
+      `FONT_SMALL_CAPS_BOLD`, beside the other font files) and the two families in
+      `page.fonts`; the names the labels will ask for and the tracking (0.3, small capitals read
+      tighter than capitals) live in `components/constants.py` as `FONT_FAMILY_SMALL_CAPS`,
+      `FONT_FAMILY_SMALL_CAPS_BOLD` and `LABEL_LETTER_SPACING`. The size stays `FONT_SIZE_XS`
+      (12). Two tests in `test_main` (the families are registered under the names the constants
+      give, and every registered font is a file in `assets/`). Frontend **1059**.
+- [x] **F3 — the component**: `components/text/label_text.py` (`LabelText`, a `ft.Text` at 12 with
+      the small-caps family and 0.3 of tracking, `bold=True` for the bold face, and
+      `LabelText.style()` for a field that paints its own label). `FieldStyle.label_style` now
+      defaults to `LabelText.style()` through `default_factory`, so the house `TextField` and
+      `Dropdown` wear it without being asked; `APP_HEADER` keeps its grey label. Checked in Flet
+      in Chromium (a probe app, not the suite): the family paints small caps in a `LabelText`, in
+      a bold label, and in the floating label of a field and a dropdown. 13 tests, frontend
+      **1072**. *Found on the way*: `page.fonts` did nothing in a standalone probe until the app
+      passed an absolute `assets_dir` — the real `main.py` already does.
+- [x] **F4 — the 27 label sites**: the `.upper()` is gone from the stamp card (10), the specs
+      grid (6), the summary band (4), the table header (2, now `LabelText(bold=True,
+      color=WHITE)`), the stamp dialog (1), the stamp form (1) and the series filters (3); the
+      fields just stop uppercasing and inherit the label from the house preset. Buttons, the
+      `EN`/`ES` toggle and the option values keep their case. The labels of the admin's detail
+      grid lose `Roboto-Black` (there is no Black small-caps face) and wear bold at 14.
+- [x] **F5 — tests and the screen**: the tests that pinned `.upper()` rewritten as "the text is
+      what the catalogue writes" plus, in the summary band, a pin that the label wears
+      `FONT_FAMILY_SMALL_CAPS`. Checked in the running app (a local `main.py` against a check
+      backend, mock login, a collection of three stamps): the collections overview, the series
+      list at 1440 and 1024, and the series detail, with the band, the filters, the specs grid,
+      the table header and the copy labels all in small capitals and no `.upper()` left in the
+      frontend outside the buttons. Frontend **1072**; the test user, its collection and the check
+      container were removed afterwards.
+
+- [x] **F6 — the tests of the sizes the screen asked for**, after reviewing it: the labels went
+      from 12 to 14 (`LabelText`'s default, and `LabelText.style()` follows, so a field's label is
+      14 too), the filter card's four labels are `GREY_500` small caps,
+      the pills of the completion row put both the word and its count at 14 (the count bold), and the meta line of
+      a collection card and the counter of the overview wear the label face. Pinned by five tests,
+      plus a guard that walks `components/` and `pages/` and fails if any label uppercases again —
+      the only `.upper()` left is the buttons and the `EN`/`ES` toggle. Frontend **1077**.
 
 ### Settings and profile
 
