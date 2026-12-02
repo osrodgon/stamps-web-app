@@ -7,6 +7,7 @@ the four stats and the two sub-lines that depend on the data.
 import flet as ft
 
 from components.collection.collection_summary_band import CollectionSummaryBand
+from components.constants import FONT_FAMILY_SMALL_CAPS
 from components.table.column_def import fmt_currency
 from core.translations import _
 
@@ -84,17 +85,19 @@ class TestLabels:
             if isinstance(control, ft.Column)
         ]
 
-    def test_the_labels_are_upper_case(self) -> None:
-        labels = [
-            column.controls[0].value for column in self.stats(Bands.build())
-        ]
+    def test_the_labels_come_from_the_catalogue_in_small_caps(self) -> None:
+        """The text arrives as it is written; the face shapes the capitals."""
+        columns = [column.controls[0] for column in self.stats(Bands.build())]
 
-        assert labels == [
-            _("collections.summary_series").upper(),
-            _("collections.summary_stamps").upper(),
-            _("collections.paid").upper(),
-            _("collections.catalogue").upper(),
+        assert [label.value for label in columns] == [
+            _("collections.summary_series"),
+            _("collections.summary_stamps"),
+            _("collections.paid"),
+            _("collections.catalogue"),
         ]
+        assert all(
+            label.font_family == FONT_FAMILY_SMALL_CAPS for label in columns
+        )
 
     def test_every_figure_keeps_its_third_line(self) -> None:
         """`Paid` has no line under it, and without it its label rose out of line."""

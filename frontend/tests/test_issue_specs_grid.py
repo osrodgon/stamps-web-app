@@ -44,8 +44,8 @@ class TestCompact:
         assert all(
             isinstance(cell.content.controls[0], ft.Text) for cell in row.controls
         )
-        assert row.controls[0].content.controls[0].value == "COUNTRY"
-        assert row.controls[1].content.controls[0].value == "STAMP TYPE"
+        assert row.controls[0].content.controls[0].value == "Country"
+        assert row.controls[1].content.controls[0].value == "Stamp Type"
         assert all(cell.col == {"sm": 12, "md": 4} for cell in row.controls)
 
     def test_the_description_is_clamped(self) -> None:
@@ -71,7 +71,7 @@ class TestCompact:
             for block in blocks
             if isinstance(block, ft.Column)
             and any(
-                isinstance(c, ft.Text) and c.value == _("common.notes").upper()
+                isinstance(c, ft.Text) and c.value == _("common.notes")
                 for c in block.controls
             )
         ]
@@ -87,7 +87,7 @@ class TestCompact:
             for block in blocks
             if isinstance(block, ft.Column)
             and any(
-                isinstance(c, ft.Text) and c.value == _("common.notes").upper()
+                isinstance(c, ft.Text) and c.value == _("common.notes")
                 for c in block.controls
             )
         ]

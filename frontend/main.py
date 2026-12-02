@@ -24,6 +24,7 @@ from core.translations import init_language, get_language
 
 
 from settings import    APP_NAME, ASSETS_DIR, FONT_REGULAR, FONT_BOLD, FONT_BLACK, FRONTEND_PORT, \
+                        FONT_SMALL_CAPS, FONT_SMALL_CAPS_BOLD, \
                         USER_JWT_TOKEN, USER_IS_ADMIN, FAV_ICON, MOCK_LOGIN
 
 from components.colors import SKY_BLUE
@@ -77,7 +78,9 @@ def configure_page(page: ft.Page):
     page.fonts = {
         "Roboto": FONT_REGULAR,
         "Roboto-Bold": FONT_BOLD,
-        "Roboto-Black": FONT_BLACK
+        "Roboto-Black": FONT_BLACK,
+        "Roboto-SmallCaps": FONT_SMALL_CAPS,
+        "Roboto-SmallCaps-Bold": FONT_SMALL_CAPS_BOLD,
     }
     
     # Remove the "Zoom" animation for Linux

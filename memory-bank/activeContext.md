@@ -40,9 +40,12 @@ Pick from `progress.md`. In the order that costs least for what it gives:
 
 - **Icons**: edit and delete are the filled `ft.Icons.EDIT` / `ft.Icons.DELETE` through
   `ActionIcon` — never `*_OUTLINED`, never a glyph. `GREY_700`, hover `ORANGE_700` / `RED_700`.
-- **Labels** of fields and figures wear the caps (`_("…").upper()` in code, never in the locale
-  files). Values that are choices — dropdown options, the `All · Open · Complete` pills — stay in
-  mixed case.
+- **Labels** of fields and figures wear **small capitals, and the font does it**: `LabelText`
+  (`components/text/label_text.py`) or the house field's `label_style`, on the `Roboto-SmallCaps`
+  faces that `tools/make_small_caps.py` builds from the Roboto of the tree (`smcp` only: the
+  capital keeps its size). The text is written as the catalogue writes it — **no `.upper()`** in
+  the code and never in the locale files. Buttons keep the capitals, and values that are choices —
+  dropdown options, the `All · Open · Complete` pills — stay in mixed case.
 - **Flet 0.84 has no `on_change` on a dropdown**: the event is `on_select` and it carries the key in
   `event.data`. The house `Dropdown` (`components/form/dropdown.py`) takes `on_change` and wires it
   to `on_select`; do not assign `on_change` on a `ft.Dropdown`, it is silent and dead.

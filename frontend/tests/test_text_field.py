@@ -6,6 +6,7 @@ import flet as ft
 import pytest
 
 from components.colors import BLUE_GREY_100, BLUE_700
+from components.constants import FONT_FAMILY_SMALL_CAPS
 from components.form.text_field import APP_HEADER, DEFAULT, FieldStyle, TextField
 
 
@@ -146,6 +147,20 @@ class TestTextField:
             field_style=FieldStyle(border=ft.InputBorder.NONE, expand=False),
         )
         assert tf.text_style.font_family == "Roboto"
+
+    def test_the_label_is_the_house_one(self) -> None:
+        """Every field wears the small-caps label without asking for it."""
+        field = TextField(label="País de emisión")
+
+        assert field.label_style.font_family == FONT_FAMILY_SMALL_CAPS
+
+    def test_the_label_style_can_be_overridden(self) -> None:
+        """The header filter keeps its own grey label on the dark bar."""
+        style = ft.TextStyle(font_family="Roboto")
+
+        field = TextField(label="Buscar", label_style=style)
+
+        assert field.label_style.font_family == "Roboto"
 
     @patch("components.form.text_field.ft.TextField")
     def test_uses_default_field_style(self, mock_tf: MagicMock) -> None:

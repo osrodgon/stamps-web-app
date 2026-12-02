@@ -108,9 +108,9 @@ class TestDisplay:
         assert "Mint" in texts
         assert "Album 1" in texts
         assert "Small thin on the back" in texts
-        assert "CONDITION" in texts
-        assert "QUANTITY" in texts
-        assert "LOCATION" in texts
+        assert "Condition" in texts
+        assert "Quantity" in texts
+        assert "Location" in texts
 
     def test_editing_swaps_the_pencil_and_the_bin_for_accept_and_cancel(self) -> None:
         card = Cards.build(Cards.ITEM)
@@ -140,7 +140,7 @@ class TestDisplay:
             if isinstance(control, ft.IconButton)
         ]
 
-        assert _("collections.your_copy").upper() in texts
+        assert _("collections.your_copy") in texts
         assert _("collections.no_copy") in texts
         assert [action.icon for action in actions] == [ft.Icons.ADD]
         assert actions[0].tooltip == _("collections.add_my_copy")
@@ -218,16 +218,17 @@ class TestFormLook:
         assert isinstance(card._paid, HouseTextField)
         assert isinstance(card._note, HouseTextField)
 
-    def test_the_form_labels_are_uppercased(self) -> None:
+    def test_the_form_labels_are_written_as_the_catalogue_does(self) -> None:
+        """No `.upper()`: the field paints them in small capitals (2026-12-02)."""
         card = Cards.build(Cards.ITEM)
         card._start_edit(None)
 
-        assert card._quantity.label == _("collections.quantity").upper()
-        assert card._paid.label == _("collections.paid").upper()
-        assert card._date.label == _("collections.acquired").upper()
-        assert card._condition.label == _("collections.condition").upper()
-        assert card._location.label == _("collections.location").upper()
-        assert card._note.label == _("collections.note").upper()
+        assert card._quantity.label == _("collections.quantity")
+        assert card._paid.label == _("collections.paid")
+        assert card._date.label == _("collections.acquired")
+        assert card._condition.label == _("collections.condition")
+        assert card._location.label == _("collections.location")
+        assert card._note.label == _("collections.note")
 
     def test_the_selects_are_the_house_dropdowns(self):
         card = Cards.build(Cards.ITEM)

@@ -11,12 +11,13 @@ colors, padding, label style). Two presets are available:
                Used in the page header filter.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import flet as ft
 from typing import Any, Callable, Optional
 
 from components.colors import BLUE_GREY_100, BLUE_700
+from components.text.label_text import LabelText
 
 
 @dataclass
@@ -39,7 +40,8 @@ class FieldStyle:
         border_width: Border thickness in pixels.
         focused_border_width: Border thickness when focused.
         content_padding: Internal padding around the input area.
-        label_style: TextStyle for the floating label.
+        label_style: TextStyle for the floating label. The default is the house
+            label — small capitals — so every field wears it without asking.
     """
 
     border: ft.InputBorder = ft.InputBorder.UNDERLINE
@@ -52,7 +54,7 @@ class FieldStyle:
     border_width: int | None = None
     focused_border_width: int | None = None
     content_padding: ft.Padding | None = None
-    label_style: ft.TextStyle | None = None
+    label_style: ft.TextStyle | None = field(default_factory=LabelText.style)
 
 
 # Standard form fields — underline border, blue accents, auto-expands

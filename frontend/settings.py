@@ -88,4 +88,7 @@ IMAGE_DIR = f"{ASSETS_DIR}/stamps"
 FONT_REGULAR = "fonts/Roboto-Regular.ttf"
 FONT_BOLD = "fonts/Roboto-Bold.ttf"
 FONT_BLACK = "fonts/Roboto-Black.ttf"
+# The label faces: the same Roboto with its lower case written as small capitals.
+FONT_SMALL_CAPS = "fonts/Roboto-SmallCaps-Regular.ttf"
+FONT_SMALL_CAPS_BOLD = "fonts/Roboto-SmallCaps-Bold.ttf"
 

@@ -12,6 +12,7 @@ from components.table.column_def import fmt_currency, fmt_number
 from core.translations import _
 from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
 from components.constants import FONT_SIZE_DEFAULT, CARD_BORDER_RADIUS, DIALOG_WIDTH, DIALOG_IMAGE_MAX_HEIGHT
+from components.text.label_text import LabelText
 
 
 def show_stamp_detail_dialog(
@@ -127,11 +128,10 @@ def show_stamp_detail_dialog(
                                     ]
                                 ),
                                 ft.Divider(height=1, thickness=1, color=ft.Colors.GREY_300),
-                                ft.Text(
-                                    _("common.description").upper(),
+                                LabelText(
+                                    _("common.description"),
+                                    bold=True,
                                     size=FONT_SIZE_DEFAULT,
-                                    font_family="Roboto-Black",
-                                    color=GREY_700,
                                 ),
                                 ft.Text(
                                     description,

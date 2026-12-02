@@ -12,6 +12,7 @@ import flet as ft
 import pytest
 
 from components.collection.collection_card import CollectionCard
+from components.constants import FONT_FAMILY_SMALL_CAPS, FONT_SIZE_DEFAULT
 from core.translations import _
 from settings import NO_STAMP
 
@@ -265,6 +266,13 @@ class TestBody:
         card = Cards.build(Cards.data(series=3, stamps=9))
 
         assert card._summary.value == "collections.summary:3/9"
+
+    def test_the_summary_wears_small_caps(self) -> None:
+        """The counts line is a label, not a sentence (2026-12-02)."""
+        card = Cards.build(Cards.data())
+
+        assert card._summary.font_family == FONT_FAMILY_SMALL_CAPS
+        assert card._summary.size == FONT_SIZE_DEFAULT
 
     def test_zero_counts_read_as_zero(self, mocker):
         mocker.patch(

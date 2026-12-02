@@ -21,6 +21,7 @@ from components.collection.collection_card import CollectionCard
 from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
+    FONT_FAMILY_SMALL_CAPS,
     FONT_SIZE_DEFAULT,
     FONT_SIZE_HEADING,
     FONT_SIZE_SMALL_HEADING,
@@ -95,7 +96,7 @@ class CollectionsPage(StandardPage):
         self.drawer = AppDrawer(on_logout=self.request_logout)
 
         self._count: ft.Text = ft.Text(
-            "", size=FONT_SIZE_DEFAULT, color=GREY_700, visible=False
+            "", size=FONT_SIZE_DEFAULT, color=GREY_700, visible=False, font_family=FONT_FAMILY_SMALL_CAPS
         )
         self._loading: ft.ProgressBar = ft.ProgressBar(
             color=SKY_BLUE, visible=False

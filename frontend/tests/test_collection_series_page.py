@@ -12,7 +12,7 @@ import pytest
 
 from components.buttons.icon_button import IconButton
 from components.collection.collection_summary_band import CollectionSummaryBand
-from components.constants import PAGE_SCROLL_GUTTER
+from components.constants import FONT_FAMILY_SMALL_CAPS, PAGE_SCROLL_GUTTER
 from core.collection_names import CollectionNames
 from components.form.dropdown import Dropdown as HouseDropdown
 from core.translations import _
@@ -138,12 +138,20 @@ class TestFilters(PageTest):
 
         assert view._sort_key == "date_asc"
 
-    def test_the_four_labels_are_written_in_caps(self, view):
-        """The card's labels wear the same caps as the copy fields' (2026-12-01)."""
-        assert view._name_field.label == _("collections.filter_series").upper()
-        assert view._from_year.label == _("collections.filter_from_year").upper()
-        assert view._to_year.label == _("collections.filter_to_year").upper()
-        assert view._sort.label == _("collections.filter_sort").upper()
+    def test_the_four_labels_are_written_as_the_catalogue_does(self, view):
+        """The text is sentence case; the small capitals are the font's job."""
+        assert view._name_field.label == _("collections.filter_series")
+        assert view._from_year.label == _("collections.filter_from_year")
+        assert view._to_year.label == _("collections.filter_to_year")
+        assert view._sort.label == _("collections.filter_sort")
+
+    def test_the_four_labels_are_grey_small_caps(self, view):
+        """The filter card's labels are a step softer than the band's (2026-12-02)."""
+        controls = (view._name_field, view._from_year, view._to_year, view._sort)
+
+        for control in controls:
+            assert control.label_style.font_family == FONT_FAMILY_SMALL_CAPS
+            assert control.label_style.color == ft.Colors.GREY_500
 
     def test_the_sort_wears_the_house_dropdown(self, view):
         """The same underline and label as the fields beside it, not `ft.Dropdown`."""

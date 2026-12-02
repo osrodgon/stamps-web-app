@@ -198,7 +198,7 @@ class TestIssueSpecsGridBuildCell:
         cell = self._cell()
         row = cell.content
         assert row.controls[0].content.icon == ft.Icons.FLAG
-        assert row.controls[1].controls[0].value == "COUNTRY"
+        assert row.controls[1].controls[0].value == "Country"
         value_container = row.controls[1].controls[1]
         assert isinstance(value_container, ft.Container)
         assert isinstance(value_container.content, ft.Text)

@@ -19,7 +19,7 @@ from components.colors import (
     ROW_BORDER,
     SKY_BLUE,
 )
-from components.constants import FONT_SIZE_XS
+from components.constants import FONT_SIZE_DEFAULT
 from components.table.column_def import fmt_number
 from core.translations import _
 
@@ -58,10 +58,10 @@ class CompletionChips(ft.Container):
         pills = []
         for key in self.KEYS:
             label = ft.Text(
-                _(self.LABELS[key]), size=FONT_SIZE_XS, color=GREY_700
+                _(self.LABELS[key]), size=FONT_SIZE_DEFAULT, color=GREY_700
             )
             count = ft.Text(
-                "0", size=FONT_SIZE_XS, weight=ft.FontWeight.BOLD, color=GREY_700
+                "0", size=FONT_SIZE_DEFAULT, weight=ft.FontWeight.BOLD, color=GREY_700
             )
             dot: ft.Container | None = None
             if key == "open":

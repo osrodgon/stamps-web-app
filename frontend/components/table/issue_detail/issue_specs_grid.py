@@ -8,11 +8,11 @@ import flet as ft
 from components.colors import GREY_700
 from components.form.auto_complete_field import AutoCompleteField
 from components.text.expandable_text import ExpandableText
+from components.text.label_text import LabelText
 from core.translations import _
 from components.constants import (
     CARD_ELEVATION,
     FONT_SIZE_DEFAULT,
-    FONT_SIZE_XS,
 )
 from services.issue_service import IssueService
 
@@ -116,12 +116,7 @@ class IssueSpecsGrid(ft.Card):
                     ft.Container(ft.Icon(icon, size=18, color=GREY_700), width=18),
                     ft.Column(
                         controls=[
-                            ft.Text(
-                                label.upper(),
-                                size=FONT_SIZE_DEFAULT,
-                                font_family="Roboto-Black",
-                                color=GREY_700,
-                            ),
+                            LabelText(label, bold=True, size=FONT_SIZE_DEFAULT),
                             ft.Container(
                                 content=ft.Text(
                                     value,
@@ -200,11 +195,8 @@ class IssueSpecsGrid(ft.Card):
                     ft.Divider(height=1, thickness=1, color=ft.Colors.GREY_300),
                     ft.Column(
                         controls=[
-                            ft.Text(
-                                _("common.description").upper(),
-                                size=FONT_SIZE_DEFAULT,
-                                font_family="Roboto-Black",
-                                color=GREY_700,
+                            LabelText(
+                                _("common.description"), bold=True, size=FONT_SIZE_DEFAULT
                             ),
                             self._description_container,
                         ],
@@ -212,11 +204,8 @@ class IssueSpecsGrid(ft.Card):
                     ),
                     ft.Column(
                         controls=[
-                            ft.Text(
-                                _("common.notes").upper(),
-                                size=FONT_SIZE_DEFAULT,
-                                font_family="Roboto-Black",
-                                color=GREY_700,
+                            LabelText(
+                                _("common.notes"), bold=True, size=FONT_SIZE_DEFAULT
                             ),
                             self._notes_container,
                         ],
@@ -258,11 +247,7 @@ class IssueSpecsGrid(ft.Card):
                 ft.Divider(height=1, thickness=1, color=ft.Colors.GREY_300),
                 ft.Column(
                     controls=[
-                        ft.Text(
-                            _("common.description").upper(),
-                            size=FONT_SIZE_XS,
-                            color=GREY_700,
-                        ),
+                        LabelText(_("common.description")),
                         ExpandableText(description, max_lines=2),
                     ],
                     spacing=2,
@@ -273,11 +258,7 @@ class IssueSpecsGrid(ft.Card):
             controls += [
                 ft.Column(
                     controls=[
-                        ft.Text(
-                            _("common.notes").upper(),
-                            size=FONT_SIZE_XS,
-                            color=GREY_700,
-                        ),
+                        LabelText(_("common.notes")),
                         ExpandableText(notes, max_lines=2),
                     ],
                     spacing=2,
@@ -294,7 +275,7 @@ class IssueSpecsGrid(ft.Card):
         cell = ft.Container(
             content=ft.Column(
                 controls=[
-                    ft.Text(label.upper(), size=FONT_SIZE_XS, color=GREY_700),
+                    LabelText(label),
                     ft.Text(value, size=FONT_SIZE_DEFAULT),
                 ],
                 spacing=2,

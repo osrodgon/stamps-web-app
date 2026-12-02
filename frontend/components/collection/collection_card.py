@@ -21,6 +21,8 @@ from components.buttons.action_icon import ActionIcon
 from components.colors import BG_ALT, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
     CARD_BORDER_RADIUS,
+    FONT_FAMILY_SMALL_CAPS,
+    FONT_SIZE_DEFAULT,
     SOFT_SHADOW_BLUR,
     SOFT_SHADOW_OPACITY,
     FONT_SIZE_SMALL_HEADING,
@@ -325,8 +327,9 @@ class CollectionCard(ft.Container):
                 series=fmt_number(series, self._lang, zero="0"),
                 stamps=fmt_number(stamps, self._lang, zero="0"),
             ),
-            size=FONT_SIZE_XS,
+            size=FONT_SIZE_DEFAULT,
             color=GREY_700,
+            font_family=FONT_FAMILY_SMALL_CAPS,
         )
         self._percentage = ft.Text(
             self._percentage_text(stamps, total),

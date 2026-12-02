@@ -45,6 +45,7 @@ from components.form.dropdown import Dropdown
 from components.form.text_field import TextField
 from components.table.column_def import fmt_currency, fmt_date, fmt_price
 from components.text.expandable_text import ExpandableText
+from components.text.label_text import LabelText
 from core.names import LocalizedName
 from core.translations import _
 from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
@@ -389,11 +390,7 @@ class CollectionStampCard(ft.Container):
             controls.append(
                 ft.Row(
                     controls=[
-                        ft.Text(
-                            _("collections.note").upper(),
-                            size=FONT_SIZE_XS,
-                            color=GREY_700,
-                        ),
+                        LabelText(_("collections.note")),
                         ft.Text(
                             note,
                             size=FONT_SIZE_XS,
@@ -415,7 +412,7 @@ class CollectionStampCard(ft.Container):
         """One label and its value, in the copy grid."""
         return ft.Column(
             controls=[
-                ft.Text(key.upper(), size=FONT_SIZE_XS, color=GREY_700),
+                LabelText(key),
                 ft.Text(
                     value,
                     size=FONT_SIZE_DEFAULT,
@@ -438,12 +435,7 @@ class CollectionStampCard(ft.Container):
         if not show_actions:
             return ft.Row(
                 controls=[
-                    ft.Text(
-                        _("collections.your_copy").upper(),
-                        size=FONT_SIZE_XS,
-                        weight=ft.FontWeight.BOLD,
-                        color=GREY_700,
-                    )
+                    LabelText(_("collections.your_copy"), bold=True)
                 ]
             )
         if self._editing:
@@ -484,12 +476,7 @@ class CollectionStampCard(ft.Container):
 
         return ft.Row(
             controls=[
-                ft.Text(
-                    _("collections.your_copy").upper(),
-                    size=FONT_SIZE_XS,
-                    weight=ft.FontWeight.BOLD,
-                    color=GREY_700,
-                ),
+                LabelText(_("collections.your_copy"), bold=True),
                 ft.Container(expand=True),
                 *actions,
             ],
@@ -504,7 +491,7 @@ class CollectionStampCard(ft.Container):
         # the card sits at the bottom of the page: the pencil is clicked and the
         # browser brings the field it focused.
         self._quantity = TextField(
-            label=_("collections.quantity").upper(),
+            label=_("collections.quantity"),
             autofocus=True,
             value=str(self._item.get("quantity") or "")
             if self._item and self._item.get("quantity") is not None
@@ -513,19 +500,19 @@ class CollectionStampCard(ft.Container):
             keyboard_type=ft.KeyboardType.NUMBER,
         )
         self._paid = TextField(
-            label=_("collections.paid").upper(),
+            label=_("collections.paid"),
             value=self._item.get("price_paid") or "" if self._item else "",
             expand=True,
         )
         self._date = DatePickerField(
             page=self._page,
-            label=_("collections.acquired").upper(),
+            label=_("collections.acquired"),
             value=self.__date_value(),
             expand=True,
         )
         self._location = self.__location_field()
         self._note = TextField(
-            label=_("collections.note").upper(),
+            label=_("collections.note"),
             value=self._item.get("note") or "" if self._item else "",
             expand=True,
         )
@@ -569,7 +556,7 @@ class CollectionStampCard(ft.Container):
         """
         current = (self._item or {}).get("condition_type") or {}
         return Dropdown(
-            label=_("collections.condition").upper(),
+            label=_("collections.condition"),
             expand=True,
             value=str(current["id"]) if current.get("id") else None,
             options=[
@@ -586,7 +573,7 @@ class CollectionStampCard(ft.Container):
         """The location select, with the values the API returned."""
         current = (self._item or {}).get("location") or {}
         return Dropdown(
-            label=_("collections.location").upper(),
+            label=_("collections.location"),
             expand=True,
             value=str(current["id"]) if current.get("id") else None,
             options=[

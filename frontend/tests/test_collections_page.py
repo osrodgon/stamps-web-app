@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import flet as ft
 import pytest
 
+from components.constants import FONT_FAMILY_SMALL_CAPS
 from components.templates.standard_page import StandardPage
 from core.collection_names import CollectionNames
 from core.translations import _
@@ -80,6 +81,9 @@ class TestConstruction(PageTest):
 
         assert column.controls[0] is view._count
         assert isinstance(view._count, ft.Text)
+
+    def test_the_count_wears_small_caps(self, view) -> None:
+        assert view._count.font_family == FONT_FAMILY_SMALL_CAPS
 
     def test_the_header_carries_the_path_and_the_add_action(self, view):
         """The path in the middle and the button on the right, as the admin's header."""
