@@ -10,7 +10,7 @@ import pytest
 from django.conf import settings
 from django.core.cache import cache
 from django.test import Client
-from django.utils.formats import number_format
+from django.utils import translation
 
 from colors_api.models import Color
 from countries_api.models import Country
@@ -25,7 +25,7 @@ from datadesk.service import (
     QueueCard,
     issue_page,
 )
-from datadesk.views.dashboard import _number
+from datadesk.texts import NumberText
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 from years_api.models import Year
@@ -138,12 +138,15 @@ class TestTheNumbers:
         assert card_of("issues_without_country").issues is None
 
     def test_the_numbers_are_grouped_the_way_the_language_does(self, db) -> None:
-        assert _number(2554) == number_format(2554, force_grouping=True)
+        with translation.override("es"):
+            assert NumberText.of(2554) == "2.554"
+        with translation.override("en"):
+            assert NumberText.of(2554) == "2,554"
 
 
 @pytest.mark.django_db
 class TestThePage:
-    """The screen itself: cards, links and the empty state."""
+    """The screen itself: the rows, their links and the reading."""
 
     def test_every_card_links_to_its_filter(self, staff_client, dataset) -> None:
         content = staff_client.get(DASHBOARD_URL).content.decode()
@@ -151,11 +154,13 @@ class TestThePage:
         for queue in QUEUES:
             assert f'{WORKBENCH_URL}?attention={queue.attention}"' in content
 
-    def test_the_cards_say_what_they_count(self, staff_client, dataset) -> None:
+    def test_the_rows_name_their_column_and_where_the_gap_is(
+        self, staff_client, dataset
+    ) -> None:
         content = staff_client.get(DASHBOARD_URL).content.decode()
 
-        assert "Series with no country" in content
-        assert "Stamps with no picture" in content
+        assert "Country" in content
+        assert "Picture" in content
         assert "in 3 series" in content
 
     def test_the_link_opens_the_filtered_grid(self, staff_client, dataset) -> None:
@@ -165,26 +170,25 @@ class TestThePage:
 
         assert response.context["filters"].attention == card.attention
 
-    def test_a_complete_catalogue_shows_its_queues_dimmed(
+    def test_a_complete_catalogue_shows_its_columns_full(
         self, staff_client, complete
     ) -> None:
-        """A queue at zero is the catalogue saying "nothing missing there" (v2).
+        """v3: a column at 100% is a green bar, not a dimmed card (2026-12-02).
 
-        The cards are all drawn and the empty ones are marked, instead of being
-        swept into a line of text: a page that hides them cannot be read as clean,
-        only as smaller.
+        The zeros are the good news, so they are read at the top of the panel:
+        six record columns, six bars at 100% and "nothing to do" under each.
         """
         content = staff_client.get(DASHBOARD_URL).content.decode()
+        records = content.split('class="dd-dash-prices"')[0]
 
-        assert "Series with no country" in content
-        assert content.count("dd-card is-done") == 6
-        assert "nothing to do" in content
+        assert records.count("dd-meter is-complete") == 6
+        assert "100%" in records
+        assert "nothing to do" in records
 
     def test_the_totals_lead_the_page(self, staff_client, dataset) -> None:
-        """v2: two figures at the top, each with its label under it."""
         content = staff_client.get(DASHBOARD_URL).content.decode()
 
-        assert f"<b>{_number(4)}</b>" in content
+        assert f"<b>{NumberText.of(4)}</b>" in content
         assert ">Series</span>" in content
         assert ">Stamps</span>" in content
 
@@ -203,9 +207,44 @@ class TestThePage:
 
         content = staff_client.get(DASHBOARD_URL).content.decode()
 
-        assert "Series sin país" in content
-        assert "Sellos sin imagen" in content
+        assert "País" in content
+        assert "Imagen" in content
         assert "en 3 series" in content
+
+
+@pytest.mark.django_db
+class TestTheReading:
+    """v3: each column is measured, and the page says what is behind the number."""
+
+    def test_the_page_measures_each_column(self, staff_client, dataset) -> None:
+        content = staff_client.get(DASHBOARD_URL).content.decode()
+
+        assert "75%" in content
+        assert "25%" in content
+        assert 'style="width: 25.0%"' in content
+
+    def test_a_row_says_what_is_done_and_what_is_missing(
+        self, staff_client, dataset
+    ) -> None:
+        content = staff_client.get(DASHBOARD_URL).content.decode()
+
+        assert "3 of 4 · 1 missing" in content
+        assert "1 of 4 · 3 missing in 3 series" in content
+
+    def test_the_prices_are_two_rows_of_their_own(
+        self, staff_client, dataset
+    ) -> None:
+        content = staff_client.get(DASHBOARD_URL).content.decode()
+
+        assert "Series priced" in content
+        assert "Stamps priced" in content
+        assert "0 of 4 · 4 waiting" in content
+        assert "0 of 4 · 4 to type" in content
+
+
+@pytest.mark.django_db
+class TestAnonymous:
+    """Without a session, DataDesk sends the visitor to its login."""
 
     def test_anonymous_is_sent_to_the_login(self, mounted, db) -> None:
         response = Client().get(DASHBOARD_URL)

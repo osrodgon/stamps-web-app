@@ -20,10 +20,8 @@
     <div class="dd-card dd-prices-batch">
       <div class="dd-prices-batch-head">
         <span class="dd-card-label">{% translate "Series without catalogue prices" %}</span>
-        <span class="dd-card-value">{{ queue.series }}</span>
-        <span class="dd-card-note">
-          {% blocktranslate count count=queue.stamps %}{{ count }} stamp to type{% plural %}{{ count }} stamps to type{% endblocktranslate %}
-        </span>
+        <span class="dd-card-value">{{ queue.series_text }}</span>
+        <span class="dd-card-note">{{ queue.stamps_note }}</span>
         {% if config.edition %}
           <span class="dd-prices-edition">{{ config.edition }}</span>
         {% endif %}
@@ -36,19 +34,87 @@
              style="width: {{ queue.progress }}%"></div>
       </div>
       <p class="dd-hint dd-prices-batch-note">
-        {% blocktranslate with done=queue.total_series %}of {{ done }} series{% endblocktranslate %}
+        {{ queue.total_note }}
         {% if everything %}
           · <a href="{% url 'datadesk:prices_start' %}">{% translate "only what is pending" %}</a>
         {% else %}
           · <a href="{% url 'datadesk:prices_start' %}?all=1">{% translate "every series, to correct one" %}</a>
         {% endif %}
       </p>
+
+      {% comment %}
+        Where the session starts: a year of the queue, or one series found by its
+        name or catalogue code. Neither narrows the queue — the counter and the
+        arrows keep counting all of it — so they are two small forms and not a
+        third mode of the screen.
+      {% endcomment %}
+      <div class="dd-prices-jump">
+        <form class="dd-prices-jump-form" method="get"
+              action="{% url 'datadesk:prices_start' %}">
+          {% if everything %}<input type="hidden" name="all" value="1">{% endif %}
+          <label class="dd-prices-jump-field">
+            <span class="dd-label">{% translate "Start from a year" %}</span>
+            <select class="dd-input dd-select dd-prices-year" name="year">
+              <option value="">{% translate "Any year" %}</option>
+              {% for option in queue.years %}
+                <option value="{{ option.year }}">
+                  {{ option.year }} · {% blocktranslate count count=option.series %}{{ count }} series{% plural %}{{ count }} series{% endblocktranslate %}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="dd-btn dd-btn-ghost">
+            {% translate "Start" %}
+          </button>
+        </form>
+
+        <form class="dd-prices-jump-form" method="get"
+              action="{% url 'datadesk:prices_start' %}">
+          {% if everything %}<input type="hidden" name="all" value="1">{% endif %}
+          <label class="dd-prices-jump-field dd-prices-find">
+            <span class="dd-label">{% translate "Find a series" %}</span>
+            <input class="dd-input" type="search" name="q" value="{{ query|default:'' }}"
+                   placeholder="{% translate 'name or Edifil/Fesofi code' %}">
+          </label>
+          <button type="submit" class="dd-btn dd-btn-ghost">
+            {% translate "Find" %}
+          </button>
+        </form>
+      </div>
     </div>
 
-    {% if not issue %}
+    {% if query %}
+      <div class="dd-card dd-prices-found">
+        <p class="dd-card-label">{% translate "Series found" %}</p>
+        {% if matches %}
+          <p class="dd-hint">{% translate "Open one to start there." %}</p>
+          <ul class="dd-prices-matches">
+            {% for match in matches %}
+              <li>
+                <a class="dd-prices-match"
+                   href="{% url 'datadesk:prices' match.pk %}{% if everything %}?all=1{% endif %}">
+                  <span class="dd-prices-match-name">{{ match.name }}</span>
+                  <span class="dd-hint">
+                    {{ match.year.year }} · {{ match.country|default:_("No country") }}
+                    · {{ match.first_code|default:"—" }}
+                  </span>
+                  <span class="dd-prices-match-go">›</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="dd-empty">
+            {% blocktranslate with query=query %}No series matches “{{ query }}”.{% endblocktranslate %}
+          </p>
+        {% endif %}
+      </div>
+    {% elif not issue %}
       <div class="dd-card dd-prices-done">
         <p class="dd-empty">
-          {% if everything %}
+          {% if from_year %}
+            {% blocktranslate with year=from_year %}No series from {{ year }} on.{% endblocktranslate %}
+          {% elif everything %}
             {% translate "There are no series to show." %}
           {% else %}
             {% translate "Every series has its catalogue prices. Nothing left to type." %}
@@ -78,7 +144,7 @@
             </p>
             <p class="dd-prices-chips">
               {% if navigation.position %}
-                <span class="dd-chip">{{ navigation.position }} / {{ navigation.total }}</span>
+                <span class="dd-chip">{{ navigation.position_text }} / {{ navigation.total_text }}</span>
               {% endif %}
               {% if issue.market_value_mnh is None or issue.market_value_used is None %}
                 <span class="dd-chip dd-chip-amber">{% translate "series prices pending" %}</span>

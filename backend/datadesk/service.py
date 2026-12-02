@@ -530,46 +530,41 @@ cards carry both numbers instead of pretending the grid lost rows.
 
 @dataclass(frozen=True)
 class Queue:
-    """One "needs attention" card.
+    """One "needs attention" counter, named after the column it fills.
 
     Attributes:
         key: Counter in ``missing_data_report()``.
         attention: Filter value of the workbench that opens the same rows.
-        label: Translated card title.
+        column: Translated name of the column the gap belongs to.
         unit: ``ISSUES`` or ``STAMPS``, what the counter counts.
     """
 
     key: str
     attention: str
-    label: Any
+    column: Any
     unit: str
 
 
 QUEUES: tuple[Queue, ...] = (
-    Queue(
-        "issues_without_country",
-        "no_country",
-        _("Series with no country"),
-        ISSUES,
-    ),
-    Queue("issues_without_date", "no_date", _("Series with no date"), ISSUES),
-    Queue("issues_without_stamps", "no_stamps", _("Series with no stamps"), ISSUES),
+    Queue("issues_without_country", "no_country", _("Country"), ISSUES),
+    Queue("issues_without_date", "no_date", _("Date"), ISSUES),
+    Queue("issues_without_stamps", "no_stamps", _("At least one stamp"), ISSUES),
     Queue(
         "stamps_without_colors",
         "stamps_without_colors",
-        _("Stamps with no colour"),
+        _("Colour"),
         STAMPS,
     ),
     Queue(
         "stamps_without_face_value",
         "stamps_without_face_value",
-        _("Stamps with no value"),
+        _("Face value"),
         STAMPS,
     ),
     Queue(
         "stamps_without_image",
         "stamps_without_image",
-        _("Stamps with no picture"),
+        _("Picture"),
         STAMPS,
     ),
 )
@@ -590,7 +585,7 @@ class QueueCard:
     Attributes:
         key: Counter in the report.
         attention: Workbench filter that opens the rows.
-        label: Translated card title.
+        column: Translated name of the column the gap belongs to.
         unit: What ``count`` counts.
         count: Rows that need attention.
         issues: Series holding those rows, for the stamp queues (else ``None``).
@@ -598,7 +593,7 @@ class QueueCard:
 
     key: str
     attention: str
-    label: str
+    column: str
     unit: str
     count: int
     issues: int | None = None
@@ -623,7 +618,7 @@ def dashboard_queues() -> list[QueueCard]:
             QueueCard(
                 key=queue.key,
                 attention=queue.attention,
-                label=str(queue.label),
+                column=str(queue.column),
                 unit=queue.unit,
                 count=report.get(queue.key, 0),
                 issues=series,

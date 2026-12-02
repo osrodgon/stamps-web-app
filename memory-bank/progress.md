@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-02): **backend 2.065 · frontend 1.077**. The tree is uncommitted.
+Suites at the last run (2026-12-02): **backend 2.089 · frontend 1.077**. The tree is uncommitted.
 
 ---
 
@@ -258,6 +258,44 @@ boxes, and an empty box writes `NULL` and shows `—`.
   `.png`); by the house rule it goes when the screen is accepted.
 - Not covered on purpose: reading a scan or a PDF, more than one edition at a
   time, and anything else about the series (`Open the series` is the door).
+
+### Dashboard v3 — the catalogue measured (2026-12-02)
+
+The dashboard said "needs attention" six times; now it says how complete the catalogue is,
+column by column. Chosen from three mockups (console, coverage, board): **coverage**.
+
+- **`datadesk/health.py`** (`CatalogueHealth`, `HealthRow`, `HealthGroup`) turns the six queue
+  counters and the two totals into a percentage, a bar and a note per column — the same queries,
+  no scan. An empty catalogue reads 100%, not a division by zero. `NumberText` moved to
+  `texts.py` and groups with DataDesk's dot in Spanish (Django's no-break space is unreadable
+  at 22px).
+- **The screen**: series records and stamp records side by side, the prices in the amber block
+  with their two rows, the doors as one strip. It sits on the grey of `.dd-main` instead of one
+  white sheet, which is what makes it read as a dashboard.
+- **The zeros are the good news**: a full column is green and says `nothing to do`; the gaps say
+  `1.641 missing in 993 series` and offer `open` into the workbench filter.
+- **A percent sign cannot live in a `{% translate %}` message** (Django doubles it before the
+  lookup and the translation is missed): the line says "a full bar", not "100%".
+- The old card classes (`dd-dash-grid`, `dd-dash-count`, `.dd-card.is-done`, `dd-dash-wide`) went
+  with the markup; `Queue.label` became `Queue.column` ("Country", "Colour"…).
+- 8 tests in `test_health` plus the dashboard/i18n pins; checked in Chromium at 1440 and 1024 with
+  the real data (2.541 series) in English and Spanish.
+
+### The price session starts where you say (2026-12-02)
+
+`Type the prices` and `All series` still open the queue, but a session can now begin at a year or
+at one series:
+
+- **Start from a year** in the batch card: the years of the active queue with their counts;
+  `?year=1987` opens its first pending series (or the first one after it), `all=1` included.
+- **Find a series**: name or Edifil/Fesofi code, over the whole catalogue — a priced series is
+  exactly the one somebody corrects. One match opens it; several are listed with year, country
+  and first code; none says so.
+- **`?all=1` now travels** with the arrows, the save that follows and the redirect. Before, the
+  first redirect dropped it, so "All series" opened the pending queue. `PricesView.__url()` adds it.
+- It is a start point, not a filter: the counter and the arrows keep counting the whole queue.
+  `PriceQueue` gained `years()`, `first_from(year)` and `search()` (one `Exists` over the stamps'
+  codes). 12 tests, checked in Chromium with the real catalogue.
 
 ### Research in DataDesk (2026-12-01, closed)
 

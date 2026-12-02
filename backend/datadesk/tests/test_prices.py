@@ -13,7 +13,7 @@ from decimal import Decimal
 import pytest
 from django.test import Client, override_settings
 
-from datadesk.prices import PriceTotals
+from datadesk.prices import PriceQueue, PriceTotals
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 from years_api.models import Year
@@ -255,7 +255,7 @@ class TestTheScreen:
     def test_the_dashboard_has_its_card(self, staff_client, catalogue) -> None:
         answer = staff_client.get("/datadesk/")
 
-        assert answer.context["prices"]["series"] == 2
+        assert answer.context["prices"].rows[0].missing == 2
         assert "/datadesk/prices/" in answer.content.decode()
 
     @override_settings(DATADESK_CATALOGUE_EDITION="Edifil 2027")
@@ -267,6 +267,119 @@ class TestTheScreen:
         )
 
         assert "Edifil 2027" in answer.content.decode()
+
+
+@pytest.mark.django_db
+class TestWhereTheSessionStarts:
+    """A year or one series chooses the start; the queue is not narrowed."""
+
+    @staticmethod
+    def years(everything: bool = False) -> list[tuple[int, int]]:
+        return [(year.year, year.series) for year in PriceQueue(everything).years()]
+
+    def test_the_years_are_the_queue_s_and_their_counts(self, catalogue) -> None:
+        assert self.years() == [(1987, 2)]
+        assert self.years(everything=True) == [(1987, 3)]
+
+    def test_a_year_opens_its_first_pending_series(
+        self, staff_client, catalogue
+    ) -> None:
+        answer = staff_client.get(PRICES_URL + "?year=1987")
+
+        assert answer.status_code == 302
+        assert answer["Location"] == SERIES_URL.format(pk=catalogue["series_gap"].pk)
+
+    def test_a_year_keeps_the_every_series_mode(self, staff_client, catalogue) -> None:
+        answer = staff_client.get(PRICES_URL + "?year=1987&all=1")
+
+        assert answer.status_code == 302
+        assert answer["Location"] == (
+            SERIES_URL.format(pk=catalogue["priced"].pk) + "?all=1"
+        )
+
+    def test_a_year_with_nothing_after_it_says_so(
+        self, staff_client, catalogue
+    ) -> None:
+        answer = staff_client.get(PRICES_URL + "?year=1999")
+
+        assert answer.status_code == 200
+        assert "No series from 1999 on." in answer.content.decode()
+
+    def test_the_selector_lists_the_years_of_the_queue(
+        self, staff_client, catalogue
+    ) -> None:
+        answer = staff_client.get(
+            SERIES_URL.format(pk=catalogue["series_gap"].pk)
+        )
+        content = answer.content.decode()
+
+        assert 'name="year"' in content
+        assert "1987" in content
+        assert "2 series" in content
+
+    def test_a_search_by_name_opens_the_only_match(
+        self, staff_client, catalogue
+    ) -> None:
+        answer = staff_client.get(PRICES_URL + "?q=Mmm")
+
+        assert answer.status_code == 302
+        assert answer["Location"] == SERIES_URL.format(pk=catalogue["stamp_gap"].pk)
+
+    def test_a_search_by_code_finds_the_series(self, staff_client, catalogue) -> None:
+        answer = staff_client.get(PRICES_URL + "?q=3003")
+
+        assert answer.status_code == 302
+        assert answer["Location"] == SERIES_URL.format(pk=catalogue["stamp_gap"].pk)
+
+    def test_a_search_by_fesofi_code_finds_the_series(
+        self, staff_client, catalogue
+    ) -> None:
+        Stamp.objects.filter(issue=catalogue["priced"]).update(fesofi_code="F-77")
+
+        answer = staff_client.get(PRICES_URL + "?q=F-77")
+
+        assert answer.status_code == 302
+        assert answer["Location"] == SERIES_URL.format(pk=catalogue["priced"].pk)
+
+    def test_the_search_looks_past_the_pending_queue(
+        self, staff_client, catalogue
+    ) -> None:
+        """A priced series is exactly the one somebody corrects."""
+        answer = staff_client.get(PRICES_URL + "?q=Aaa")
+
+        assert answer.status_code == 302
+        assert answer["Location"] == SERIES_URL.format(pk=catalogue["priced"].pk)
+
+    def test_a_search_with_several_matches_lists_them(
+        self, staff_client, catalogue
+    ) -> None:
+        answer = staff_client.get(PRICES_URL + "?q=gap")
+        content = answer.content.decode()
+
+        assert answer.status_code == 200
+        assert "Series found" in content
+        assert "Zzz series gap" in content
+        assert "Mmm stamp gap" in content
+        assert SERIES_URL.format(pk=catalogue["stamp_gap"].pk) in content
+
+    def test_a_search_with_no_match_says_so(self, staff_client, catalogue) -> None:
+        content = staff_client.get(PRICES_URL + "?q=Nada").content.decode()
+
+        assert "No series matches" in content
+
+    def test_the_start_forms_keep_every_series(self, staff_client, catalogue) -> None:
+        content = staff_client.get(
+            SERIES_URL.format(pk=catalogue["series_gap"].pk) + "?all=1"
+        ).content.decode()
+
+        assert content.count('name="all" value="1"') == 2
+
+    def test_the_arrows_keep_every_series(self, staff_client, catalogue) -> None:
+        answer = staff_client.get(
+            SERIES_URL.format(pk=catalogue["series_gap"].pk) + "?all=1"
+        )
+
+        assert answer.context["navigation"]["next_url"].endswith("?all=1")
 
 
 @pytest.mark.django_db
