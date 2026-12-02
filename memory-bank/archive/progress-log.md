@@ -1470,6 +1470,33 @@ reproduced in a throwaway database, then implemented; the checklist entry is D5b
 
 ## Completed
 
+### The price session starts where you say (2026-12-02)
+
+- `PriceQueue.years()` (years of the active queue with their counts), `.first_from(year)`
+  (first series of that year or the next) and `.search(query)` (name or a stamp's Edifil/Fesofi
+  code, one `Exists`, capped at 20) — `datadesk/prices.py`.
+- `PricesView` reads `?year=` and `?q=` on the start URL; one match redirects, several render a
+  list of doors, none says so. `__url()` now appends `?all=1`, which the first redirect used to
+  drop: "All series" had been opening the pending queue since S39.
+- The batch card carries the two forms (year select with counts, find box); the queue counter and
+  the arrows still count the whole queue — a start point, not a filter.
+- 12 tests; checked in Chromium with the real catalogue (2.541 series, first pending 1850).
+
+### Dashboard v3 — the catalogue measured (2026-12-02)
+
+- `datadesk/health.py`: `CatalogueHealth` turns the six queue counters and the two totals into
+  three groups (series records, stamp records, prices) of percentage, bar and note. No new
+  queries; an empty catalogue reads 100%.
+- The page is panels on the grey of `.dd-main`, not one white sheet: series and stamps side by
+  side, prices in the amber block, the three doors as one strip. A full column is green and says
+  `nothing to do`; a gap says `1.641 missing in 993 series` and links to the filter.
+- `NumberText` moved to `texts.py` and groups with DataDesk's dot (`2.541`) rather than Django's
+  Spanish no-break space; `Queue.label` became `Queue.column`; the old card classes were deleted.
+- Found on the way: `{% translate %}` doubles `%` before looking the message up, so a msgid with
+  `100%` never matches. The line says "a full bar".
+- 8 tests in `test_health`, the dashboard/i18n tests updated; checked in Chromium at 1440 and
+  1024 in English and Spanish with the real data.
+
 ### Mock login restored in Flet (2026-11-26)
 
 - [x] `MOCK_LOGIN_ENABLED=true` did nothing: the NiceGUI→Flet migration

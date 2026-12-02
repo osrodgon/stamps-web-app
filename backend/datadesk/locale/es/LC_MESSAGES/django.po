@@ -1500,3 +1500,87 @@ msgstr "Volver al panel"
 
 msgid "%(tables)s tables · %(rows)s rows in total"
 msgstr "%(tables)s tablas · %(rows)s filas en total"
+
+msgid "At least one stamp"
+msgstr "Al menos un sello"
+
+msgid "Picture"
+msgstr "Imagen"
+
+msgid "Series records"
+msgstr "Fichas de series"
+
+msgid "Stamp records"
+msgstr "Fichas de sellos"
+
+msgid "Series priced"
+msgstr "Series con precio"
+
+msgid "Stamps priced"
+msgstr "Sellos con precio"
+
+msgid "open"
+msgstr "abrir"
+
+#, python-format
+msgid "%(done)s of %(total)s"
+msgstr "%(done)s de %(total)s"
+
+#, python-format
+msgid "%(count)s to type"
+msgstr "%(count)s por teclear"
+
+#, python-format
+msgid "%(count)s waiting"
+msgid_plural "%(count)s waiting"
+msgstr[0] "queda %(count)s"
+msgstr[1] "quedan %(count)s"
+
+#, python-format
+msgid "%(count)s missing"
+msgid_plural "%(count)s missing"
+msgstr[0] "falta %(count)s"
+msgstr[1] "faltan %(count)s"
+
+msgid "Start from a year"
+msgstr "Empezar por un año"
+
+msgid "Any year"
+msgstr "Cualquier año"
+
+msgid "Start"
+msgstr "Empezar"
+
+msgid "Find a series"
+msgstr "Buscar una serie"
+
+msgid "name or Edifil/Fesofi code"
+msgstr "nombre o código Edifil/Fesofi"
+
+msgid "Find"
+msgstr "Buscar"
+
+msgid "Series found"
+msgstr "Series encontradas"
+
+msgid "Open one to start there."
+msgstr "Abre una para empezar ahí."
+
+msgid ""
+"How much of the catalogue is described, counted just now. A full bar is a "
+"column with nothing left to type."
+msgstr ""
+"Cuánto del catálogo está descrito, contado ahora mismo. Una barra llena es "
+"una columna que ya no queda por rellenar."
+
+msgctxt "catalogue size"
+msgid "Series"
+msgstr "Series"
+
+#, python-format
+msgid "No series matches “%(query)s”."
+msgstr "Ninguna serie coincide con «%(query)s»."
+
+#, python-format
+msgid "No series from %(year)s on."
+msgstr "No hay series desde %(year)s."

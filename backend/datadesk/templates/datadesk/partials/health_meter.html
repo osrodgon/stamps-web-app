@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="dd-meter{% if row.complete %} is-complete{% endif %}">
+  <div class="dd-meter-top">
+    <span class="dd-meter-label">{{ row.column }}</span>
+    <span class="dd-meter-pct">{{ row.pct_text }}%</span>
+  </div>
+  <div class="dd-meter-track"><i style="width: {{ row.width }}%"></i></div>
+  <p class="dd-meter-note">
+    {{ row.note }}
+    {% if with_link and not row.complete %}
+      · <a href="{% url 'datadesk:issues' %}?attention={{ row.attention }}">{% translate "open" %}</a>
+    {% endif %}
+  </p>
+</div>

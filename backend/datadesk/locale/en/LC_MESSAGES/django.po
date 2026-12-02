@@ -1503,3 +1503,87 @@ msgstr "Back to the dashboard"
 
 msgid "%(tables)s tables · %(rows)s rows in total"
 msgstr "%(tables)s tables · %(rows)s rows in total"
+
+msgid "At least one stamp"
+msgstr "At least one stamp"
+
+msgid "Picture"
+msgstr "Picture"
+
+msgid "Series records"
+msgstr "Series records"
+
+msgid "Stamp records"
+msgstr "Stamp records"
+
+msgid "Series priced"
+msgstr "Series priced"
+
+msgid "Stamps priced"
+msgstr "Stamps priced"
+
+msgid "open"
+msgstr "open"
+
+#, python-format
+msgid "%(done)s of %(total)s"
+msgstr "%(done)s of %(total)s"
+
+#, python-format
+msgid "%(count)s to type"
+msgstr "%(count)s to type"
+
+#, python-format
+msgid "%(count)s waiting"
+msgid_plural "%(count)s waiting"
+msgstr[0] "%(count)s waiting"
+msgstr[1] "%(count)s waiting"
+
+#, python-format
+msgid "%(count)s missing"
+msgid_plural "%(count)s missing"
+msgstr[0] "%(count)s missing"
+msgstr[1] "%(count)s missing"
+
+msgid "Start from a year"
+msgstr "Start from a year"
+
+msgid "Any year"
+msgstr "Any year"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Find a series"
+msgstr "Find a series"
+
+msgid "name or Edifil/Fesofi code"
+msgstr "name or Edifil/Fesofi code"
+
+msgid "Find"
+msgstr "Find"
+
+msgid "Series found"
+msgstr "Series found"
+
+msgid "Open one to start there."
+msgstr "Open one to start there."
+
+msgid ""
+"How much of the catalogue is described, counted just now. A full bar is a "
+"column with nothing left to type."
+msgstr ""
+"How much of the catalogue is described, counted just now. A full bar is a "
+"column with nothing left to type."
+
+msgctxt "catalogue size"
+msgid "Series"
+msgstr "Series"
+
+#, python-format
+msgid "No series matches “%(query)s”."
+msgstr "No series matches “%(query)s”."
+
+#, python-format
+msgid "No series from %(year)s on."
+msgstr "No series from %(year)s on."

@@ -8,12 +8,15 @@ three collection screens for a normal user. **DataDesk** (`backend/datadesk/`) i
 server-rendered UI over the same database, at `/datadesk/` behind `DATADESK_ENABLED`, for
 maintaining the catalogue by hand.
 
-## Where we are (2026-12-01)
+## Where we are (2026-12-02)
 
-- Suites: **backend 1.981 · frontend 1.050**, both green. `manage.py check` and `spectacular` clean.
-- **New in the tree**: `/datadesk/prices/` (S39, the catalogue-price entry screen, with the
-  `DATADESK_CATALOGUE_EDITION` badge) and `/datadesk/research/` (R2–R6: research a series by name,
-  by Fesofi code or by a range, review it and apply or create it).
+- Suites: **backend 2.089 · frontend 1.077**, both green. `manage.py check` and `spectacular` clean.
+- **New in the tree**: the **dashboard v3** (the catalogue measured: percentages and bars per
+  column, `datadesk/health.py`, no new queries) and the **prices session start** (a year or one
+  series, `?year=` / `?q=`; `?all=1` now travels with the arrows). Also `/datadesk/prices/`
+  (S39, the catalogue-price entry screen, with the `DATADESK_CATALOGUE_EDITION` badge) and
+  `/datadesk/research/` (R2–R6: research a series by name, by Fesofi code or by a range,
+  review it and apply or create it).
 - The working tree is **uncommitted** and carries a lot: the collection screens close-out, the
   bilingual condition/location tables, `Esc` and the acquisition date, D5b (migrations, backups,
   maintenance commands) and the fixes of the last two days.
@@ -49,6 +52,12 @@ Pick from `progress.md`. In the order that costs least for what it gives:
 - **Flet 0.84 has no `on_change` on a dropdown**: the event is `on_select` and it carries the key in
   `event.data`. The house `Dropdown` (`components/form/dropdown.py`) takes `on_change` and wires it
   to `on_select`; do not assign `on_change` on a `ft.Dropdown`, it is silent and dead.
+- **The dashboard measures, it does not list**: `datadesk/health.py` turns the six queue counters
+  and the two catalogue totals into a percentage and a bar per column (series records, stamp
+  records, prices). A full column is green and says `nothing to do`; a gap carries the count and
+  the series behind it. No new queries, and no per-queue cards.
+- **A price session's start is not a filter**: `?year=` and `?q=` choose where the session opens
+  and `?all=1` travels with the arrows and the save; the counter keeps counting the whole queue.
 - **A series' catalogue price is the sum of its stamps** (the price screen, 2026-12-01): the screen
   offers it and the editor can override it. The AI API's `valuation` of a series stays `null` —
   a set is not the sum of its listings, but the book does add up.

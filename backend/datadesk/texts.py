@@ -11,6 +11,34 @@ from django.utils import formats
 from django.utils.translation import get_language, ngettext
 
 
+class NumberText:
+    """A count written the way the active language groups and separates numbers."""
+
+    @staticmethod
+    def of(value: int) -> str:
+        """Returns ``2554`` as ``2.554`` in Spanish and ``2,554`` in English.
+
+        Django's Spanish groups with a no-break space; DataDesk writes the dot
+        everywhere else (see ``SEPARATORS``), so a count and a market value read
+        with the same thousands.
+        """
+        grouped = f"{value:,}"
+        return grouped.replace(",", separators()["thousand"])
+
+    @staticmethod
+    def percent(value: float) -> str:
+        """Returns a percentage with one decimal only when it has one.
+
+        ``82.7`` reads as ``82.7`` and ``100`` as ``100``: a trailing ``.0`` would
+        say the page measured more than it did. The number is rounded here as
+        well, because ``number_format`` truncates and a share must not.
+        """
+        value = round(value, 1)
+        if value == int(value):
+            return formats.number_format(int(value))
+        return formats.number_format(value, 1)
+
+
 def plural_forms(one: str, other: str) -> dict[str, str]:
     """Returns the two translated forms of a plural, resolved by language.
 

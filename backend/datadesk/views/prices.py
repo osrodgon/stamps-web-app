@@ -16,13 +16,13 @@ from typing import Any, Optional
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
-from django.utils.translation import get_language, gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _, ngettext
 from django.views.generic import TemplateView
 
 from datadesk.mixins import DataDeskAccessMixin
 from datadesk.prices import PriceQueue, PriceTotals
 from datadesk.service import Issue, serialize_stamp, stamp_queryset
-from datadesk.texts import date_text
+from datadesk.texts import NumberText, date_text
 
 
 class PricesView(DataDeskAccessMixin, TemplateView):
@@ -31,7 +31,9 @@ class PricesView(DataDeskAccessMixin, TemplateView):
     ``/datadesk/prices/`` sends the browser to the first pending series, so the
     address bar always names the series on screen and a reload lands on the same
     one. ``?all=1`` walks every series instead of the pending ones, which is how
-    an already written price is corrected.
+    an already written price is corrected. ``?year=1998`` and ``?q=…`` choose
+    where the session starts without narrowing the queue: the counter and the
+    arrows keep counting all of it.
 
     Attributes:
         template_name: The template rendered.
@@ -42,17 +44,31 @@ class PricesView(DataDeskAccessMixin, TemplateView):
     def get(
         self, request: HttpRequest, pk: Optional[int] = None, *args: Any, **kwargs: Any
     ) -> HttpResponse:
-        """Redirects to the first pending series, or renders it when it is named."""
+        """Redirects to the chosen start, or renders the series it names."""
         self.everything = request.GET.get("all") == "1"
         self.queue = PriceQueue(everything=self.everything)
+        self.query = request.GET.get("q", "").strip()
 
-        if pk is None:
-            first = self.queue.first()
+        if pk is not None:
+            return self.render_to_response(self.series_context(pk))
+
+        if self.query:
+            matches = self.queue.search(self.query)
+            if len(matches) == 1:
+                return HttpResponseRedirect(self.__url(matches[0].pk))
+            return self.render_to_response(self.matches_context(matches))
+
+        year = self.__year(request)
+        if year is not None:
+            first = self.queue.first_from(year)
             if first is None:
-                return self.render_to_response(self.empty_context())
+                return self.render_to_response(self.empty_context(year=year))
             return HttpResponseRedirect(self.__url(first.pk))
 
-        return self.render_to_response(self.series_context(pk))
+        first = self.queue.first()
+        if first is None:
+            return self.render_to_response(self.empty_context())
+        return HttpResponseRedirect(self.__url(first.pk))
 
     def series_context(self, pk: int) -> dict[str, Any]:
         """What the screen shows for one series."""
@@ -76,10 +92,21 @@ class PricesView(DataDeskAccessMixin, TemplateView):
             "config": self.__config(issue),
         }
 
-    def empty_context(self) -> dict[str, Any]:
+    def empty_context(self, year: Optional[int] = None) -> dict[str, Any]:
         """The page with nothing to type: the queue is done, or the id is gone."""
         return {
             "issue": None,
+            "queue": self.__counts(),
+            "everything": self.everything,
+            "from_year": year,
+        }
+
+    def matches_context(self, matches: list[Issue]) -> dict[str, Any]:
+        """The chooser a search answers with: the matches, or the empty sentence."""
+        return {
+            "issue": None,
+            "matches": matches,
+            "query": self.query,
             "queue": self.__counts(),
             "everything": self.everything,
         }
@@ -102,6 +129,8 @@ class PricesView(DataDeskAccessMixin, TemplateView):
         place = self.queue.position(issue)
         return {
             **place,
+            "position_text": NumberText.of(place["position"]),
+            "total_text": NumberText.of(place["total"]),
             "previous_url": (
                 self.__url(place["previous"]) if place["previous"] else None
             ),
@@ -109,15 +138,26 @@ class PricesView(DataDeskAccessMixin, TemplateView):
         }
 
     def __counts(self) -> dict[str, Any]:
-        """How much is left, for the card that keeps the session honest."""
+        """How much is left, and the years a session can start from."""
         pending = PriceQueue()
         series = pending.series_count()
         total = PriceQueue(everything=True).series_count()
+        stamps = pending.stamp_count()
         return {
             "series": series,
-            "stamps": pending.stamp_count(),
+            "series_text": NumberText.of(series),
+            "stamps": stamps,
+            "stamps_note": ngettext(
+                "%(count)s stamp to type", "%(count)s stamps to type", stamps
+            )
+            % {"count": NumberText.of(stamps)},
             "total_series": total,
+            "total_note": _("of %(done)s series") % {"done": NumberText.of(total)},
             "progress": round(100 * (total - series) / total) if total else 100,
+            "years": [
+                {"year": option.year, "series": option.series}
+                for option in self.queue.years()
+            ],
         }
 
     def __config(self, issue: Issue) -> dict[str, Any]:
@@ -155,10 +195,26 @@ class PricesView(DataDeskAccessMixin, TemplateView):
             },
         }
 
+    def __url(self, pk: int) -> str:
+        """The screen's own URL for one series, keeping the mode it was opened in.
+
+        ``?all=1`` used to be lost on the first redirect, so "every series" was a
+        button that opened the pending queue. The mode now travels with every
+        arrow and with the save that follows.
+        """
+        url = reverse("datadesk:prices", args=[pk])
+        return f"{url}?all=1" if self.everything else url
+
     @staticmethod
-    def __url(pk: int) -> str:
-        """The screen's own URL for one series."""
-        return reverse("datadesk:prices", args=[pk])
+    def __year(request: HttpRequest) -> Optional[int]:
+        """The year in the address, or None when it is absent or not a number."""
+        raw = request.GET.get("year", "").strip()
+        if not raw:
+            return None
+        try:
+            return int(raw)
+        except ValueError:
+            return None
 
 
 def _amount(value: Any) -> str:

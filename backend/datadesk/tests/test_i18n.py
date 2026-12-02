@@ -11,7 +11,7 @@ LANGUAGE_URL = "/datadesk/language/"
 SCRIPT_DIR = Path(__file__).resolve().parent.parent / "static" / "datadesk"
 DASHBOARD_URL = "/datadesk/"
 LOGIN_URL = "/datadesk/login/"
-SPANISH_HINT = "lo que falta y dónde está"
+SPANISH_HINT = "Cuánto del catálogo está descrito"
 
 PROSE_SINK = re.compile(
     r"""\.(?:textContent|innerHTML|title|placeholder|alt)\s*=\s*["']([^"']*)["']"""
