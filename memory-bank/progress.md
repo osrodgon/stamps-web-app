@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-03): **backend 2.095 · frontend 1.102**. The tree is uncommitted.
+Suites at the last run (2026-12-03): **backend 2.112 · frontend 1.102**. The tree is uncommitted.
 
 ---
 
@@ -39,6 +39,20 @@ log: `archive/datadesk-implementation-plan.md`.
 
 ### Collections screens
 
+- [ ] **Value the collection** (mock 2026-12-03): `memory-bank/mockups/collections-valuation.html`
+      and `collections-valuation-expanded.html` (+ `.png`) propose a valuation with the catalogue
+      price of each copy, by condition — **Nuevo (New) → MNH, Usado (Used) → usado**; any other
+      condition or none does not add — and quantity. It is **collapsed by default** (one line:
+      coverage + «Ver desglose»), because the band already shows the value and the difference; the
+      open card has the breakdown, a **series table where a series counts by its minimum quantity**
+      (complete copies) with the extra copies as *sueltos*, and an **individual stamp** table. Both
+      lists **paginate** (the series and the 84 stamps) so a long collection does not paint every
+      row, and **opening the valuation hides the collection's series list, filters and paginator**
+      (the card takes their place; closing it brings them back). The coverage («80 de 93 sellos
+      valorados») and the unpriced copies stay visible. The current `catalogue` in the band is MNH
+      only, ignores quantity and condition, and does not say what is unpriced. **V1 done** (the
+      valuation summary endpoint, 17 tests); V2–V6 pending. The plan is
+      `memory-bank/collection-valuation-plan.md`.
 - [ ] **B3b-2 — the three sizes the series screen still owes the design** (deferred 2026-11-27 on
       purpose, revisit with real data): a **numbered paginator** (`TablePagination` is the house
       one, only dressed as a card today), the `h1` at **26 px** instead of 24

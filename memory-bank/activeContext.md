@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-03)
 
-- Suites: **backend 2.095 · frontend 1.102**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.112 · frontend 1.102**, both green. `manage.py check` and `spectacular` clean.
 - **New in the tree**: **adding a series with its copies** (condition, location, quantity and the
   face-value price chosen once in the add dialog, times the quantity), the **paid price in pesetas**
   (`3p` → `0.018 €`, `Money` in `core/money.py`), the **dashboard v3** (the catalogue measured:
@@ -32,12 +32,14 @@ maintaining the catalogue by hand.
 Pick from `progress.md`. In the order that costs least for what it gives:
 
 1. **Settings and profile** (E0–E6) — the two drawer entries that do nothing today.
-2. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
-3. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
+2. **Collection valuation** (V1–V6, plan ready) — the condition-aware value with the collapsed card
+   and the two paginated lists (`collection-valuation-plan.md`).
+3. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
+4. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
    *issues*.
-4. **Decide the fate of the Flet admin** (`/stamps`) — the recommendation is to remove it once
+5. **Decide the fate of the Flet admin** (`/stamps`) — the recommendation is to remove it once
    DataDesk runs in the deployment.
-5. **The AI API inside DataDesk** — a `Research` action that shows the evidence and applies what it
+6. **The AI API inside DataDesk** — a `Research` action that shows the evidence and applies what it
    supports through the change set (`progress.md`, section "AI API inside DataDesk"). Larger: it
    needs the pipeline out of the view first.
 
