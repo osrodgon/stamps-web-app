@@ -632,6 +632,7 @@ class CollectionSeriesPage(StandardPage):
             collection_name=(self._collection or {}).get("name") or "",
             on_added=self._after_add,
             on_forbidden=self._session_expired,
+            item_service=self._item_service,
         ).show()
 
     def _after_add(self, created: int, skipped: int) -> None:

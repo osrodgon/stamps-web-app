@@ -6,13 +6,17 @@ controls, because Flet cannot render in the suite.
 """
 
 import asyncio
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
 import flet as ft
 import pytest
 
 from components.buttons.default_button import DefaultButton
-from components.form.dialogs.add_stamps_dialog import AddStampsDialog
+from components.form.dialogs.add_stamps_dialog import (
+    PREVIEW_LIMIT,
+    AddStampsDialog,
+)
 
 
 class Texts:
@@ -74,7 +78,7 @@ class Answer:
         return response
 
     @staticmethod
-    def added(created: int, skipped: int = 0) -> MagicMock:
+    def added(created: int, skipped: int = 0, priced: int = 0) -> MagicMock:
         """The answer of a bulk add."""
         response = MagicMock()
         response.status_code = 201
@@ -83,8 +87,17 @@ class Answer:
                 "created": created,
                 "skipped": skipped,
                 "total": created + skipped,
+                "priced": priced,
             }
         }
+        return response
+
+    @staticmethod
+    def references(rows: list) -> MagicMock:
+        """The conditions or the locations the step reads."""
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {"data": rows}
         return response
 
     @staticmethod
@@ -122,12 +135,16 @@ class Catalogue:
         }
 
     @staticmethod
-    def stamp(stamp_id: int, owned: bool = False) -> dict:
+    def stamp(
+        stamp_id: int,
+        owned: bool = False,
+        face_value: str = "6 cuartos",
+    ) -> dict:
         """One stamp of a series."""
         return {
             "id": stamp_id,
             "name": "Isabel II",
-            "face_value": "6 cuartos",
+            "face_value": face_value,
             "color": ["Rosa"],
             "fesofi_code": f"00{stamp_id}",
             "issue_year": 1852,
@@ -171,6 +188,20 @@ class DialogTest:
     def on_forbidden(self) -> MagicMock:
         """The callback for an expired token."""
         return MagicMock()
+
+    @pytest.fixture
+    def item_service(self) -> MagicMock:
+        """The reads of the conditions and the locations of the step."""
+        service = MagicMock()
+        service.get_condition_types = AsyncMock(
+            return_value=Answer.references(
+                [{"id": 1, "name": "Mint"}, {"id": 2, "name": "Usado"}]
+            )
+        )
+        service.get_locations = AsyncMock(
+            return_value=Answer.references([{"id": 3, "name": "Álbum 1"}])
+        )
+        return service
 
     @pytest.fixture
     def dialog(self, page, service, on_added, on_forbidden) -> AddStampsDialog:
@@ -388,31 +419,6 @@ class TestWrites(DialogTest):
         service.add_stamps.assert_awaited_once_with(7, [12])
         on_added.assert_called_once_with(1, 0)
 
-    async def test_adding_a_series_small_enough_writes_at_once(
-        self, dialog, service, on_added
-    ):
-        await dialog.load()
-
-        await dialog._add_issue(dialog._issues[0], 3)
-
-        service.add_issue.assert_awaited_once_with(7, 3)
-        on_added.assert_called_once_with(3, 0)
-
-    async def test_a_big_series_asks_first(self, dialog, service):
-        await dialog.load()
-
-        await dialog._add_issue(dialog._issues[0], 37)
-
-        service.add_issue.assert_not_awaited()
-        assert dialog._confirm is not None
-        assert dialog._confirm.open is True
-
-        await dialog._confirm_and_write(
-            lambda: dialog._AddStampsDialog__write_issue(dialog._issues[0])
-        )
-
-        service.add_issue.assert_awaited_once_with(7, 3)
-
     async def test_adding_a_year(self, dialog, service, on_added):
         dialog._from_field.value = "1852"
         dialog._to_field.value = "1852"
@@ -432,24 +438,167 @@ class TestWrites(DialogTest):
 
         assert dialog._status.value == "7 added · 30 already there"
 
-    async def test_a_refusal_is_shown_and_nothing_reloads(
-        self, dialog, service, on_added
-    ):
-        service.add_issue.return_value = Answer.refused(400, "501 stamps asked for.")
 
+class TestTheValuesStep(DialogTest):
+    """A series is added with the values all its copies share.
+
+    The step is where the old one-by-one editing disappears: the condition, the
+    location and the quantity are chosen once, and the paid price is the stamp's
+    face value, converted (or left empty when it is not money).
+    """
+
+    @staticmethod
+    async def open_step(dialog, service, stamps: list) -> None:
+        """Load the catalogue and open the step for the first series."""
+        service.get_issue.return_value = Answer.detail(stamps)
         await dialog.load()
-        await dialog._add_issue(dialog._issues[0], 3)
+        await dialog._add_issue(dialog._issues[0], 2)
 
-        assert dialog._error.visible is True
-        assert "501" in dialog._error.value
+    async def test_the_step_reads_the_series_and_its_missing_stamps(
+        self, dialog, service
+    ) -> None:
+        stamps = [
+            Catalogue.stamp(12, owned=True),
+            Catalogue.stamp(13, face_value="1 pta"),
+            Catalogue.stamp(14, face_value="5 ptas"),
+        ]
+
+        await self.open_step(dialog, service, stamps)
+
+        assert dialog._values_issue["id"] == 3
+        assert [stamp["id"] for stamp in dialog._values_stamps] == [13, 14]
+        assert "2 to add" in dialog._values_meta.value
+
+    async def test_the_face_value_becomes_the_paid_price(
+        self, dialog, service
+    ) -> None:
+        stamps = [
+            Catalogue.stamp(12, face_value="1 pta"),
+            Catalogue.stamp(13, face_value="6 cuartos"),
+            Catalogue.stamp(14, face_value="0,26 €"),
+        ]
+
+        await self.open_step(dialog, service, stamps)
+
+        assert dialog._values_prices[12] == Decimal("0.006")
+        assert dialog._values_prices[13] is None
+        assert dialog._values_prices[14] == Decimal("0.260")
+        assert dialog._values_summary.value == "2 with a face price · 1 without a price"
+
+    async def test_the_step_reads_the_conditions_and_locations(
+        self, dialog, item_service
+    ) -> None:
+        dialog._item_service = item_service
+
+        await dialog._ensure_references()
+
+        assert [option.key for option in dialog._values_condition.options] == [
+            "1",
+            "2",
+        ]
+        assert [option.key for option in dialog._values_location.options] == ["3"]
+        assert dialog._values_condition.disabled is False
+
+    async def test_the_write_carries_the_values_and_the_prices(
+        self, dialog, service, on_added
+    ) -> None:
+        await self.open_step(
+            dialog,
+            service,
+            [
+                Catalogue.stamp(12, face_value="1 pta"),
+                Catalogue.stamp(13, face_value="5 ptas"),
+            ],
+        )
+        dialog._values_condition.value = "1"
+        dialog._values_location.value = "3"
+        dialog._values_quantity.value = "2"
+
+        await dialog._write_values(None)
+
+        service.add_issue.assert_awaited_once_with(
+            7,
+            3,
+            condition_type=1,
+            location=3,
+            quantity=2,
+            prices={12: "0.006", 13: "0.030"},
+        )
+        on_added.assert_called_once_with(3, 0)
+
+    async def test_the_switch_off_sends_no_prices(self, dialog, service) -> None:
+        await self.open_step(
+            dialog, service, [Catalogue.stamp(12, face_value="1 pta")]
+        )
+        dialog._values_face.value = False
+        dialog._on_face_change(None)
+
+        await dialog._write_values(None)
+
+        assert service.add_issue.await_args.kwargs["prices"] == {}
+
+    async def test_a_bad_quantity_does_not_write(self, dialog, service) -> None:
+        await self.open_step(
+            dialog, service, [Catalogue.stamp(12, face_value="1 pta")]
+        )
+        dialog._values_quantity.value = "0"
+
+        await dialog._write_values(None)
+
+        service.add_issue.assert_not_awaited()
+        assert dialog._values_error.visible is True
+
+    async def test_a_long_series_is_previewed_and_written_once(
+        self, dialog, service
+    ) -> None:
+        stamps = [
+            Catalogue.stamp(100 + index, face_value="1 pta")
+            for index in range(150)
+        ]
+
+        await self.open_step(dialog, service, stamps)
+
+        assert len(dialog._values_list.controls) == PREVIEW_LIMIT
+        assert dialog._values_more.visible is True
+        assert "50" in dialog._values_more.value
+
+        await dialog._write_values(None)
+
+        call = service.add_issue.await_args
+        assert len(call.kwargs["prices"]) == 150
+
+    async def test_the_add_button_schedules_the_write(
+        self, dialog, page
+    ) -> None:
+        dialog._values_add.on_click(None)
+
+        assert page.run_task.called
+        assert page.run_task.call_args.args[0] == dialog._write_values
+
+    async def test_a_refusal_keeps_the_step_with_its_reason(
+        self, dialog, service, on_added
+    ) -> None:
+        await self.open_step(
+            dialog, service, [Catalogue.stamp(12, face_value="1 pta")]
+        )
+        service.add_issue.return_value = Answer.refused(
+            400, "501 stamps asked for."
+        )
+
+        await dialog._write_values(None)
+
+        assert dialog._values_error.visible is True
+        assert "501" in dialog._values_error.value
         on_added.assert_not_called()
 
     async def test_a_forbidden_token_closes_and_reports(
         self, dialog, service, on_forbidden
-    ):
+    ) -> None:
+        await self.open_step(
+            dialog, service, [Catalogue.stamp(12, face_value="1 pta")]
+        )
         service.add_issue.return_value = Answer.refused(403)
 
-        await dialog.load()
-        await dialog._add_issue(dialog._issues[0], 3)
+        await dialog._write_values(None)
 
         on_forbidden.assert_called_once_with()

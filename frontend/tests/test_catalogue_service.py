@@ -148,6 +148,32 @@ class TestAdds(ServiceTest):
         assert call["url"] == f"{URLs.Backend.collections}7/items/bulk/"
         assert call["payload"] == {"scope": "issue", "issue": 42}
 
+    async def test_adding_a_series_sends_the_values_the_copies_share(
+        self, service, response
+    ):
+        with patch.object(
+            service, "_make_request", new_callable=AsyncMock, return_value=response
+        ) as mock_request:
+            await service.add_issue(
+                7,
+                42,
+                condition_type=1,
+                location=2,
+                quantity=3,
+                prices={10: "0.018"},
+            )
+
+        call = self.call(mock_request)
+
+        assert call["payload"] == {
+            "scope": "issue",
+            "issue": 42,
+            "condition_type": 1,
+            "location": 2,
+            "quantity": 3,
+            "prices": {"10": "0.018"},
+        }
+
     async def test_adding_a_year_sends_the_year(self, service, response):
         with patch.object(
             service, "_make_request", new_callable=AsyncMock, return_value=response

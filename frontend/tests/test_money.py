@@ -47,3 +47,25 @@ class TestThePeseta:
         assert Money.pesetas("doce") is None
         assert Money.pesetas("3 euros") is None
         assert Money.pesetas("p") is None
+
+
+class TestTheCatalogueFaceValue:
+    """The face values of the catalogue, which are not always pesetas."""
+
+    def test_pesetas_are_converted(self) -> None:
+        assert Money.from_face_value("1 pta") == Decimal("0.006")
+        assert Money.from_face_value("5 ptas") == Decimal("0.030")
+        assert Money.from_face_value("1,50 pta") == Decimal("0.009")
+
+    def test_a_face_value_in_euros_is_read_as_it_is(self) -> None:
+        assert Money.from_face_value("0,26 €") == Decimal("0.260")
+        assert Money.from_face_value("4,60 euros") == Decimal("4.600")
+
+    def test_the_euro_wins_when_both_are_written(self) -> None:
+        """`40 pta (0,24 €)` is the catalogue's own conversion."""
+        assert Money.from_face_value("40 pta (0,24 €)") == Decimal("0.240")
+        assert Money.from_face_value("200 pta (1,20 €)") == Decimal("1.200")
+
+    def test_a_value_that_is_not_money_has_no_price(self) -> None:
+        for text in ("25 cts", "Falta valor facial", "Tarifa A", ""):
+            assert Money.from_face_value(text) is None, text

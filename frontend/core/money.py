@@ -18,6 +18,16 @@ PESETA_AMOUNT = re.compile(
 )
 """A number followed by the peseta, written any of the ways a collector writes it."""
 
+FACE_EURO = re.compile(
+    r"(?P<amount>\d+(?:[.,]\d+)?)\s*(?:€|euros?\b|eur\b)", re.IGNORECASE
+)
+"""The euro figure of a catalogue face value, wherever it is written."""
+
+FACE_PESETA = re.compile(
+    r"(?P<amount>\d+(?:[.,]\d+)?)\s*(?:ptas?|pts?)\b", re.IGNORECASE
+)
+"""The peseta figure of a face value; ``25 cts`` is not one of these."""
+
 
 class Money:
     """Reads a typed price the way the collection stores it."""
@@ -44,3 +54,26 @@ class Money:
         return (amount / cls.PESETAS_PER_EURO).quantize(
             cls.THIRD, rounding=ROUND_HALF_UP
         )
+
+    @classmethod
+    def from_face_value(cls, text: str) -> Optional[Decimal]:
+        """The euros a catalogue face value is worth, or None when it is not money.
+
+        The catalogue writes face values as ``1 pta``, ``0,26 €``, ``4,60 euros``
+        and even ``40 pta (0,24 €)``; the euro wins when both are written, because
+        it is the figure the catalogue already worked out. A value that is neither
+        (``25 cts``, ``Falta valor facial``, ``Tarifa A``) answers None and the
+        copy is created without a price, which the collector fills in later.
+        """
+        euro = FACE_EURO.search(text or "")
+        if euro is not None:
+            amount = Decimal(euro.group("amount").replace(",", "."))
+            return amount.quantize(cls.THIRD, rounding=ROUND_HALF_UP)
+
+        peseta = FACE_PESETA.search(text or "")
+        if peseta is not None:
+            amount = Decimal(peseta.group("amount").replace(",", "."))
+            return (amount / cls.PESETAS_PER_EURO).quantize(
+                cls.THIRD, rounding=ROUND_HALF_UP
+            )
+        return None

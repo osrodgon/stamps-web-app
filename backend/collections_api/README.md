@@ -204,10 +204,26 @@ there). It does not overwrite a copy that exists.
 ```
 
 One transaction; a stamp already in the collection is **skipped**, not refused. The answer
-is `{"created": 3, "skipped": 2, "total": 5}`. A scope over **500 stamps** answers 400 and
-writes nothing; a scope with no stamps answers 404. The copies are created with the
-collection and the stamp only — condition, price, date, location and note are the user's to
-fill in, and `quantity` starts at **1**.
+is `{"created": 3, "skipped": 2, "total": 5, "priced": 3}`. A scope over **500 stamps**
+answers 400 and writes nothing; a scope with no stamps answers 404.
+
+The body may also carry the values every copy shares, and a paid price per stamp:
+
+```json
+{
+  "scope": "issue",
+  "issue": 42,
+  "condition_type": 1,
+  "location": 3,
+  "quantity": 1,
+  "prices": {"10": "0.018", "11": "0.006"}
+}
+```
+
+Whatever is omitted is created empty, as before: the copies still start on the first day
+of the quarter after the series, and `quantity` starts at **1**. `prices` is keyed by the
+stamp's id and only the stamps of the scope are priced; `priced` counts the created copies
+that got one.
 
 ### The catalogue the dialog browses
 

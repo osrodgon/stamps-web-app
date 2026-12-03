@@ -14,9 +14,9 @@ already in the collection is counted as `skipped` and left untouched.
 - **The copy is created with the fields nobody has to choose.** Collection and
 stamp, `quantity` from the model and the acquisition date from the series (the
 first day of the quarter after it, as in every other door — a subscription sends
-a quarter's stamps after the quarter of the series). Condition, price, location
-and note are the user's to fill in later; inventing them would write data nobody
-typed.
+a quarter's stamps after the quarter of the series). The body may also carry a
+condition, a location, a quantity and a paid price per stamp; anything omitted
+stays empty, because inventing it would write data nobody typed.
 - **A cap, said out loud.** A year can resolve to thousands of stamps. Over
 `MAX_STAMPS` the request fails with `TooMany` before writing anything, and the
 screen asks the user to narrow it instead of doing half of it.
@@ -68,8 +68,9 @@ class CollectionItemsBulkService:
             data: the validated body, with the key of the scope.
 
         Returns:
-            `{"created": n, "skipped": n, "total": n}`, where `total` is what the
-            scope resolved to.
+            `{"created": n, "skipped": n, "total": n, "priced": n}`, where `total`
+            is what the scope resolved to and `priced` is how many created copies
+            got a paid price.
 
         Raises:
             NothingFound: when the scope names no stamp.
@@ -103,25 +104,58 @@ class CollectionItemsBulkService:
                     "issue", "issue__year"
                 )
             }
-            CollectionItem.objects.bulk_create(
-                [
-                    CollectionItem(
-                        collection=collection,
-                        stamp_id=stamp_id,
-                        acquisition_date=AcquisitionDate.of_series(
-                            stamps[stamp_id].issue
-                        ),
-                    )
-                    for stamp_id in missing
-                ],
-                ignore_conflicts=True,
-            )
+            defaults = self.__defaults(data)
+            prices = self.__prices(data)
+            rows = []
+            for stamp_id in missing:
+                row = CollectionItem(
+                    collection=collection,
+                    stamp_id=stamp_id,
+                    acquisition_date=AcquisitionDate.of_series(
+                        stamps[stamp_id].issue
+                    ),
+                )
+                for field, value in defaults.items():
+                    setattr(row, field, value)
+                if stamp_id in prices:
+                    row.price_paid = prices[stamp_id]
+                rows.append(row)
+            CollectionItem.objects.bulk_create(rows, ignore_conflicts=True)
 
             return {
-                "created": len(missing),
-                "skipped": total - len(missing),
+                "created": len(rows),
+                "skipped": total - len(rows),
                 "total": total,
+                "priced": sum(1 for row in rows if row.price_paid is not None),
             }
+
+    @staticmethod
+    def __defaults(data: dict) -> dict:
+        """The fields every copy of the scope is created with.
+
+        Only what the body carries: a condition, a location or a quantity that
+        was not chosen is not invented, so a copy of the old flow is created
+        exactly as it was.
+        """
+        defaults = {}
+        for field in ("condition_type", "location"):
+            if data.get(field) is not None:
+                defaults[field] = data[field]
+        if data.get("quantity") is not None:
+            defaults["quantity"] = data["quantity"]
+        return defaults
+
+    @staticmethod
+    def __prices(data: dict) -> dict[int, object]:
+        """The paid price of each stamp, by id, when the body worked one out.
+
+        JSON object keys are strings; the service is the one place that turns
+        them back into the stamp ids they name.
+        """
+        return {
+            int(key): value
+            for key, value in (data.get("prices") or {}).items()
+        }
 
     @staticmethod
     def __stamps(scope: str, data: dict):
