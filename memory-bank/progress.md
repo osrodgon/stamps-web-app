@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-02): **backend 2.089 · frontend 1.077**. The tree is uncommitted.
+Suites at the last run (2026-12-03): **backend 2.089 · frontend 1.087**. The tree is uncommitted.
 
 ---
 
@@ -346,6 +346,11 @@ follow-ups of 2026-11-30/12-01: a copy dated at the first day of the quarter aft
 condition and location seeded and bilingual, those two tables in DataDesk, the series search that
 also looks at stamps, the sorted condition and location lists, the filter card in caps, the `Sort`
 selector that finally works, and the collections ordered by their oldest stamp.
+
+And the **paid price in pesetas** (2026-12-03): `3p`, `3 ptas`, `3 pesetas` in the Paid field
+are read as euros at the irrevocable 166.386 and stored with the model's three decimals
+(`3p` → `0.018`). Leaving the field rewrites it in euros, and the payload converts even when the
+blur did not fire. `Money` lives in `core/money.py`; 10 tests, frontend **1.087**.
 
 ### Platform, data and deployment (2026-11-27 → 2026-11-30)
 

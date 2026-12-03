@@ -46,6 +46,7 @@ from components.form.text_field import TextField
 from components.table.column_def import fmt_currency, fmt_date, fmt_price
 from components.text.expandable_text import ExpandableText
 from components.text.label_text import LabelText
+from core.money import Money
 from core.names import LocalizedName
 from core.translations import _
 from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
@@ -503,6 +504,7 @@ class CollectionStampCard(ft.Container):
             label=_("collections.paid"),
             value=self._item.get("price_paid") or "" if self._item else "",
             expand=True,
+            on_blur=self._convert_paid,
         )
         self._date = DatePickerField(
             page=self._page,
@@ -643,6 +645,18 @@ class CollectionStampCard(ft.Container):
             return
         self.set_item(saved)
 
+    def _convert_paid(self, event: ft.ControlEvent) -> None:
+        """Rewrites a peseta amount as the euros the copy stores.
+
+        Leaving the field is where the collector sees the conversion; the payload
+        converts too, so a save that did not blur first writes the same number.
+        """
+        converted = Money.pesetas(self._paid.value or "")
+        if converted is None:
+            return
+        self._paid.value = f"{converted:.3f}"
+        self._page.update()
+
     def _payload(self) -> Optional[dict]:
         """The six fields, or None when one of them is invalid."""
         quantity = (self._quantity.value or "").strip()
@@ -659,11 +673,15 @@ class CollectionStampCard(ft.Container):
                 return None
 
         if price:
-            try:
-                Decimal(price)
-            except InvalidOperation:
-                self.__show_error(_("collections.invalid_price"))
-                return None
+            converted = Money.pesetas(price)
+            if converted is not None:
+                price = f"{converted:.3f}"
+            else:
+                try:
+                    Decimal(price)
+                except InvalidOperation:
+                    self.__show_error(_("collections.invalid_price"))
+                    return None
 
         selected_date = self._date.value
         return {
