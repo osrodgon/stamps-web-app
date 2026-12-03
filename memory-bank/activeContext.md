@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-03)
 
-- Suites: **backend 2.137 · frontend 1.102**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.131 · frontend 1.123**, both green. `manage.py check` and `spectacular` clean.
 - **New in the tree**: **adding a series with its copies** (condition, location, quantity and the
   face-value price chosen once in the add dialog, times the quantity), the **paid price in pesetas**
   (`3p` → `0.018 €`, `Money` in `core/money.py`), the **dashboard v3** (the catalogue measured:
@@ -32,8 +32,10 @@ maintaining the catalogue by hand.
 Pick from `progress.md`. In the order that costs least for what it gives:
 
 1. **Settings and profile** (E0–E6) — the two drawer entries that do nothing today.
-2. **Collection valuation** (V1–V6, plan ready) — the condition-aware value with the collapsed card
-   and the two paginated lists (`collection-valuation-plan.md`).
+2. **Collection valuation** (V1–V6) — V1–V4 done: the condition-aware summary, the band and the
+   collapsed bar that hides the series list while it is open. **V5** is the card's series and stamp
+   tables with their paginators; **V6** the visual pass and the mockups out
+   (`collection-valuation-plan.md`).
 3. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
 4. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
    *issues*.
@@ -91,9 +93,14 @@ Pick from `progress.md`. In the order that costs least for what it gives:
 - **Mockups are scaffolding**: a mockup lives in `memory-bank/mockups/` only while its screen is
   being built and is deleted when the step closes; the design record is the screen. All of them
   were removed on 2026-12-01 (they remain in the git history).
-- **`Esc` goes back** (detail → list → collections) and `[` / `]` walk pages and series, accepted
-  with modifiers because a Spanish keyboard types them with AltGr. A dialog on top takes `Esc`
-  first (`core/dialogs.py`).
+- **The band's money is the valuation's** (V4): `Paid`, `Value` and `Difference` come from
+  `GET /collections/<pk>/valuation/`, not from the overview row, because only that knows the
+  condition and the quantity of each copy. The value's line is the coverage, the difference is
+  signed and green/red, and an unknown figure is `—`. The collapsed bar opens the valuation, which
+  **takes the screen**: the series list, its filters and its paginator hide while it is open.
+- **`Esc` goes back** (valuation → detail → list → collections) and `[` / `]` walk pages and
+  series, accepted with modifiers because a Spanish keyboard types them with AltGr. A dialog on top
+  takes `Esc` first (`core/dialogs.py`).
 
 ## How work is done here
 

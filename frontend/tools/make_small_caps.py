@@ -54,6 +54,7 @@ class SmallCapsFont:
         (0x2026, 0x2026),  # ellipsis
         (0x20AC, 0x20AC),  # euro
         (0x2039, 0x203A),  # single guillemets
+        (0x2212, 0x2212),  # minus sign: `value − paid`
     )
 
     # The ranges above, spelled out: what the subset is asked to carry.
@@ -67,7 +68,7 @@ class SmallCapsFont:
     # be painted in another font without anybody noticing.
     REQUIRED: str = (
         "AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz"
-        "áéíóúüñÁÉÍÓÚÜÑçÇ¿¡«»·…€ªº"
+        "áéíóúüñÁÉÍÓÚÜÑçÇ¿¡«»·…€ªº−"
     )
 
     def __init__(self, fonts_dir: Path) -> None:

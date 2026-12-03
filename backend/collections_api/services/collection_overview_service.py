@@ -2,8 +2,7 @@
 
 A card needs four figures and a few pictures: how many series the collection
 holds, how many stamps the user owns, how many stamps those series have in total
-(the progress bar's denominator), what the copies cost so far, and up to three
-stamps for its band — one from each of the first three series (2026-11-30).
+(the progress bar's denominator), and up to three stamps for its band — one from each of the first three series (2026-11-30).
 
 The point of this class is the **cost**: the whole page is six queries, whatever
 the number of cards. Doing it per card in the frontend would be an N+1 that grows
@@ -15,7 +14,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Dict, List, Set
 
-from django.db.models import Count, F, Min, QuerySet, Sum
+from django.db.models import Count, F, Min, QuerySet
 
 from collection_items_api.models import CollectionItem
 from collections_api.models import Collection
@@ -37,8 +36,8 @@ class CollectionOverviewService:
 
         Returns:
             One dict per collection with `id`, `name`, `series`, `stamps`, `total`,
-            `catalogue`, `complete`, `open`, `paid` and `covers`; an empty list when
-            the user has none.
+            `complete`, `open` and `covers`; an empty list when the user has none.
+            Money lives in the valuation summary, not here.
         """
         collections = list(self.__ordered(user))
         if not collections:
@@ -94,12 +93,11 @@ class CollectionOverviewService:
 
     @staticmethod
     def __counts(ids: List[int]) -> Dict[int, dict]:
-        """Series, distinct stamps and money paid of each collection, in one query.
+        """Series and distinct stamps of each collection, in one query.
 
-        `paid` is a `Sum` over the same rows the counters read, so a copy with a
-        quantity of two still adds its price once — the quantity is a field of the
-        item, not another row. It is `None` when no copy of the collection carries a
-        price, which is not the same as having paid nothing.
+        The value and the paid price are not here: they depend on the condition and
+        the quantity and are read from the valuation summary, so the overview cards
+        do not pay for a figure they never show.
         """
         rows = (
             CollectionItem.objects.filter(collection_id__in=ids)
@@ -107,8 +105,6 @@ class CollectionOverviewService:
             .annotate(
                 series=Count("stamp__issue", distinct=True),
                 stamps=Count("stamp", distinct=True),
-                catalogue=Sum("stamp__market_value_mnh"),
-                paid=Sum("price_paid"),
             )
         )
         return {row["collection_id"]: row for row in rows}
@@ -246,9 +242,7 @@ class CollectionOverviewService:
             "series": counted.get("series", 0),
             "stamps": counted.get("stamps", 0),
             "total": total,
-            "catalogue": counted.get("catalogue"),
             "complete": complete,
             "open": len(issue_ids) - complete,
-            "paid": counted.get("paid"),
             "covers": covers.get(collection.pk, []),
         }

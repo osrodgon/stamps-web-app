@@ -1,12 +1,13 @@
-"""Unit tests for components/collection/collection_summary_band.py (plan step L3).
+"""Unit tests for the collection summary band (plan steps L3 and V4).
 
-The band is built without a page, so the tests read the figures it composed: the ring,
-the four stats and the two sub-lines that depend on the data.
+The band is built without a page, so the tests read the figures it composed: the
+ring, the five stats, the money from the valuation summary and the coverage line.
 """
 
 import flet as ft
 
 from components.collection.collection_summary_band import CollectionSummaryBand
+from components.colors import MINT_INK, RED
 from components.constants import FONT_FAMILY_SMALL_CAPS
 from components.table.column_def import fmt_currency
 from core.translations import _
@@ -17,7 +18,7 @@ class Bands:
 
     @staticmethod
     def data(**overrides) -> dict:
-        """One overview row with figures that differ from each other."""
+        """One overview row; money lives in the valuation, not here."""
         row = {
             "id": 7,
             "name": "Reinado de Juan Carlos I",
@@ -26,19 +27,43 @@ class Bands:
             "total": 118,
             "complete": 25,
             "open": 3,
-            "paid": "1240.00",
-            "catalogue": "1284700.00",
         }
         row.update(overrides)
         return row
 
     @staticmethod
-    def build(data=None, lang: str = "en") -> CollectionSummaryBand:
-        return CollectionSummaryBand(data if data is not None else Bands.data(), lang)
+    def valuation(**overrides) -> dict:
+        """The V1 summary with figures that differ from each other."""
+        summary = {
+            "value": "1830.00",
+            "paid": "1245.50",
+            "difference": "584.50",
+            "valued": 72,
+            "physical_copies": 84,
+            "unvalued": 12,
+            "without_condition": 3,
+            "without_price": 9,
+        }
+        summary.update(overrides)
+        return summary
+
+    @staticmethod
+    def build(
+        data=None,
+        valuation=None,
+        lang: str = "en",
+        filters=None,
+    ) -> CollectionSummaryBand:
+        return CollectionSummaryBand(
+            data if data is not None else Bands.data(),
+            lang,
+            valuation=valuation if valuation is not None else Bands.valuation(),
+            filters=filters,
+        )
 
 
 class TestFigures:
-    """The ring and the four stats read the row."""
+    """The ring and the five stats read their sources."""
 
     def test_the_ring_is_the_owned_share(self) -> None:
         band = Bands.build()
@@ -62,19 +87,49 @@ class TestFigures:
             "collections.summary_to_find", count="33"
         )
 
-    def test_the_money(self) -> None:
+    def test_the_money_comes_from_the_valuation(self) -> None:
         band = Bands.build()
 
-        assert band._paid_value.value == fmt_currency("1240.00", "en")
-        assert band._catalogue_value.value == fmt_currency("1284700.00", "en")
-        assert band._over_paid.value == _(
-            "collections.summary_over_paid",
-            value=fmt_currency("1283460.00", "en"),
+        assert band._paid_value.value == fmt_currency("1245.50", "en")
+        assert band._value_value.value == fmt_currency("1830.00", "en")
+        assert band._difference_value.value == (
+            f"+{fmt_currency('584.50', 'en')}"
         )
+        assert band._difference_value.color == MINT_INK
+
+    def test_the_coverage_sits_under_the_value(self) -> None:
+        band = Bands.build()
+
+        assert band._value_sub.value == _(
+            "collections.valuation_coverage", valued="72", total="84"
+        )
+
+    def test_a_loss_is_red(self) -> None:
+        band = Bands.build(valuation=Bands.valuation(difference="-40.00"))
+
+        assert band._difference_value.value == f"−{fmt_currency('40.00', 'en')}"
+        assert band._difference_value.color == RED
+
+    def test_an_unknown_money_figure_is_an_em_dash(self) -> None:
+        band = Bands.build(
+            valuation=Bands.valuation(
+                value=None, paid=None, difference=None
+            )
+        )
+
+        assert band._paid_value.value == "—"
+        assert band._value_value.value == "—"
+        assert band._difference_value.value == "—"
+
+    def test_no_valuation_says_why_the_value_is_a_dash(self) -> None:
+        band = CollectionSummaryBand(Bands.data(), "en", valuation=None)
+
+        assert band._value_value.value == "—"
+        assert band._value_sub.value == _("collections.valuation_error")
 
 
 class TestLabels:
-    """The four figures of the card: caps, and on one line."""
+    """The five figures of the card: caps, and on one line."""
 
     @staticmethod
     def stats(band: CollectionSummaryBand) -> list:
@@ -93,7 +148,8 @@ class TestLabels:
             _("collections.summary_series"),
             _("collections.summary_stamps"),
             _("collections.paid"),
-            _("collections.catalogue"),
+            _("collections.valuation_value"),
+            _("collections.valuation_difference"),
         ]
         assert all(
             label.font_family == FONT_FAMILY_SMALL_CAPS for label in columns
@@ -106,6 +162,7 @@ class TestLabels:
             3,
             3,
             3,
+            3,
         ]
 
 
@@ -113,30 +170,40 @@ class TestStates:
     """What the band hides and what it leaves blank."""
 
     def test_a_collection_without_stamps_is_hidden(self) -> None:
-        band = Bands.build(Bands.data(stamps=0, total=0, series=0, complete=0, open=0))
+        band = Bands.build(
+            Bands.data(stamps=0, total=0, series=0, complete=0, open=0)
+        )
 
         assert band.visible is False
 
-    def test_no_catalogue_leaves_the_over_paid_blank(self) -> None:
-        band = Bands.build(Bands.data(catalogue=None))
+    def test_no_paid_leaves_the_paid_a_dash(self) -> None:
+        band = Bands.build(valuation=Bands.valuation(paid=None, difference=None))
 
-        assert band._catalogue_value.value == "-"
-        assert band._over_paid.value == ""
-
-    def test_no_paid_leaves_the_over_paid_blank(self) -> None:
-        band = Bands.build(Bands.data(paid=None))
-
-        assert band._paid_value.value == "-"
-        assert band._over_paid.value == ""
+        assert band._paid_value.value == "—"
+        assert band._difference_value.value == "—"
+        assert band._difference_sub.value == " "
 
 
 class TestFilters:
-    """The band can host the filter row under the figures, in the same card."""
+    """The band hosts the filter row and can hide it for the valuation."""
 
     def test_the_filters_are_inside_the_band(self) -> None:
         filters = ft.Row(controls=[ft.Text("filter")])
 
-        band = CollectionSummaryBand(Bands.data(), "en", filters=filters)
+        band = Bands.build(filters=filters)
 
         assert isinstance(band.content, ft.Column)
         assert band.content.controls[-1] is filters
+        assert band.content.controls[-2] is band._filters_rule
+
+    def test_the_filters_can_be_hidden_and_shown(self) -> None:
+        filters = ft.Row(controls=[ft.Text("filter")])
+        band = Bands.build(filters=filters)
+
+        band.show_filters(False)
+        assert filters.visible is False
+        assert band._filters_rule.visible is False
+
+        band.show_filters(True)
+        assert filters.visible is True
+        assert band._filters_rule.visible is True

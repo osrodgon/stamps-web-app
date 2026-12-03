@@ -6,8 +6,6 @@ whole point of the step is that a page of cards costs a fixed number of queries.
 """
 
 from datetime import date
-from decimal import Decimal
-
 import pytest
 
 from collection_items_api.models import CollectionItem
@@ -69,10 +67,8 @@ class TestCounters:
             "series": 0,
             "stamps": 0,
             "total": 0,
-            "catalogue": None,
             "complete": 0,
             "open": 0,
-            "paid": None,
             "covers": [],
         }
 
@@ -174,80 +170,6 @@ class TestOrder:
         ]
 
         assert names == ["Zulu", empty.name]
-
-
-class TestPaid:
-    """`paid` is what the copies cost, and nothing when no copy has a price."""
-
-    def test_it_sums_the_prices_of_the_copies(self, overview_catalogue):
-        items = CollectionItem.objects.filter(
-            collection=overview_catalogue["collection"]
-        )
-        items.filter(stamp=overview_catalogue["owned"]).update(
-            price_paid=Decimal("120.00")
-        )
-        items.filter(stamp=overview_catalogue["owned_without_code"]).update(
-            price_paid=Decimal("30.50")
-        )
-
-        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
-
-        assert Rows.of(rows, overview_catalogue["collection"].pk)["paid"] == Decimal(
-            "150.50"
-        )
-
-    def test_a_quantity_does_not_multiply_the_price(self, overview_catalogue):
-        """`owned` holds two copies at 120.00: 240.00 is not what was paid."""
-        CollectionItem.objects.filter(
-            collection=overview_catalogue["collection"],
-            stamp=overview_catalogue["owned"],
-        ).update(price_paid=Decimal("120.00"))
-
-        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
-
-        assert Rows.of(rows, overview_catalogue["collection"].pk)["paid"] == Decimal(
-            "120.00"
-        )
-
-    def test_a_collection_without_prices_has_no_paid(self, overview_catalogue):
-        """No price is not the same as having paid nothing."""
-        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
-
-        assert Rows.of(rows, overview_catalogue["collection"].pk)["paid"] is None
-
-
-class TestCatalogue:
-    """The catalogue value of what the user owns, each stamp once."""
-
-    def test_it_sums_the_value_of_the_owned_stamps(self, overview_catalogue):
-        Stamp.objects.filter(pk=overview_catalogue["owned"].pk).update(
-            market_value_mnh=Decimal("10.00")
-        )
-        Stamp.objects.filter(pk=overview_catalogue["owned_without_code"].pk).update(
-            market_value_mnh=Decimal("20.50")
-        )
-
-        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
-
-        assert Rows.of(rows, overview_catalogue["collection"].pk)[
-            "catalogue"
-        ] == Decimal("30.50")
-
-    def test_a_quantity_does_not_multiply_the_value(self, overview_catalogue):
-        Stamp.objects.filter(pk=overview_catalogue["owned"].pk).update(
-            market_value_mnh=Decimal("10.00")
-        )
-
-        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
-
-        assert Rows.of(rows, overview_catalogue["collection"].pk)[
-            "catalogue"
-        ] == Decimal("10.00")
-
-    def test_no_values_is_none(self, overview_catalogue):
-        rows = CollectionOverviewService().for_user(overview_catalogue["user"])
-
-        assert Rows.of(rows, overview_catalogue["collection"].pk)["catalogue"] is None
 
 
 class TestCompletion:
