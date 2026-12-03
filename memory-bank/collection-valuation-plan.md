@@ -1,6 +1,8 @@
 # Collection valuation — implementation plan (V1–V6)
 
-**Planned 2026-12-03.** V1–V3 are done (the summary, the paginated series and the stamps); V4–V6 are pending. Mockups and their PNGs: `mockups/collections-valuation.html`
+**Planned 2026-12-03.** V1–V4 are done (the summary and its two paginated lists on the backend, the
+band and the collapsed bar on the frontend); V5–V6 are pending. Mockups and their PNGs:
+`mockups/collections-valuation.html`
 (the collapsed bar), `mockups/collections-valuation-expanded.html` (the open card with the two
 tables and paginators).
 
@@ -221,7 +223,7 @@ New keys under `collections` in `frontend/assets/locales/{en,es}.json`: `valuati
 - **Done 2026-12-03**: `CollectionValuationService` and `ConditionKinds` (name/name_en mapping),
   `GET /collections/<pk>/valuation/`, the summary serializers and the route; 17 tests (mapping,
   quantity, MNH/used, unpriced/unstated, complete/loose, nulls, empty, endpoint 403/404, three
-  queries). The overview `catalogue` is untouched until V4.
+  queries). The overview `catalogue` was removed in V4: the band reads the valuation.
 - The band can paint value/paid/difference/coverage; no lists yet.
 
 ### V2 — Paginated series valuation
@@ -240,10 +242,21 @@ New keys under `collections` in `frontend/assets/locales/{en,es}.json`: `valuati
 
 ### V4 — Frontend bar, band and show/hide
 
-- `CollectionValuationService`; summary loaded with the page; band shows value/difference/coverage;
-  collapsed bar; open hides the collection list, filters and paginator; close restores; tests for
-  the service, the band, the bar and the page state.
-- **Done when**: the collapsed mock matches the app at 1440 and 1024 with real data.
+- **Done 2026-12-03**: `services/collection_valuation_service.py` (summary, JWT, `None` on a network
+  error) loaded with the page in parallel with the overview row; `CollectionSummaryBand` now shows
+  **Paid · Value · Difference**, the value's line is the coverage (`80 of 93 stamps valued`) and the
+  difference is green/red and signed; `CollectionValuationBar` is the collapsed line (title, coverage,
+  the amber unvalued count and `See the breakdown`); `CollectionValuationCard` starts with its head,
+  the condition breakdown and `Hide` (V5 adds the tables); opening hides the series list, the filters
+  and the paginator, `Esc` closes the valuation before it goes back, and closing restores all three.
+  The overview row no longer carries `catalogue` or `paid`. 21 tests more (service 3, bar 4, card 4,
+  band 4, page 6 — page 61→67), frontend **1,123**; 6 overview backend tests removed, backend
+  **2,131**.
+- **The `−` of `value − paid` reached the catalogue**, and the small-caps face was rebuilt with
+  `U+2212` (`tools/make_small_caps.py`, both weights, still 215 glyphs); without it the coverage test
+  of the fonts refused the new string.
+- **Done when**: the collapsed mock matches the app at 1440 and 1024 with real data — the visual
+  pass is V6's, together with the open card, since both screens are checked in one session.
 
 ### V5 — Frontend open card
 

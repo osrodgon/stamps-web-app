@@ -1,9 +1,11 @@
-"""The summary band of one collection, above its series (plan step L3).
+"""The summary band of one collection, above its series (plan steps L3 and V4).
 
 The head says the name and a bare `Series · Stamps` line; this band answers the
 question the screen exists for: how complete the collection is, what is still
-missing, what it cost and what the catalogue says. The figures come from the same
-overview row the page already asks for, so the band costs no extra request.
+missing, what it cost and what it is worth. The completeness figures come from the
+overview row; the value, the paid price and the difference come from the valuation
+summary (V1), because the catalogue value depends on the condition and the quantity
+of each copy.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from components.colors import (
     DARK_BLUE_GREY,
     GREY_700,
     MINT_INK,
+    RED,
     ROW_BORDER,
     SKY_BLUE,
 )
@@ -33,12 +36,14 @@ from core.translations import _
 
 
 class CollectionSummaryBand(ft.Container):
-    """Ring, series, stamps, paid and catalogue of one collection.
+    """Ring, series, stamps, paid, value and difference of one collection.
 
     Args:
-        summary: the overview row (`series`, `stamps`, `total`, `complete`, `open`,
-            `paid`, `catalogue`). Missing values are read as zero.
+        summary: the overview row (`series`, `stamps`, `total`, `complete`, `open`).
         lang: the active language, for separators and the money.
+        valuation: the V1 summary (`value`, `paid`, `difference`, `valued`,
+            `physical_copies`, `unvalued`); when it is missing the money figures are
+            a dash.
         filters: an optional filter row drawn under the figures, inside the same
             card (plan L3b). The band owns the frame; the page owns the controls.
     """
@@ -52,19 +57,26 @@ class CollectionSummaryBand(ft.Container):
         self,
         summary: dict,
         lang: str,
+        valuation: Optional[dict] = None,
         filters: Optional[ft.Control] = None,
     ) -> None:
         super().__init__()
         self._summary: dict = summary or {}
+        self._valuation: dict = valuation or {}
         self._lang: str = lang
+        self._filters: Optional[ft.Control] = filters
+        self._filters_rule: Optional[ft.Container] = None
 
         self._series: int = int(self._summary.get("series") or 0)
         self._stamps: int = int(self._summary.get("stamps") or 0)
         self._total: int = int(self._summary.get("total") or 0)
         self._complete: int = int(self._summary.get("complete") or 0)
         self._open: int = int(self._summary.get("open") or 0)
-        self._paid = self._summary.get("paid")
-        self._catalogue = self._summary.get("catalogue")
+        self._paid = self._valuation.get("paid")
+        self._value = self._valuation.get("value")
+        self._difference = self._valuation.get("difference")
+        self._valued = int(self._valuation.get("valued") or 0)
+        self._physical = int(self._valuation.get("physical_copies") or 0)
 
         self._ring: ft.ProgressRing = self.__ring()
         self._percentage: ft.Text = self.__percentage()
@@ -85,16 +97,23 @@ class CollectionSummaryBand(ft.Container):
         self._to_find: ft.Text = self.__sub(
             _(
                 "collections.summary_to_find",
-                count=fmt_number(max(self._total - self._stamps, 0), self._lang, zero="0"),
+                count=fmt_number(
+                    max(self._total - self._stamps, 0), self._lang, zero="0"
+                ),
             )
         )
-        self._paid_value: ft.Text = self.__value(
-            fmt_currency(self._paid, self._lang)
+        self._paid_value: ft.Text = self.__value(self.__money(self._paid))
+        self._value_value: ft.Text = self.__value(self.__money(self._value))
+        self._value_sub: ft.Text = self.__sub(self.__coverage())
+        self._difference_value: ft.Text = self.__value(
+            self.__signed(self._difference)
         )
-        self._catalogue_value: ft.Text = self.__value(
-            fmt_currency(self._catalogue, self._lang)
+        self._difference_value.color = self.__difference_color()
+        self._difference_sub: ft.Text = self.__sub(
+            _("collections.valuation_difference_hint")
+            if self._difference is not None
+            else " "
         )
-        self._over_paid: ft.Text = self.__over_paid()
 
         stats = ft.Row(
             controls=[
@@ -116,9 +135,15 @@ class CollectionSummaryBand(ft.Container):
                 self.__stat(_("collections.paid"), self._paid_value),
                 self.__hairline(),
                 self.__stat(
-                    _("collections.catalogue"),
-                    self._catalogue_value,
-                    self._over_paid if self._over_paid.value else None,
+                    _("collections.valuation_value"),
+                    self._value_value,
+                    self._value_sub,
+                ),
+                self.__hairline(),
+                self.__stat(
+                    _("collections.valuation_difference"),
+                    self._difference_value,
+                    self._difference_sub,
                 ),
             ],
             spacing=self.BAND_SPACING,
@@ -126,7 +151,8 @@ class CollectionSummaryBand(ft.Container):
         )
         body: list = [stats]
         if filters is not None:
-            body.append(ft.Container(height=1, bgcolor=ROW_BORDER))
+            self._filters_rule = ft.Container(height=1, bgcolor=ROW_BORDER)
+            body.append(self._filters_rule)
             body.append(filters)
         self.content = ft.Column(
             controls=body,
@@ -144,6 +170,13 @@ class CollectionSummaryBand(ft.Container):
             offset=ft.Offset(0, 2),
         )
         self.visible = self._total > 0
+
+    def show_filters(self, visible: bool) -> None:
+        """Show or hide the filter row the band hosts (the valuation takes its place)."""
+        if self._filters is not None:
+            self._filters.visible = visible
+        if self._filters_rule is not None:
+            self._filters_rule.visible = visible
 
     # ------------------------------------------------------------------
     # Pieces
@@ -171,7 +204,7 @@ class CollectionSummaryBand(ft.Container):
         )
 
     def __value(self, text: str) -> ft.Text:
-        """One of the four figures."""
+        """One of the figures."""
         return ft.Text(
             text,
             size=FONT_SIZE_SMALL_HEADING,
@@ -215,20 +248,41 @@ class CollectionSummaryBand(ft.Container):
             bgcolor=ROW_BORDER,
         )
 
-    def __over_paid(self) -> ft.Text:
-        """How much the catalogue is above what was paid, when both are known."""
-        try:
-            catalogue = float(self._catalogue or 0)
-            paid = float(self._paid or 0)
-        except (TypeError, ValueError):
-            return self.__sub("")
-        difference = catalogue - paid
-        if catalogue <= 0 or paid <= 0 or difference <= 0:
-            return self.__sub("")
-        return self.__sub(
-            _(
-                "collections.summary_over_paid",
-                value=fmt_currency(difference, self._lang),
-            ),
-            MINT_INK,
+    def __money(self, value: object) -> str:
+        """A money figure, or an em dash when the valuation does not know it."""
+        if value is None:
+            return "—"
+        return fmt_currency(value, self._lang)
+
+    def __signed(self, value: object) -> str:
+        """`+€584.50`, `−€40.00` or `—`; the sign goes before the symbol."""
+        if value is None:
+            return "—"
+        amount = float(value)
+        if amount == 0:
+            return fmt_currency(0, self._lang)
+        formatted = fmt_currency(abs(amount), self._lang)
+        return f"+{formatted}" if amount > 0 else f"−{formatted}"
+
+    def __difference_color(self) -> str:
+        """Green for a gain, red for a loss; the figure's own ink otherwise."""
+        if self._difference is None:
+            return DARK_BLUE_GREY
+        amount = float(self._difference)
+        if amount > 0:
+            return MINT_INK
+        if amount < 0:
+            return RED
+        return DARK_BLUE_GREY
+
+    def __coverage(self) -> str:
+        """`80 of 93 stamps valued`, or the reason the figure is a dash."""
+        if not self._valuation:
+            return _("collections.valuation_error")
+        if not self._physical:
+            return " "
+        return _(
+            "collections.valuation_coverage",
+            valued=fmt_number(self._valued, self._lang, zero="0"),
+            total=fmt_number(self._physical, self._lang, zero="0"),
         )

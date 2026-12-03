@@ -320,6 +320,52 @@ class TestCollectionLoading(PageTest):
         assert view._chips._counts["open"].value == "1"
         assert view._chips._counts["complete"].value == "2"
 
+    async def test_the_valuation_summary_reaches_the_band(self, view):
+        overview = MagicMock()
+        overview.status_code = 200
+        overview.json.return_value = {
+            "data": [{"id": 7, "name": "Isabel II", "series": 3, "stamps": 9}]
+        }
+        summary = MagicMock()
+        summary.status_code = 200
+        summary.json.return_value = {
+            "data": {
+                "value": "1830.00",
+                "paid": "1245.50",
+                "difference": "584.50",
+                "valued": 72,
+                "physical_copies": 84,
+                "unvalued": 12,
+            }
+        }
+        view._collection_service.get_collections = AsyncMock(return_value=overview)
+        view._valuation_service = MagicMock()
+        view._valuation_service.summary = AsyncMock(return_value=summary)
+
+        await view._load_collection()
+
+        assert view._valuation_summary["value"] == "1830.00"
+        assert view._summary_band._value_value.value != "—"
+        assert view._valuation_bar.visible is True
+
+    async def test_a_failed_valuation_leaves_the_money_a_dash(self, view):
+        overview = MagicMock()
+        overview.status_code = 200
+        overview.json.return_value = {
+            "data": [{"id": 7, "name": "Isabel II", "series": 3, "stamps": 9}]
+        }
+        view._collection_service.get_collections = AsyncMock(return_value=overview)
+        view._valuation_service = MagicMock()
+        view._valuation_service.summary = AsyncMock(return_value=None)
+
+        await view._load_collection()
+
+        assert view._valuation_summary is None
+        assert view._summary_band._value_value.value == "—"
+        assert view._summary_band._value_sub.value == _(
+            "collections.valuation_error"
+        )
+
     async def test_a_missing_collection_goes_back_to_the_list(self, view):
         view.show_notification = AsyncMock()
         response = MagicMock()
@@ -351,14 +397,16 @@ class TestScroll(PageTest):
         assert column.scroll is None
         assert column.expand is True
 
-    def test_the_rows_are_the_only_scrolling_list(self, view) -> None:
+    def test_the_rows_and_the_valuation_scroll_one_at_a_time(self, view) -> None:
         column = view.content_area.content
         rows = view._rows_list
 
         assert isinstance(rows, ft.ListView)
         assert rows.expand is True
         assert rows.padding.right == PAGE_SCROLL_GUTTER
-        assert rows is column.controls[1]
+        assert rows is column.controls[3]
+        assert view._valuation_list is column.controls[2]
+        assert view._valuation_list.visible is False
 
     def test_the_states_live_inside_the_list(self, view) -> None:
         controls = view._rows_list.controls
@@ -372,7 +420,7 @@ class TestScroll(PageTest):
         column = view.content_area.content
 
         assert view._pagination not in view._rows_list.controls
-        assert column.controls[2] is view._pagination
+        assert column.controls[4] is view._pagination
         assert view._pagination.margin == 0
 
 
@@ -615,3 +663,77 @@ class TestCompletion(PageTest):
         assert (
             view._item_service.get_series.await_args.kwargs["completion"] == "open"
         )
+
+
+class TestValuation(PageTest):
+    """V4: the collapsed bar opens the valuation and hides the series list."""
+
+    SUMMARY = {
+        "value": "1830.00",
+        "paid": "1245.50",
+        "difference": "584.50",
+        "valued": 72,
+        "physical_copies": 84,
+        "unvalued": 12,
+        "without_condition": 3,
+        "without_price": 9,
+        "by_condition": {
+            "new": {"copies": 52, "value": "1350.00"},
+            "used": {"copies": 20, "value": "480.00"},
+        },
+    }
+
+    def with_valuation(self, view) -> CollectionSeriesPage:
+        """A page with the summary, a band and the bar already built."""
+        view._valuation_summary = dict(self.SUMMARY)
+        view._summary_band = CollectionSummaryBand(
+            {"series": 1, "stamps": 1, "total": 1, "complete": 0, "open": 1},
+            "en",
+            valuation=view._valuation_summary,
+            filters=view._filters,
+        )
+        view._column.controls[0] = view._summary_band
+        view._build_valuation()
+        view._total = 3
+        view._pagination.visible = True
+        return view
+
+    def test_the_bar_is_built_from_the_summary(self, view) -> None:
+        self.with_valuation(view)
+
+        assert view._valuation_bar.visible is True
+        assert view._column.controls[1] is view._valuation_bar
+
+    def test_opening_hides_the_series_its_filters_and_its_pager(self, view) -> None:
+        self.with_valuation(view)
+
+        view._open_valuation()
+
+        assert view._valuation_open is True
+        assert view._valuation_list.visible is True
+        assert view._valuation_bar.visible is False
+        assert view._rows_list.visible is False
+        assert view._pagination.visible is False
+        assert view._filters.visible is False
+
+    def test_closing_brings_them_back(self, view) -> None:
+        self.with_valuation(view)
+        view._open_valuation()
+
+        view._close_valuation()
+
+        assert view._valuation_open is False
+        assert view._valuation_list.visible is False
+        assert view._valuation_bar.visible is True
+        assert view._rows_list.visible is True
+        assert view._pagination.visible is True
+        assert view._filters.visible is True
+
+    def test_an_empty_valuation_does_not_open(self, view) -> None:
+        view._valuation_summary = dict(self.SUMMARY, physical_copies=0)
+        view._valuation_open = False
+
+        view._open_valuation()
+
+        assert view._valuation_open is False
+        assert view._valuation_list.visible is False

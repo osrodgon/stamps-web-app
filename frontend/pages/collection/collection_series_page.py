@@ -5,9 +5,9 @@ issues table — a name filter, a year range, a sort selector and the shared
 paginator — but the rows carry the collection's figures: how many stamps of the series
 the user owns, what they paid and what the catalogue says it is worth.
 
-The header summary comes from the overview row (`GET /collections/`), which already
-computes the counters; the paid total of the whole collection is not there yet, so the
-header shows series and stamps.
+The header band takes its completeness from the overview row (`GET /collections/`) and
+its money from the valuation summary (`GET /collections/<pk>/valuation/`), which is
+the only place that knows the condition and the quantity of each copy.
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ import flet as ft
 from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
 from components.collection.collection_summary_band import CollectionSummaryBand
+from components.collection.collection_valuation_bar import CollectionValuationBar
+from components.collection.collection_valuation_card import CollectionValuationCard
 from components.collection.completion_chips import CompletionChips
 from components.collection.issue_progress_card import IssueProgressCard
 from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
@@ -49,6 +51,7 @@ from core.urls import URLs
 from services.catalogue_service import CatalogueService
 from services.collection_item_service import CollectionItemService
 from services.collection_service import CollectionService
+from services.collection_valuation_service import CollectionValuationService
 from settings import (
     USER_EMAIL,
     USER_FIRST_NAME,
@@ -86,6 +89,7 @@ class CollectionSeriesPage(StandardPage):
         collection_service: Optional[CollectionService] = None,
         item_service: Optional[CollectionItemService] = None,
         catalogue_service: Optional[CatalogueService] = None,
+        valuation_service: Optional[CollectionValuationService] = None,
     ) -> None:
         super().__init__(page=page, header_height=HEADER_HEIGHT)
 
@@ -93,7 +97,13 @@ class CollectionSeriesPage(StandardPage):
         self._collection_service: Optional[CollectionService] = collection_service
         self._item_service: Optional[CollectionItemService] = item_service
         self._catalogue_service: Optional[CatalogueService] = catalogue_service
+        self._valuation_service: Optional[CollectionValuationService] = (
+            valuation_service
+        )
         self._collection: Optional[dict] = None
+        self._valuation_summary: Optional[dict] = None
+        self._valuation_open: bool = False
+        self._valuation_bar: ft.Container = ft.Container(visible=False)
         self._lang: str = get_language()
 
         self._page_number: int = 1
@@ -238,9 +248,20 @@ class CollectionSeriesPage(StandardPage):
         #: The band is filled once the overview row arrives, so the first paint
         #: does not show a 0% ring.
         self._summary_band: ft.Container = ft.Container(visible=False)
+        #: The valuation takes the series list's place while it is open; the bar
+        #: is the one-line state that opens it.
+        self._valuation_list: ft.ListView = ft.ListView(
+            controls=[],
+            expand=True,
+            visible=False,
+            spacing=10,
+        )
+        self._valuation_card: Optional[CollectionValuationCard] = None
         self._column: ft.Column = ft.Column(
             controls=[
                 self._summary_band,
+                self._valuation_bar,
+                self._valuation_list,
                 self._rows_list,
                 self._pagination,
             ],
@@ -342,6 +363,9 @@ class CollectionSeriesPage(StandardPage):
         if self._catalogue_service is None:
             token = await prefs.get(USER_JWT_TOKEN)
             self._catalogue_service = CatalogueService(token or "")
+        if self._valuation_service is None:
+            token = await prefs.get(USER_JWT_TOKEN)
+            self._valuation_service = CollectionValuationService(token or "")
 
         await self.load()
 
@@ -386,14 +410,77 @@ class CollectionSeriesPage(StandardPage):
             return
 
         self._collection = collection
+        self._valuation_summary = await self._load_valuation()
         self._summary_band = CollectionSummaryBand(
-            collection, self._lang, filters=self._filters
+            collection,
+            self._lang,
+            valuation=self._valuation_summary,
+            filters=self._filters,
         )
+        self._summary_band.show_filters(not self._valuation_open)
         self._column.controls[0] = self._summary_band
+        self._build_valuation()
         self._chips.update_counts(collection)
         self._chips.set_selected(self._completion)
         CollectionNames.remember(collection.get("id"), collection.get("name") or "")
         self._crumbs.set_text(1, collection.get("name") or "")
+        self.main_page.update()
+
+    async def _load_valuation(self) -> Optional[dict]:
+        """The valuation summary, or None when it cannot be read."""
+        if self._valuation_service is None:
+            return None
+        response = await self._valuation_service.summary(self._collection_id)
+        if response is None or response.status_code not in (200, 403):
+            return None
+        if response.status_code == 403:
+            await self._expire_session()
+            return None
+        return response.json().get("data") or None
+
+    def _build_valuation(self) -> None:
+        """Paint the collapsed bar and, if it is open, the card again."""
+        summary = self._valuation_summary
+        self._valuation_bar = CollectionValuationBar(
+            summary or {},
+            self._lang,
+            on_open=self._open_valuation,
+        )
+        self._column.controls[1] = self._valuation_bar
+        if self._valuation_open and summary:
+            self._valuation_card = CollectionValuationCard(
+                summary, self._lang, on_close=self._close_valuation
+            )
+            self._valuation_list.controls = [self._valuation_card]
+
+    def _open_valuation(self) -> None:
+        """Give the valuation the screen: hide the series, its filters and pager."""
+        summary = self._valuation_summary
+        if not summary or not int(summary.get("physical_copies") or 0):
+            return
+        self._valuation_open = True
+        self._valuation_card = CollectionValuationCard(
+            summary, self._lang, on_close=self._close_valuation
+        )
+        self._valuation_list.controls = [self._valuation_card]
+        self._valuation_list.visible = True
+        self._valuation_bar.visible = False
+        self._summary_band.show_filters(False)
+        self._rows_list.visible = False
+        self._pagination.visible = False
+        self.main_page.update()
+
+    def _close_valuation(self) -> None:
+        """Put the series list, its filters and its pager back."""
+        self._valuation_open = False
+        self._valuation_list.visible = False
+        self._valuation_bar.visible = bool(
+            self._valuation_summary
+            and int(self._valuation_summary.get("physical_copies") or 0)
+        )
+        self._summary_band.show_filters(True)
+        self._rows_list.visible = True
+        self._pagination.visible = self._total > 0
         self.main_page.update()
 
     async def load_series(self) -> None:
@@ -461,7 +548,7 @@ class CollectionSeriesPage(StandardPage):
         self._empty_action.visible = not filtered
         self._empty_text.visible = not rows
         self._empty_box.visible = not rows
-        self._pagination.visible = self._total > 0
+        self._pagination.visible = self._total > 0 and not self._valuation_open
         self._pagination.update_state(
             page=self._page_number,
             page_size=self._page_size,
@@ -585,12 +672,19 @@ class CollectionSeriesPage(StandardPage):
                 return
             if Dialogs.close(self.main_page):
                 return
+            if self._valuation_open:
+                self._close_valuation()
+                return
             self.main_page.run_task(
                 self.main_page.push_route, URLs.Frontend.collections
             )
             return
 
-        if self._field_focused or Dialogs.is_open(self.main_page):
+        if (
+            self._field_focused
+            or self._valuation_open
+            or Dialogs.is_open(self.main_page)
+        ):
             return
         if event.key not in self.PAGE_KEYS:
             return
