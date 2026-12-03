@@ -1,8 +1,9 @@
 """Adding many stamps to one of the caller's collections (plan step C1).
 
 The collection lives in the URL and is scoped by the token, and the body names
-the scope. Nothing about the copy can be written here — only that the stamps
-belong to the user's collection — because adding is not editing.
+the scope. The copy can also be given the values every stamp of the scope shares
+—condition, location, quantity— and a paid price per stamp; anything the body
+leaves out is created empty, as before.
 """
 
 from rest_framework import status
@@ -39,10 +40,11 @@ class CollectionItemsBulkView(Logger, APIView):
         tags=["Collection Management"],
         summary="Add many stamps to a collection",
         description="Adds the stamps of one scope — the ids in the body, a whole "
-        "series or every stamp of a year — in one transaction. A stamp already in "
+        "series or every stamp of a year — in one transaction. The body may also "
+        "carry the condition, location and quantity every copy shares, and a paid "
+        "price per stamp; whatever is omitted is created empty. A stamp already in "
         "the collection is skipped, not refused, and a scope over 500 stamps "
-        "answers 400 without writing anything. The copies are created with the "
-        "collection and the stamp only.",
+        "answers 400 without writing anything.",
         request=CollectionItemsBulkSerializer,
         responses={
             status.HTTP_201_CREATED: standardized_response(

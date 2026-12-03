@@ -10,13 +10,14 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-03)
 
-- Suites: **backend 2.089 · frontend 1.087**, both green. `manage.py check` and `spectacular` clean.
-- **New in the tree**: the **paid price in pesetas** (`3p` → `0.018 €`, `Money` in
-  `core/money.py`), the **dashboard v3** (the catalogue measured: percentages and bars per
-  column, `datadesk/health.py`, no new queries) and the **prices session start** (a year or one
-  series, `?year=` / `?q=`; `?all=1` now travels with the arrows). Also `/datadesk/prices/`
-  (S39, the catalogue-price entry screen, with the `DATADESK_CATALOGUE_EDITION` badge) and
-  `/datadesk/research/` (R2–R6: research a series by name, by Fesofi code or by a range,
+- Suites: **backend 2.095 · frontend 1.102**, both green. `manage.py check` and `spectacular` clean.
+- **New in the tree**: **adding a series with its copies** (condition, location, quantity and the
+  face-value price chosen once in the add dialog, times the quantity), the **paid price in pesetas**
+  (`3p` → `0.018 €`, `Money` in `core/money.py`), the **dashboard v3** (the catalogue measured:
+  percentages and bars per column, `datadesk/health.py`, no new queries) and the **prices session
+  start** (a year or one series, `?year=` / `?q=`; `?all=1` now travels with the arrows). Also
+  `/datadesk/prices/` (S39, the catalogue-price entry screen, with the `DATADESK_CATALOGUE_EDITION`
+  badge) and `/datadesk/research/` (R2–R6: research a series by name, by Fesofi code or by a range,
   review it and apply or create it).
 - The working tree is **uncommitted** and carries a lot: the collection screens close-out, the
   bilingual condition/location tables, `Esc` and the acquisition date, D5b (migrations, backups,
@@ -67,6 +68,10 @@ Pick from `progress.md`. In the order that costs least for what it gives:
 - **The paid price is euros, but pesetas are read**: `3p`, `3 ptas` and `3 pesetas` in a copy's
   Paid field are converted at 166.386 and stored with the three decimals the model has
   (`Money`, `core/money.py`); leaving the field rewrites the amount in euros.
+- **A series can be added with its copies complete**: the add dialog's step sends the condition,
+  location and quantity once and a paid price per stamp taken from the face value (sums added up)
+  times the quantity (euros as they are, pesetas converted, anything else empty). The preview
+  stops at 100 rows; the bulk write covers the whole series in one request.
 - **Condition and location are bilingual**: `name` is the Spanish label, `name_en` optional; the
   screens read them with `core/names.py` (`LocalizedName`), which falls back to `name`, and sort
   them with `LocalizedName.key()` (lowercase, no accents).

@@ -5,6 +5,8 @@ already there is left as it was; the endpoint tests pin the contract the dialog 
 phase C reads.
 """
 
+from decimal import Decimal
+
 import pytest
 from rest_framework import status
 
@@ -19,6 +21,12 @@ from common.test.collection_issues_test_data import (  # noqa: F401  (fixture)
     collection_issues_catalogue,
 )
 from common.test.collections_api_test_data import collections_table
+from common.test.condition_types_api_test_data import (  # noqa: F401  (fixture)
+    condition_types_table,
+)
+from common.test.locations_api_test_data import (  # noqa: F401  (fixture)
+    locations_table,
+)
 from common.test.users_api_test_data import users_table
 from issues_api.models import Issue
 from stamps_api.models import Stamp
@@ -75,7 +83,7 @@ class TestScopes:
             collection_issues_catalogue, "stamp", ids=[unowned_stamp.pk]
         )
 
-        assert result == {"created": 1, "skipped": 0, "total": 1}
+        assert result == {"created": 1, "skipped": 0, "total": 1, "priced": 0}
         assert CollectionItem.objects.filter(
             collection=collection_issues_catalogue["collection"], stamp=unowned_stamp
         ).exists()
@@ -88,7 +96,7 @@ class TestScopes:
             issue=collection_issues_catalogue["first"].pk,
         )
 
-        assert result == {"created": 0, "skipped": 2, "total": 2}
+        assert result == {"created": 0, "skipped": 2, "total": 2, "priced": 0}
 
     def test_a_whole_year(self, collection_issues_catalogue):
         """Six stamps of 1900; five were already there, one was not."""
@@ -98,7 +106,7 @@ class TestScopes:
             year=collection_issues_catalogue["year"],
         )
 
-        assert result == {"created": 1, "skipped": 5, "total": 6}
+        assert result == {"created": 1, "skipped": 5, "total": 6, "priced": 0}
 
     def test_a_stamp_already_there_is_skipped(self, collection_issues_catalogue):
         owned = CollectionItem.objects.filter(
@@ -109,7 +117,7 @@ class TestScopes:
             collection_issues_catalogue, "stamp", ids=[owned.stamp_id]
         )
 
-        assert result == {"created": 0, "skipped": 1, "total": 1}
+        assert result == {"created": 0, "skipped": 1, "total": 1, "priced": 0}
         assert CollectionItem.objects.filter(
             collection=collection_issues_catalogue["collection"]
         ).count() == 5
@@ -124,7 +132,7 @@ class TestScopes:
             collection_issues_catalogue, "stamp", ids=[unowned_stamp.pk]
         )
 
-        assert again == {"created": 0, "skipped": 1, "total": 1}
+        assert again == {"created": 0, "skipped": 1, "total": 1, "priced": 0}
 
     def test_the_copies_that_were_there_are_not_touched(
         self, collection_issues_catalogue
@@ -164,6 +172,86 @@ class TestScopes:
         assert item.note is None
         # A copy is at least one stamp: the row starts at 1, not at null.
         assert item.quantity == 1
+
+
+class TestTheCommonValues:
+    """The values a collector chooses once for every copy of the scope."""
+
+    def test_the_condition_the_location_and_the_quantity_reach_the_copy(
+        self,
+        collection_issues_catalogue,
+        unowned_stamp,
+        condition_types_table,
+        locations_table,
+    ):
+        result = Service.add(
+            collection_issues_catalogue,
+            "stamp",
+            ids=[unowned_stamp.pk],
+            condition_type=condition_types_table[0],
+            location=locations_table[1],
+            quantity=3,
+        )
+
+        item = CollectionItem.objects.get(
+            collection=collection_issues_catalogue["collection"],
+            stamp=unowned_stamp,
+        )
+        assert result["created"] == 1
+        assert item.condition_type == condition_types_table[0]
+        assert item.location == locations_table[1]
+        assert item.quantity == 3
+        assert item.price_paid is None
+
+    def test_a_price_is_stored_for_its_stamp_and_counted(
+        self, collection_issues_catalogue, unowned_stamp
+    ):
+        result = Service.add(
+            collection_issues_catalogue,
+            "stamp",
+            ids=[unowned_stamp.pk],
+            prices={str(unowned_stamp.pk): Decimal("0.018")},
+        )
+
+        item = CollectionItem.objects.get(
+            collection=collection_issues_catalogue["collection"],
+            stamp=unowned_stamp,
+        )
+        assert item.price_paid == Decimal("0.018")
+        assert result["priced"] == 1
+
+    def test_a_long_series_is_one_write_and_every_copy_gets_the_price(
+        self, collection_issues_catalogue, condition_types_table, locations_table
+    ):
+        """The dialog must not grow a request per stamp of a long series."""
+        issue = Issue.objects.create(
+            year=Year.objects.create(year=1898), name="Serie larga"
+        )
+        stamps = Stamp.objects.bulk_create(
+            [
+                Stamp(issue=issue, name=f"S{index}", face_value="1 pta")
+                for index in range(30)
+            ]
+        )
+        prices = {str(stamp.pk): Decimal("0.006") for stamp in stamps}
+
+        result = Service.add(
+            collection_issues_catalogue,
+            "issue",
+            issue=issue.pk,
+            condition_type=condition_types_table[0],
+            location=locations_table[0],
+            quantity=1,
+            prices=prices,
+        )
+
+        items = CollectionItem.objects.filter(
+            collection=collection_issues_catalogue["collection"], stamp__issue=issue
+        )
+        assert result == {"created": 30, "skipped": 0, "total": 30, "priced": 30}
+        assert items.count() == 30
+        assert all(item.price_paid == Decimal("0.006") for item in items)
+        assert all(item.condition_type == condition_types_table[0] for item in items)
 
 
 class TestRefusals:
@@ -223,7 +311,91 @@ class TestEndpoint:
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert response.json()["data"] == {"created": 1, "skipped": 0, "total": 1}
+        assert response.json()["data"] == {
+            "created": 1,
+            "skipped": 0,
+            "total": 1,
+            "priced": 0,
+        }
+
+    def test_it_creates_the_copies_with_the_common_values(
+        self,
+        api_client,
+        collection_issues_catalogue,
+        unowned_stamp,
+        owner,
+        condition_types_table,
+        locations_table,
+    ):
+        response = api_client.post(
+            Api.bulk(collection_issues_catalogue["collection"].pk),
+            data={
+                "scope": "issue",
+                "issue": unowned_stamp.issue_id,
+                "condition_type": condition_types_table[0].pk,
+                "location": locations_table[0].pk,
+                "quantity": 2,
+                "prices": {str(unowned_stamp.pk): "0.018"},
+            },
+            format="json",
+            **owner,
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.json()["data"] == {
+            "created": 1,
+            "skipped": 0,
+            "total": 1,
+            "priced": 1,
+        }
+        item = CollectionItem.objects.get(
+            collection=collection_issues_catalogue["collection"],
+            stamp=unowned_stamp,
+        )
+        assert item.condition_type == condition_types_table[0]
+        assert item.location == locations_table[0]
+        assert item.quantity == 2
+        assert item.price_paid == Decimal("0.018")
+
+    def test_an_unknown_condition_is_400(
+        self, api_client, collection_issues_catalogue, unowned_stamp, owner
+    ):
+        response = api_client.post(
+            Api.bulk(collection_issues_catalogue["collection"].pk),
+            data={
+                "scope": "stamp",
+                "ids": [unowned_stamp.pk],
+                "condition_type": 999999,
+            },
+            format="json",
+            **owner,
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not CollectionItem.objects.filter(
+            collection=collection_issues_catalogue["collection"],
+            stamp=unowned_stamp,
+        ).exists()
+
+    def test_a_price_is_filed_under_a_stamp_id(
+        self, api_client, collection_issues_catalogue, unowned_stamp, owner
+    ):
+        response = api_client.post(
+            Api.bulk(collection_issues_catalogue["collection"].pk),
+            data={
+                "scope": "stamp",
+                "ids": [unowned_stamp.pk],
+                "prices": {"not-a-stamp": "0.018"},
+            },
+            format="json",
+            **owner,
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not CollectionItem.objects.filter(
+            collection=collection_issues_catalogue["collection"],
+            stamp=unowned_stamp,
+        ).exists()
 
     def test_an_unknown_scope_is_400(
         self, api_client, collection_issues_catalogue, owner

@@ -131,21 +131,41 @@ class CatalogueService(BaseService):
         )
 
     async def add_issue(
-        self, collection_id: int, issue_id: int
+        self,
+        collection_id: int,
+        issue_id: int,
+        *,
+        condition_type: int | None = None,
+        location: int | None = None,
+        quantity: int | None = None,
+        prices: dict[int, str] | None = None,
     ) -> requests.Response | None:
-        """Add every stamp of a series.
+        """Add every stamp of a series, with the values the copies share.
 
         Args:
             collection_id: the collection the copies go into.
             issue_id: the series whose stamps are added.
+            condition_type: the id of the condition every copy gets, if chosen.
+            location: the id of the location every copy gets, if chosen.
+            quantity: how many of each stamp, when it is not the model's 1.
+            prices: the paid price of each stamp by id, already in euros.
 
         Returns:
-            Raw requests.Response (201 with the three counts), or None on a
-            network error.
+            Raw requests.Response (201 with the counts), or None on a network
+            error.
         """
-        return await self.__add(
-            collection_id, {"scope": "issue", "issue": issue_id}
-        )
+        body: dict = {"scope": "issue", "issue": issue_id}
+        if condition_type is not None:
+            body["condition_type"] = condition_type
+        if location is not None:
+            body["location"] = location
+        if quantity is not None:
+            body["quantity"] = quantity
+        if prices:
+            body["prices"] = {
+                str(stamp_id): price for stamp_id, price in prices.items()
+            }
+        return await self.__add(collection_id, body)
 
     async def add_year(
         self, collection_id: int, year: int

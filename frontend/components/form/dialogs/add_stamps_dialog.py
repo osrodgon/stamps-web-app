@@ -7,20 +7,25 @@ Every write goes through the bulk endpoint of C1 — one request per action, nev
 loop of adds — and the dialog stays open afterwards, saying what happened, so a
 collection can be filled without opening it again.
 
-It follows the mockup `memory-bank/mockups/add-stamps-dialog.html`: the house
-`TextField` for the filters, the chevron to unfold a row, and
-`PrimaryButton`/`DefaultButton` for the actions.
+A series is added in a second step: the condition, the location and the quantity are
+chosen once, and the paid price of each stamp is its face value in euros (pesetas
+converted); the step previews the copies and writes them complete in one request.
+
+It follows the shapes of the C4 dialog: the house `TextField` for the filters, the
+chevron to unfold a row, and `PrimaryButton`/`DefaultButton` for the actions.
 """
 
 from __future__ import annotations
 
 import asyncio
 import os
+from decimal import Decimal
 from typing import Callable, Optional
 
 import flet as ft
 
 from components.buttons.default_button import DefaultButton
+from components.buttons.link_button import LinkButton
 from components.buttons.primary_button import PrimaryButton
 from components.colors import DARK_IMG_BG, GREY_700, RED, ROW_BORDER
 from components.constants import (
@@ -29,11 +34,16 @@ from components.constants import (
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
 )
+from components.form.dropdown import Dropdown
 from components.form.text_field import TextField
-from components.table.column_def import fmt_date, fmt_number
+from components.table.column_def import fmt_date, fmt_number, fmt_price
+from components.text.label_text import LabelText
 from core.base_ui import BaseUI
+from core.money import Money
+from core.names import LocalizedName
 from core.translations import _, get_language
 from services.catalogue_service import CatalogueService
+from services.collection_item_service import CollectionItemService
 from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
 
 #: The status codes that mean the write happened.
@@ -45,8 +55,12 @@ TOO_MANY = 400
 DEBOUNCE_DELAY = 0.3
 #: Series per request. A year can hold more than a dialog should list at once.
 PAGE_SIZE = 20
-#: From this many stamps on, the dialog asks first.
+#: From this many stamps on, adding a whole year asks first. A series is
+#: confirmed in its own step, which already shows what it will create.
 CONFIRM_ABOVE = 20
+#: How many stamps the values step lists. The write still covers the whole scope:
+#: a series of 400 is reviewed from its count and a sample, not from 400 rows.
+PREVIEW_LIMIT = 100
 
 
 class AddStampsDialog(BaseUI):
@@ -72,10 +86,12 @@ class AddStampsDialog(BaseUI):
         collection_name: str = "",
         on_added: Optional[Callable[[int, int], None]] = None,
         on_forbidden: Optional[Callable[[], None]] = None,
+        item_service: Optional[CollectionItemService] = None,
     ) -> None:
         super().__init__()
         self.page = page
         self._service = service
+        self._item_service = item_service
         self._collection_id = collection_id
         self._collection_name = collection_name
         self._on_added = on_added
@@ -96,6 +112,14 @@ class AddStampsDialog(BaseUI):
         self._name_task: Optional[asyncio.Task] = None
         self._year_task: Optional[asyncio.Task] = None
         self._detail_tasks: dict[int, asyncio.Task] = {}
+
+        #: The values step: the series being added and the copies it will create.
+        self._values_issue: Optional[dict] = None
+        self._values_stamps: list[dict] = []
+        self._values_prices: dict[int, Optional[Decimal]] = {}
+        self._values_use_face: bool = True
+        self._condition_types: list[dict] = []
+        self._locations: list[dict] = []
 
         self._name_field: TextField = TextField(
             label=_("collections.filter_series"),
@@ -148,12 +172,158 @@ class AddStampsDialog(BaseUI):
             color=GREY_700,
         )
 
+        #: The values step: the four choices every copy of the series shares.
+        self._values_back: LinkButton = LinkButton(
+            "‹ " + _("collections.back_to_series"),
+            on_click=self._back_to_list,
+            size=FONT_SIZE_XS,
+            underline=False,
+        )
+        self._values_title: ft.Text = ft.Text(
+            "",
+            size=FONT_SIZE_SMALL_HEADING,
+            weight=ft.FontWeight.BOLD,
+            max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS,
+        )
+        self._values_meta: ft.Text = ft.Text(
+            "", size=FONT_SIZE_XS, color=GREY_700
+        )
+        self._values_condition: Dropdown = Dropdown(
+            label=_("collections.condition"), options=[], expand=True, disabled=True
+        )
+        self._values_location: Dropdown = Dropdown(
+            label=_("collections.location"), options=[], expand=True, disabled=True
+        )
+        self._values_quantity: TextField = TextField(
+            label=_("collections.quantity"),
+            value="1",
+            width=120,
+            expand=False,
+            keyboard_type=ft.KeyboardType.NUMBER,
+            on_change=self._on_quantity_change,
+        )
+        self._values_face: ft.Switch = ft.Switch(
+            value=True,
+            label=_("collections.price_from_face"),
+            on_change=self._on_face_change,
+        )
+        self._values_note: ft.Text = ft.Text(
+            _("collections.face_value_note"), size=FONT_SIZE_XS, color=GREY_700
+        )
+        self._values_header: ft.Row = ft.Row(
+            controls=[
+                ft.Container(width=36),
+                LabelText(
+                    _("collections.stamp_column"), bold=True, expand=True
+                ),
+                ft.Container(
+                    width=110,
+                    content=LabelText(
+                        _("collections.face_value_column"), bold=True
+                    ),
+                ),
+                ft.Container(
+                    width=110,
+                    alignment=ft.Alignment.CENTER_RIGHT,
+                    content=LabelText(_("collections.paid"), bold=True),
+                ),
+            ],
+            spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+        self._values_list: ft.ListView = ft.ListView(
+            controls=[],
+            spacing=2,
+            height=250,
+            padding=ft.Padding.only(right=8),
+        )
+        self._values_more: ft.Text = ft.Text(
+            "", size=FONT_SIZE_XS, color=GREY_700, visible=False
+        )
+        self._values_error: ft.Text = ft.Text(
+            "", size=FONT_SIZE_XS, color=RED, visible=False
+        )
+        self._values_summary: ft.Text = ft.Text(
+            "", size=FONT_SIZE_XS, color=GREY_700
+        )
+        self._values_add: PrimaryButton = PrimaryButton(
+            text=_("collections.add_copies"),
+            on_click=self._schedule_write_values,
+            expand=False,
+        )
+        self._values_box: ft.Column = ft.Column(
+            controls=[
+                ft.Row(
+                    controls=[self._values_back, ft.Container(expand=True)],
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                ft.Column(
+                    controls=[self._values_title, self._values_meta],
+                    spacing=0,
+                    tight=True,
+                ),
+                ft.Row(
+                    controls=[
+                        self._values_condition,
+                        self._values_location,
+                        self._values_quantity,
+                    ],
+                    spacing=12,
+                    vertical_alignment=ft.CrossAxisAlignment.END,
+                ),
+                self._values_face,
+                self._values_note,
+                self._values_header,
+                self._values_list,
+                self._values_more,
+                self._values_error,
+                ft.Row(
+                    controls=[
+                        self._values_summary,
+                        ft.Container(expand=True),
+                        DefaultButton(
+                            text=_("collections.cancel"),
+                            on_click=self._close,
+                            expand=False,
+                        ),
+                        self._values_add,
+                    ],
+                    spacing=10,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+            ],
+            spacing=12,
+            tight=True,
+        )
+        self._values_content: ft.Container = ft.Container(
+            width=self.WIDTH, content=self._values_box
+        )
+        #: The browse column, kept to come back to it from the values step.
+        self._browse_content: Optional[ft.Container] = None
+
     # ------------------------------------------------------------------
     # Opening
     # ------------------------------------------------------------------
 
     def show(self) -> None:
         """Open the dialog and run the first search."""
+        self._browse_content = ft.Container(
+            width=self.WIDTH,
+            content=ft.Column(
+                controls=[
+                    self.__subtitle(),
+                    self.__filters(),
+                    self._error,
+                    self._results_box,
+                    self._empty,
+                    self._load_more,
+                    self.__footer(),
+                ],
+                spacing=12,
+                tight=True,
+            ),
+        )
         self._dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -162,22 +332,7 @@ class AddStampsDialog(BaseUI):
                 font_family="Roboto-Bold",
             ),
             bgcolor=ft.Colors.WHITE,
-            content=ft.Container(
-                width=self.WIDTH,
-                content=ft.Column(
-                    controls=[
-                        self.__subtitle(),
-                        self.__filters(),
-                        self._error,
-                        self._results_box,
-                        self._empty,
-                        self._load_more,
-                        self.__footer(),
-                    ],
-                    spacing=12,
-                    tight=True,
-                ),
-            ),
+            content=self._browse_content,
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
         )
         self.page.overlay.append(self._dialog)
@@ -649,11 +804,280 @@ class AddStampsDialog(BaseUI):
     # ------------------------------------------------------------------
 
     async def _add_issue(self, issue: dict, count: int) -> None:
-        """Add the stamps of one series that the collection is missing."""
-        if count > CONFIRM_ABOVE:
-            self._ask(count, lambda: self.__write_issue(issue))
+        """Open the values step for the missing stamps of a series.
+
+        The row's `count` is what the search said was missing; the step reads the
+        series and counts again, because the catalogue may have moved since.
+        """
+        await self._open_values(issue)
+
+    async def _open_values(self, issue: dict) -> None:
+        """Read the series and show the values its copies will share."""
+        self._values_issue = issue
+        self._values_error.visible = False
+        await self._ensure_references()
+
+        detail = issue.get("detail")
+        if detail is None:
+            response = await self._service.get_issue(
+                self._collection_id, int(issue.get("id") or 0)
+            )
+            if response is None or response.status_code not in (200, FORBIDDEN):
+                self.__show_error(_("collections.load_failed"))
+                return
+            if response.status_code == FORBIDDEN:
+                self._forbidden()
+                return
+            detail = response.json().get("data") or {}
+            year = (detail.get("issue") or {}).get("year")
+            for stamp in detail.get("stamps") or []:
+                stamp["issue_year"] = year
+            issue["detail"] = detail
+
+        missing = [
+            stamp
+            for stamp in detail.get("stamps") or []
+            if stamp.get("item") is None
+        ]
+        self._values_stamps = missing
+        self._values_prices = {
+            int(stamp.get("id") or 0): Money.from_face_value(
+                stamp.get("face_value") or ""
+            )
+            for stamp in missing
+        }
+        self._render_values()
+        if self._dialog is not None:
+            self._dialog.content = self._values_content
+            self._dialog.update()
+
+    async def _ensure_references(self) -> None:
+        """Read the conditions and locations once, for the two selects."""
+        if self._item_service is None:
             return
-        await self.__write_issue(issue)
+
+        if not self._condition_types:
+            response = await self._item_service.get_condition_types()
+            if response is not None and response.status_code == 200:
+                self._condition_types = response.json().get("data") or []
+                self._values_condition.options = [
+                    ft.dropdown.Option(
+                        key=str(row["id"]),
+                        text=LocalizedName.of(row, self._lang),
+                    )
+                    for row in sorted(
+                        self._condition_types,
+                        key=lambda row: LocalizedName.key(row, self._lang),
+                    )
+                ]
+                self._values_condition.disabled = not self._condition_types
+
+        if not self._locations:
+            response = await self._item_service.get_locations()
+            if response is not None and response.status_code == 200:
+                self._locations = response.json().get("data") or []
+                self._values_location.options = [
+                    ft.dropdown.Option(
+                        key=str(row["id"]),
+                        text=LocalizedName.of(row, self._lang),
+                    )
+                    for row in sorted(
+                        self._locations,
+                        key=lambda row: LocalizedName.key(row, self._lang),
+                    )
+                ]
+                self._values_location.disabled = not self._locations
+
+    def _back_to_list(self, event: Optional[ft.ControlEvent] = None) -> None:
+        """Leave the values step without writing anything."""
+        if self._dialog is not None and self._browse_content is not None:
+            self._values_error.visible = False
+            self._dialog.content = self._browse_content
+            self._dialog.update()
+
+    def _schedule_write_values(self, event: ft.ControlEvent) -> None:
+        """Schedule the write: a sync handler must not return a coroutine."""
+        self.page.run_task(self._write_values, event)
+
+    async def _write_values(self, event: Optional[ft.ControlEvent] = None) -> None:
+        """Write the series with the values the step collected."""
+        issue = self._values_issue
+        if issue is None:
+            return
+
+        valid, quantity = self.__values_quantity()
+        if not valid:
+            return
+
+        prices = {}
+        if self._values_use_face:
+            factor = quantity or 1
+            prices = {
+                stamp_id: f"{price * factor:.3f}"
+                for stamp_id, price in self._values_prices.items()
+                if price is not None
+            }
+
+        written = await self.__write(
+            lambda: self._service.add_issue(
+                self._collection_id,
+                int(issue.get("id") or 0),
+                condition_type=self.__selected(self._values_condition),
+                location=self.__selected(self._values_location),
+                quantity=quantity,
+                prices=prices,
+            )
+        )
+        if written:
+            self._back_to_list()
+
+    def __value_row(self, stamp: dict) -> ft.Control:
+        """One stamp of the preview: name, face value and the price it will get."""
+        stamp_id = int(stamp.get("id") or 0)
+        price = self._values_prices.get(stamp_id)
+        paid = (
+            price * self.__quantity()
+            if self._values_use_face and price is not None
+            else None
+        )
+        return ft.Container(
+            padding=ft.Padding.symmetric(horizontal=4, vertical=5),
+            content=ft.Row(
+                controls=[
+                    ft.Container(
+                        width=36,
+                        height=32,
+                        bgcolor=DARK_IMG_BG,
+                        border_radius=4,
+                        alignment=ft.Alignment.CENTER,
+                        content=ft.Image(
+                            src=self.__picture(
+                                stamp.get("issue_year"), stamp.get("fesofi_code")
+                            ),
+                            height=28,
+                            fit=ft.BoxFit.CONTAIN,
+                        ),
+                    ),
+                    ft.Text(
+                        stamp.get("name") or "",
+                        size=13,
+                        weight=ft.FontWeight.W_600,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                        expand=True,
+                    ),
+                    ft.Container(
+                        width=110,
+                        content=ft.Text(
+                            stamp.get("face_value") or "—",
+                            size=FONT_SIZE_XS,
+                            color=GREY_700,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                    ),
+                    ft.Container(
+                        width=110,
+                        alignment=ft.Alignment.CENTER_RIGHT,
+                        content=ft.Text(
+                            fmt_price(paid, self._lang)
+                            if paid is not None
+                            else "—",
+                            size=FONT_SIZE_XS,
+                            color=GREY_700 if paid is None else None,
+                            weight=(
+                                ft.FontWeight.W_600 if paid is not None else None
+                            ),
+                        ),
+                    ),
+                ],
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+        )
+
+    def __values_quantity(self) -> tuple[bool, Optional[int]]:
+        """The quantity, or the error the step shows when it is not a count."""
+        text = (self._values_quantity.value or "").strip()
+        if not text:
+            return True, None
+        try:
+            quantity = int(text)
+        except ValueError:
+            self.__values_error(_("collections.invalid_quantity"))
+            return False, None
+        if quantity < 1:
+            self.__values_error(_("collections.invalid_quantity"))
+            return False, None
+        return True, quantity
+
+    def __quantity(self) -> int:
+        """The factor the preview multiplies by; an invalid box reads as one."""
+        text = (self._values_quantity.value or "").strip()
+        try:
+            value = int(text)
+        except ValueError:
+            return 1
+        return value if value >= 1 else 1
+
+    def _on_quantity_change(self, event: ft.ControlEvent) -> None:
+        """Repaint the prices when the quantity changes: the paid one is a total."""
+        self._render_values()
+
+    def _render_values(self) -> None:
+        """Paint the series, the converted prices and the counts of the step."""
+        issue = self._values_issue or {}
+        parts = [
+            str(part)
+            for part in (issue.get("year"), issue.get("country"))
+            if part
+        ]
+        parts.append(
+            _("collections.stamps_to_add", count=len(self._values_stamps))
+        )
+        self._values_title.value = issue.get("name") or ""
+        self._values_meta.value = " · ".join(parts)
+
+        self._values_list.controls = [
+            self.__value_row(stamp)
+            for stamp in self._values_stamps[:PREVIEW_LIMIT]
+        ]
+        extra = max(0, len(self._values_stamps) - PREVIEW_LIMIT)
+        self._values_more.visible = extra > 0
+        self._values_more.value = (
+            _("collections.more_copies", count=extra) if extra else ""
+        )
+
+        priced = (
+            sum(
+                1
+                for price in self._values_prices.values()
+                if price is not None
+            )
+            if self._values_use_face
+            else 0
+        )
+        self._values_summary.value = _(
+            "collections.copies_summary",
+            priced=priced,
+            unpriced=len(self._values_stamps) - priced,
+        )
+        self._values_add.disabled = not self._values_stamps
+        self._values_error.visible = not self._values_stamps
+        if not self._values_stamps:
+            self._values_error.value = _("collections.already_complete")
+        if self._dialog is not None:
+            self._dialog.update()
+
+    @staticmethod
+    def __selected(dropdown: Dropdown) -> Optional[int]:
+        """The id a select holds, or None when nothing was chosen."""
+        return int(dropdown.value) if dropdown.value else None
+
+    def _on_face_change(self, event: ft.ControlEvent) -> None:
+        """Paint or clear the converted prices when the switch moves."""
+        self._values_use_face = bool(self._values_face.value)
+        self._render_values()
 
     async def _add_stamp(self, stamp: dict) -> None:
         """Add one stamp."""
@@ -671,14 +1095,6 @@ class AddStampsDialog(BaseUI):
             return
         await self.__write_year()
 
-    async def __write_issue(self, issue: dict) -> None:
-        """Add a series through the bulk endpoint."""
-        await self.__write(
-            lambda: self._service.add_issue(
-                self._collection_id, int(issue.get("id") or 0)
-            )
-        )
-
     async def __write_year(self) -> None:
         """Add a year through the bulk endpoint."""
         if self._year is None:
@@ -688,32 +1104,44 @@ class AddStampsDialog(BaseUI):
             lambda: self._service.add_year(self._collection_id, year)
         )
 
-    async def __write(self, call: Callable) -> None:
-        """Run one write, paint what it answered and report it."""
+    async def __write(self, call: Callable) -> bool:
+        """Run one write, paint what it answered and report it.
+
+        Returns:
+            True when the write happened, so the values step knows whether it can
+            go back to the list; False on any refusal, which leaves the step open
+            with its reason.
+        """
         response = await call()
 
         if response is None:
             self.__show_error(_("collections.save_failed"))
-            return
+            return False
         if response.status_code == FORBIDDEN:
             self._forbidden()
-            return
+            return False
         if response.status_code not in SUCCESS:
             self.__show_error(self.__refusal(response))
-            return
+            return False
 
         data = response.json().get("data") or {}
         created = int(data.get("created") or 0)
         skipped = int(data.get("skipped") or 0)
-        self._status.value = (
+        priced = int(data.get("priced") or 0)
+        message = (
             f"{_('collections.added_count', count=created)} · "
             f"{_('collections.skipped_count', count=skipped)}"
         )
+        if priced:
+            message += " · " + _("collections.priced_count", count=priced)
+        self._status.value = message
         self._status.visible = True
         self._error.visible = False
+        self._values_error.visible = False
         if self._on_added is not None:
             self._on_added(created, skipped)
         await self.load()
+        return True
 
     @staticmethod
     def __refusal(response) -> str:
@@ -818,7 +1246,16 @@ class AddStampsDialog(BaseUI):
         """Say what went wrong without closing the dialog."""
         self._error.value = message
         self._error.visible = True
+        self._values_error.value = message
+        self._values_error.visible = True
         self.page.update()
+
+    def __values_error(self, message: str) -> None:
+        """Say what is wrong in the values step, keeping the step open."""
+        self._values_error.value = message
+        self._values_error.visible = True
+        if self._dialog is not None:
+            self._dialog.update()
 
     def _forbidden(self) -> None:
         """Close and let the page take the user to the login."""
