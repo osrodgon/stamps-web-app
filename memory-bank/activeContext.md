@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-03)
 
-- Suites: **backend 2.112 · frontend 1.102**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.124 · frontend 1.102**, both green. `manage.py check` and `spectacular` clean.
 - **New in the tree**: **adding a series with its copies** (condition, location, quantity and the
   face-value price chosen once in the add dialog, times the quantity), the **paid price in pesetas**
   (`3p` → `0.018 €`, `Money` in `core/money.py`), the **dashboard v3** (the catalogue measured:
