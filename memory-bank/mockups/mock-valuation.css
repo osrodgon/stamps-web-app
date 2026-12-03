@@ -1,0 +1,227 @@
+/* ---------------------------------------------------------------------------
+ * Colecciones — valoración (mock: plegada y desplegada).
+ *
+ * Los tokens y las formas son los de la app de Flet: cabecera oscura de 80,
+ * tarjetas blancas de radio 8, etiquetas en pequeñas capitales, cifras Roboto,
+ * anillo de progreso azul y píldoras de estado.
+ * ------------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 400;
+  src: url("../../frontend/assets/fonts/Roboto-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 700;
+  src: url("../../frontend/assets/fonts/Roboto-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Roboto-SmallCaps";
+  font-style: normal;
+  font-weight: 400;
+  src: url("../../frontend/assets/fonts/Roboto-SmallCaps-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Roboto-SmallCaps-Bold";
+  font-style: normal;
+  font-weight: 700;
+  src: url("../../frontend/assets/fonts/Roboto-SmallCaps-Bold.ttf") format("truetype");
+}
+
+:root {
+  --ink: #212121;
+  --grey: #616161;
+  --line: #d0d0d0;
+  --hair: #eeeeee;
+  --bg: #f8fafc;
+  --dark: #1e2b3c;
+  --plate: #313131;
+  --sky: #5898d4;
+  --mint-bg: #c8e6c9;
+  --mint-ink: #2e7d32;
+  --amber-bg: #fff8e1;
+  --amber-ink: #ff6f00;
+  --red: #e53935;
+  --crumb: #90caf9;
+  --field-line: #cfd8dc;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.4 "Roboto", system-ui, sans-serif;
+}
+a { color: var(--sky); text-decoration: none; }
+
+/* --- cabecera ----------------------------------------------------------- */
+.app-header {
+  height: 80px; display: flex; align-items: center; gap: 16px;
+  padding: 0 10px; background: var(--dark); color: #fff;
+}
+.menu { width: 40px; height: 40px; border-radius: 4px; display: grid; place-items: center; flex: none; }
+.menu span { display: block; width: 18px; height: 2px; background: #fff; margin: 4px 0; }
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: 20px; min-width: 0; }
+.crumbs a { color: var(--crumb); }
+.crumbs .sep { color: var(--crumb); }
+.crumbs b { color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header-action {
+  margin-left: auto; width: 40px; height: 40px; border-radius: 4px;
+  background: #3b4c61; color: #fff; display: grid; place-items: center;
+  font-size: 22px; font-weight: 300;
+}
+
+/* --- página ------------------------------------------------------------- */
+.page { padding: 24px; }
+.label {
+  font-family: "Roboto-SmallCaps", sans-serif;
+  font-size: 14px; letter-spacing: .3px; color: var(--grey);
+}
+.hint { font-size: 12px; color: var(--grey); }
+
+/* --- banda -------------------------------------------------------------- */
+.summary {
+  display: flex; align-items: center; gap: 22px;
+  padding: 13px 20px; background: #fff;
+  border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.ring {
+  width: 66px; height: 66px; border-radius: 50%; flex: none;
+  background: conic-gradient(var(--sky) 0 40%, #e9edf2 40% 100%);
+  display: grid; place-items: center; position: relative;
+}
+.ring::before { content: ""; position: absolute; inset: 8px; background: #fff; border-radius: 50%; }
+.ring span { position: relative; font-size: 16px; font-weight: 700; color: var(--ink); }
+.hair { width: 1px; height: 40px; background: var(--line); flex: none; }
+.stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat b { font-size: 16px; color: var(--dark); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat .sub { font-size: 12px; color: var(--grey); }
+.stat .sub.gain { color: var(--mint-ink); }
+.stat .sub.loss { color: var(--red); }
+
+/* --- la barra plegada --------------------------------------------------- */
+.valuation-bar {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 8px; padding: 8px 16px;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 12px; color: var(--grey);
+}
+.valuation-bar .link { margin-left: auto; color: var(--sky); white-space: nowrap; }
+
+/* --- la tarjeta desplegada ---------------------------------------------- */
+.valuation {
+  margin-top: 8px; padding: 16px; background: #fff;
+  border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.valuation-head { display: flex; align-items: baseline; gap: 10px; }
+.section-label {
+  font-family: "Roboto-SmallCaps-Bold", sans-serif;
+  font-size: 14px; letter-spacing: .3px; color: var(--grey);
+}
+.pill {
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; white-space: nowrap;
+}
+.pill.amber { background: var(--amber-bg); color: var(--amber-ink); }
+.pill.mint { background: var(--mint-bg); color: var(--mint-ink); }
+.valuation-head .spacer { flex: 1; }
+.valuation-head .collapse { color: var(--grey); font-size: 12px; white-space: nowrap; }
+.split { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 14px 0 4px; }
+.mini { display: flex; flex-direction: column; gap: 2px; }
+.mini b { font-size: 16px; color: var(--dark); font-variant-numeric: tabular-nums; }
+.mini .sub { font-size: 12px; color: var(--grey); }
+.mini .sub.amber { color: var(--amber-ink); }
+
+/* --- tablas ------------------------------------------------------------- */
+.value-table, .stamp-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+.value-table th, .stamp-table th {
+  text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line);
+  font-family: "Roboto-SmallCaps-Bold", sans-serif;
+  font-size: 12px; letter-spacing: .3px; color: var(--grey); font-weight: 700;
+}
+.value-table td, .stamp-table td { padding: 7px 8px; border-bottom: 1px solid var(--hair); }
+.value-table tr:last-child td, .stamp-table tr:last-child td { border-bottom: 0; }
+.value-table .num, .stamp-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.value-table .series { font-weight: 600; }
+.value-table .gain { color: var(--mint-ink); }
+.value-table .loss { color: var(--red); }
+.value-table tfoot td {
+  border-top: 1px solid var(--line); border-bottom: 0;
+  font-weight: 700; color: var(--dark); padding-top: 8px;
+}
+.stamp-table .sello { font-weight: 600; }
+.stamp-table .muted { color: var(--grey); }
+.stamp-table .sin { color: var(--amber-ink); }
+.subhead { display: flex; align-items: baseline; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.subhead .spacer { flex: 1; }
+.valuation-foot {
+  display: flex; align-items: baseline; gap: 10px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair);
+  font-size: 12px; color: var(--grey);
+}
+.valuation-foot .spacer { flex: 1; }
+
+/* --- paginador de las dos listas --------------------------------------- */
+.split-line { display: flex; gap: 14px; align-items: baseline; margin-top: 14px; font-size: 12px; color: var(--grey); }
+.split-line b { color: var(--dark); font-weight: 700; }
+.split-line .spacer { flex: 1; }
+.pager { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--grey); }
+.pager .spacer { flex: 1; }
+.page-btn {
+  min-width: 24px; height: 24px; padding: 0 6px;
+  border: 1px solid var(--line); border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--grey); font-size: 12px; background: #fff;
+}
+.page-btn.active { background: var(--sky); border-color: var(--sky); color: #fff; }
+.page-btn.muted { color: #bdbdbd; }
+
+/* --- paginador de la lista de series (el que se esconde) ---------------- */
+.series-pager {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px; padding: 10px 12px;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 12px; color: var(--grey);
+}
+.series-pager .spacer { flex: 1; }
+.series-pager .pick {
+  padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px;
+  color: var(--dark); background: #fff;
+}
+
+/* --- filtros y filas, para situar la tarjeta ---------------------------- */
+.filters { display: flex; gap: 12px; align-items: flex-end; margin: 16px 0 12px; }
+.field { display: flex; flex-direction: column; gap: 2px; }
+.field.wide { flex: 1; }
+.field.narrow { width: 130px; }
+.field .control {
+  height: 40px; display: flex; align-items: center;
+  border-bottom: 1px solid var(--field-line); color: var(--grey);
+  font-size: 14px;
+}
+.row-card {
+  display: flex; align-items: center; gap: 14px;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px; margin-bottom: 10px;
+}
+.cover { width: 72px; height: 64px; border-radius: 4px; background: var(--plate); flex: none; }
+.row-main { min-width: 0; flex: 1; }
+.row-main .title { font-size: 16px; font-weight: 700; }
+.row-main .meta { font-size: 12px; color: var(--grey); }
+.row-figures { display: flex; gap: 24px; align-items: center; }
+.row-figures .figure { display: flex; flex-direction: column; gap: 2px; text-align: right; }
+.row-figures .figure b { font-size: 16px; color: var(--dark); font-variant-numeric: tabular-nums; }
+.row-figures .figure span { font-size: 12px; color: var(--grey); }
+.bar { width: 120px; height: 6px; border-radius: 999px; background: #eceff3; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--sky); }
+
+/* --- nota --------------------------------------------------------------- */
+.mock-note { max-width: 1200px; margin: 8px auto 40px; padding: 0 24px; font-size: 13px; color: var(--grey); }
+.mock-note h3 { font-size: 14px; color: var(--ink); margin: 16px 0 4px; }
+.mock-note ul { margin: 0; padding-left: 18px; }

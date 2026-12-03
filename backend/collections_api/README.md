@@ -163,6 +163,7 @@ that is not the caller's answers **404**, and a request without a token **403**.
 | `DELETE` | `/collections/{id}/issues/{issue_id}/` | Removes the user's copies of that series. The catalogue keeps the series. |
 | `POST` | `/collections/{id}/items/` | Adds the user's copy of one stamp (`stamp` in the body). |
 | `POST` | `/collections/{id}/items/bulk/` | Adds many: one stamp, one series or one whole year. |
+| `GET` | `/collections/{id}/valuation/` | The catalogue value of the copies, by condition, and what was paid. |
 | `GET` | `/collections/{id}/catalogue/issues/` | The catalogue: every series with stamps, with how many the collection owns. |
 | `GET` | `/collections/{id}/catalogue/issues/{issue_id}/` | One series of the catalogue, owned or not. |
 
@@ -224,6 +225,36 @@ Whatever is omitted is created empty, as before: the copies still start on the f
 of the quarter after the series, and `quantity` starts at **1**. `prices` is keyed by the
 stamp's id and only the stamps of the scope are priced; `priced` counts the created copies
 that got one.
+
+### The value of the collection
+
+`GET /collections/{id}/valuation/` answers the summary the collection band reads:
+
+```json
+{
+  "value": "1830.000", "paid": "1245.500", "difference": "584.500",
+  "series": 12, "stamps": 84, "physical_copies": 93,
+  "complete_copies": 5, "loose_copies": 44,
+  "valued": 80, "unvalued": 13,
+  "without_condition": 3, "without_price": 10,
+  "by_condition": {
+    "new": {"copies": 58, "value": "1350.000"},
+    "used": {"copies": 22, "value": "480.000"}
+  }
+}
+```
+
+- A copy is valued with `market_value_mnh` when its condition is new (`Nuevo`/`New`) and
+  with `market_value_used` when it is used (`Usado`/`Used`); the quantity multiplies.
+  Any other condition, or none, does not add and is counted in `without_condition`; a
+  new/used copy whose price is `NULL` is counted in `without_price`.
+- `price_paid` is the row's total, so `paid` sums it directly; `difference = value − paid`.
+- `complete_copies` is the minimum quantity of each series **when every stamp of the
+  series is owned**; a series with a missing stamp contributes zero complete copies and
+  all its physical copies to `loose_copies`.
+- `value`/`paid`/`difference` are `null` when there is nothing to value or pay.
+- **Three queries** whatever the number of copies: the condition labels, the items (with
+  their stamps) and the series' stamp totals.
 
 ### The catalogue the dialog browses
 

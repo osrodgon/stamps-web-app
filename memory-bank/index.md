@@ -24,9 +24,10 @@ read this before writing anything.
 you need to choose a task.
 
 ### Plans
-One is open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
-drawer). A new piece of work gets its plan here while it is being built; when it closes, the plan
-moves to `archive/`.
+Two are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
+drawer) and **`collection-valuation-plan.md`** (V1–V6, the condition-aware value of a collection,
+the collapsed card and the two paginated lists). A new piece of work gets its plan here while it is
+being built; when it closes, the plan moves to `archive/`.
 
 ### `frontend-testing-patterns.md`
 How the frontend suite is written: mocking, fixtures, what can and cannot be built without a page.
