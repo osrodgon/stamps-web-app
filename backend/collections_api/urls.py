@@ -19,6 +19,9 @@ from collections_api.api.views.collection_items_bulk_view import (
 from collections_api.api.views.collection_valuation_series_view import (
     CollectionValuationSeriesView,
 )
+from collections_api.api.views.collection_valuation_stamps_view import (
+    CollectionValuationStampsView,
+)
 from collections_api.api.views.collection_valuation_view import (
     CollectionValuationView,
 )
@@ -69,5 +72,10 @@ urlpatterns = [
         base_url + '<int:pk>/valuation/series/',
         CollectionValuationSeriesView.as_view(),
         name="collection_valuation_series",
+    ),
+    path(
+        base_url + '<int:pk>/valuation/stamps/',
+        CollectionValuationStampsView.as_view(),
+        name="collection_valuation_stamps",
     ),
 ]

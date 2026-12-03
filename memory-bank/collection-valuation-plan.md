@@ -1,6 +1,6 @@
 # Collection valuation — implementation plan (V1–V6)
 
-**Planned 2026-12-03.** V1 and V2 are done (the summary and the paginated series); V3–V6 are pending. Mockups and their PNGs: `mockups/collections-valuation.html`
+**Planned 2026-12-03.** V1–V3 are done (the summary, the paginated series and the stamps); V4–V6 are pending. Mockups and their PNGs: `mockups/collections-valuation.html`
 (the collapsed bar), `mockups/collections-valuation-expanded.html` (the open card with the two
 tables and paginators).
 
@@ -233,9 +233,10 @@ New keys under `collections` in `frontend/assets/locales/{en,es}.json`: `valuati
 
 ### V3 — Paginated stamp valuation
 
-- Endpoint + serializer + service + tests: one row per copy, condition kind, quantity, unit and
-  total value, unpriced/no condition, ordering, pagination, 403/404, query count.
-- **Done when**: 84 stamps over 4 pages, top values first.
+- **Done 2026-12-03**: `GET /collections/<pk>/valuation/stamps/`,
+  `CollectionValuationStampsView` and its page serializer; 13 tests (condition object and kind,
+  quantity, unit and total value, unpriced and unmapped copies, order with nulls last, page
+  slicing, page size 0, empty page, row sum equals the summary, 403/404, two queries).
 
 ### V4 — Frontend bar, band and show/hide
 
