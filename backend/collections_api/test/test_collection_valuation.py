@@ -37,6 +37,10 @@ class Api:
         return f"/{COLLECTIONS_URL_V1}{collection_id}/valuation/"
 
     @staticmethod
+    def series_url(collection_id: int) -> str:
+        return f"{Api.url(collection_id)}series/"
+
+    @staticmethod
     def headers(user) -> dict:
         return {"HTTP_AUTHORIZATION": f"JWT {JwtToken().create(user)['token']}"}
 
@@ -301,3 +305,146 @@ class TestTheEndpoint:
     def test_the_cost_is_three_queries(self, valuation, django_assert_num_queries):
         with django_assert_num_queries(3):
             CollectionValuationService().summary(valuation["collection"])
+
+
+class TestTheSeriesPage:
+    """One row per series, ordered by value, with complete and loose copies."""
+
+    def test_the_rows_carry_the_complete_and_loose_copies(self, valuation):
+        page = CollectionValuationService().series_page(valuation["collection"])
+
+        first = page["series"][0]
+        assert first["name"] == "First"
+        assert first["stamps"] == 2
+        assert first["owned_stamps"] == 2
+        assert first["complete_copies"] == 1
+        assert first["physical_copies"] == 3
+        assert first["loose_copies"] == 1
+        assert first["value"] == Decimal("40.000")
+        assert first["paid"] == Decimal("10.500")
+        assert first["difference"] == Decimal("29.500")
+        assert first["valued"] == 3
+        assert first["unvalued"] == 0
+
+    def test_the_rows_are_ordered_by_value_and_nulls_go_last(self, valuation):
+        page = CollectionValuationService().series_page(valuation["collection"])
+
+        assert [row["name"] for row in page["series"]] == [
+            "First",
+            "Second",
+            "Third",
+        ]
+        assert page["series"][2]["value"] is None
+        assert page["series"][2]["difference"] is None
+
+    def test_a_series_with_an_unpriced_copy_keeps_its_value_and_counts_it(
+        self, valuation
+    ):
+        second = CollectionValuationService().series_page(
+            valuation["collection"]
+        )["series"][1]
+
+        assert second["value"] == Decimal("2.000")
+        assert second["valued"] == 1
+        assert second["unvalued"] == 1
+
+    def test_a_page_slices_and_says_how_much_is_left(self, valuation):
+        first = CollectionValuationService().series_page(
+            valuation["collection"], page=1, page_size=2
+        )
+        second = CollectionValuationService().series_page(
+            valuation["collection"], page=2, page_size=2
+        )
+
+        assert [row["name"] for row in first["series"]] == ["First", "Second"]
+        assert first["pagination"]["total"] == 3
+        assert first["pagination"]["has_more"] is True
+        assert [row["name"] for row in second["series"]] == ["Third"]
+        assert second["pagination"]["has_more"] is False
+
+    def test_a_page_size_of_zero_returns_all(self, valuation):
+        page = CollectionValuationService().series_page(
+            valuation["collection"], page=1, page_size=0
+        )
+
+        assert len(page["series"]) == 3
+        assert page["pagination"]["has_more"] is False
+
+    def test_a_series_with_a_missing_stamp_has_no_complete_copies(
+        self, valuation, users_table
+    ):
+        year = Year.objects.create(year=1910)
+        issue = Issue.objects.create(year=year, name="Partial")
+        one = Stamp.objects.create(
+            issue=issue, name="P1", face_value="1", market_value_mnh="1.00"
+        )
+        Stamp.objects.create(
+            issue=issue, name="P2", face_value="1", market_value_mnh="1.00"
+        )
+        partial = Collection.objects.create(user=users_table[0], name="Partial")
+        CollectionItem.objects.create(
+            collection=partial, stamp=one, condition_type=valuation["new"]
+        )
+
+        row = CollectionValuationService().series_page(partial)["series"][0]
+
+        assert row["complete_copies"] == 0
+        assert row["physical_copies"] == 1
+        assert row["loose_copies"] == 1
+        assert row["value"] == Decimal("1.000")
+
+    def test_an_empty_collection_answers_an_empty_page(self, collections_table):
+        page = CollectionValuationService().series_page(collections_table[2])
+
+        assert page["series"] == []
+        assert page["pagination"]["total"] == 0
+        assert page["pagination"]["has_more"] is False
+
+    def test_the_cost_is_three_queries(self, valuation, django_assert_num_queries):
+        with django_assert_num_queries(3):
+            CollectionValuationService().series_page(valuation["collection"])
+
+
+class TestTheSeriesEndpoint:
+    def test_it_answers_a_page_of_series(
+        self, api_client, valuation, users_table
+    ):
+        response = api_client.get(
+            Api.series_url(valuation["collection"].pk) + "?page=1&pageSize=2",
+            **Api.headers(users_table[0]),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()["data"]
+        assert [row["name"] for row in data["series"]] == ["First", "Second"]
+        assert data["series"][0]["value"] == "40.000"
+        assert data["series"][0]["complete_copies"] == 1
+        assert data["pagination"]["page"] == 1
+        assert data["pagination"]["page_size"] == 2
+        assert data["pagination"]["total"] == 3
+        assert data["pagination"]["has_more"] is True
+
+    def test_the_default_page_size_is_ten(
+        self, api_client, valuation, users_table
+    ):
+        response = api_client.get(
+            Api.series_url(valuation["collection"].pk),
+            **Api.headers(users_table[0]),
+        )
+
+        assert response.json()["data"]["pagination"]["page_size"] == 10
+
+    def test_a_foreign_collection_is_404(
+        self, api_client, collections_table, users_table
+    ):
+        response = api_client.get(
+            Api.series_url(collections_table[1].pk),
+            **Api.headers(users_table[0]),
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_without_a_token_is_403(self, api_client, valuation):
+        response = api_client.get(Api.series_url(valuation["collection"].pk))
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN

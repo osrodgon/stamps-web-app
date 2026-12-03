@@ -1,6 +1,6 @@
 # Collection valuation — implementation plan (V1–V6)
 
-**Planned 2026-12-03.** V1 is done (the summary endpoint and its tests); V2–V6 are pending. Mockups and their PNGs: `mockups/collections-valuation.html`
+**Planned 2026-12-03.** V1 and V2 are done (the summary and the paginated series); V3–V6 are pending. Mockups and their PNGs: `mockups/collections-valuation.html`
 (the collapsed bar), `mockups/collections-valuation-expanded.html` (the open card with the two
 tables and paginators).
 
@@ -226,9 +226,10 @@ New keys under `collections` in `frontend/assets/locales/{en,es}.json`: `valuati
 
 ### V2 — Paginated series valuation
 
-- Endpoint + serializer + service + tests: complete copies by minimum, loose copies (including a
-  missing stamp → 0 complete), per-series value/paid/difference, ordering, pagination, 403/404.
-- **Done when**: page 1 of the mock's 12 series returns the four rows and the pagination block.
+- **Done 2026-12-03**: `GET /collections/<pk>/valuation/series/`, `CollectionValuationSeriesView`
+  and its page serializer; 12 tests (complete/loose, missing stamp, value/paid/difference, order
+  with nulls last, page slicing, page size 0, empty page, 403/404, three queries). The service now
+  groups the copies once and both the summary and the page read the same rows.
 
 ### V3 — Paginated stamp valuation
 

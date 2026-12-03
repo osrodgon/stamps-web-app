@@ -120,6 +120,7 @@ USER_VIEWS = [
     "CollectionIssueItemsView",
     "CollectionItemsBulkView",
     "CollectionValuationView",
+    "CollectionValuationSeriesView",
     "CollectionItemsView",
     "CollectionItemsByIdView",
     "ConditionTypesView",

@@ -2,9 +2,9 @@
 
 The band of the collection used to show a `catalogue` that was MNH only, ignored the
 quantity and did not say how many copies had no price. This service answers the real
-question for the summary: each copy is valued with the price of its condition, the
-quantity multiplies, and the copies without a price or without a usable condition are
-counted instead of being treated as zero.
+question: each copy is valued with the price of its condition, the quantity
+multiplies, and the copies without a price or without a usable condition are counted
+instead of being treated as zero.
 
 The mapping of a condition to a price is by the catalogue's own labels — `Nuevo`/`New`
 for MNH and `Usado`/`Used` for the used price — because the reference table has no
@@ -62,7 +62,10 @@ class ConditionKinds:
 
 
 class CollectionValuationService:
-    """The summary of a collection's catalogue value and its paid price."""
+    """The summary of a collection's catalogue value and its series, page by page."""
+
+    #: Series per page when the endpoint does not say otherwise.
+    DEFAULT_PAGE_SIZE = 10
 
     def summary(self, collection: Any) -> dict[str, Any]:
         """Value every copy of ``collection`` and count what cannot be valued.
@@ -75,16 +78,124 @@ class CollectionValuationService:
             ``None`` when there is nothing to value or pay, which is not the same as
             zero.
         """
-        kinds = ConditionKinds.map()
-        items = list(
-            CollectionItem.objects.filter(collection=collection).select_related(
-                "stamp"
-            )
-        )
-
+        items = self.__items(collection)
         if not items:
             return self.__empty_summary()
 
+        grouped = self.__group(items, ConditionKinds.map())
+        rows = self.__series_rows(
+            grouped["series"], self.__series_totals(grouped["series"])
+        )
+        value = self.__decimal(grouped["value"]) if grouped["valued"] else None
+        paid = self.__decimal(grouped["paid"]) if grouped["paid_known"] else None
+        difference = (
+            self.__decimal(grouped["value"] - grouped["paid"])
+            if value is not None and paid is not None
+            else None
+        )
+        complete = sum(row["complete_copies"] for row in rows)
+        loose = sum(row["loose_copies"] for row in rows)
+
+        return {
+            "value": value,
+            "paid": paid,
+            "difference": difference,
+            "series": len(grouped["series"]),
+            "stamps": len(items),
+            "physical_copies": grouped["physical"],
+            "complete_copies": complete,
+            "loose_copies": loose,
+            "valued": grouped["valued"],
+            "unvalued": grouped["physical"] - grouped["valued"],
+            "without_condition": grouped["without_condition"],
+            "without_price": grouped["without_price"],
+            "by_condition": self.__condition_rows(grouped["by_condition"]),
+        }
+
+    def series_page(
+        self, collection: Any, page: int = 1, page_size: int = DEFAULT_PAGE_SIZE
+    ) -> dict[str, Any]:
+        """One page of the series with their copies, values and paid price.
+
+        Args:
+            collection: the collection to read; already the caller's.
+            page: 1-based page number.
+            page_size: series per page; 0 means all.
+
+        Returns:
+            `{"series": [...], "pagination": {...}}`, the rows ordered by value
+            descending (nulls last) and then by name and id.
+        """
+        page = max(1, page)
+        page_size = max(0, page_size)
+        items = self.__items(collection)
+        if not items:
+            return {
+                "series": [],
+                "pagination": {
+                    "sort_by": "value",
+                    "order": "desc",
+                    "page": page,
+                    "page_size": page_size,
+                    "total": 0,
+                    "has_more": False,
+                },
+            }
+
+        grouped = self.__group(items, ConditionKinds.map())
+        rows = self.__series_rows(
+            grouped["series"], self.__series_totals(grouped["series"])
+        )
+        total = len(rows)
+        start = (page - 1) * page_size if page_size else 0
+        page_rows = rows[start : start + page_size] if page_size else rows
+
+        return {
+            "series": page_rows,
+            "pagination": {
+                "sort_by": "value",
+                "order": "desc",
+                "page": page,
+                "page_size": page_size,
+                "total": total,
+                "has_more": bool(page_size and start + page_size < total),
+            },
+        }
+
+    # ------------------------------------------------------------------
+    # Reading and grouping
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def __items(collection: Any) -> list[CollectionItem]:
+        """The copies of the collection with everything the value needs."""
+        return list(
+            CollectionItem.objects.filter(collection=collection).select_related(
+                "stamp",
+                "stamp__issue",
+                "stamp__issue__year",
+                "stamp__issue__country",
+            )
+        )
+
+    def __group(
+        self, items: list[CollectionItem], kinds: dict[int, str]
+    ) -> dict[str, Any]:
+        """Walk the copies once and group them by series, with the totals."""
+        series: dict[int, dict[str, Any]] = defaultdict(
+            lambda: {
+                "quantities": {},
+                "physical": 0,
+                "value": Decimal("0"),
+                "valued": 0,
+                "paid": Decimal("0"),
+                "paid_known": False,
+            }
+        )
+        by_condition = {
+            ConditionKinds.NEW: {"copies": 0, "value": Decimal("0")},
+            ConditionKinds.USED: {"copies": 0, "value": Decimal("0")},
+        }
         total_value = Decimal("0")
         total_paid = Decimal("0")
         paid_known = False
@@ -92,22 +203,22 @@ class CollectionValuationService:
         valued = 0
         without_condition = 0
         without_price = 0
-        by_condition = {
-            ConditionKinds.NEW: {"copies": 0, "value": Decimal("0")},
-            ConditionKinds.USED: {"copies": 0, "value": Decimal("0")},
-        }
-        series: dict[int, dict[str, Any]] = defaultdict(
-            lambda: {"quantities": {}, "physical": 0}
-        )
 
         for item in items:
             quantity = self.__quantity(item)
             physical += quantity
-            series[item.stamp.issue_id]["physical"] += quantity
-            series[item.stamp.issue_id]["quantities"][item.stamp_id] = quantity
+            issue = item.stamp.issue
+            row = series[issue.pk]
+            row["name"] = issue.name
+            row["year"] = issue.year.year
+            row["country"] = issue.country.name if issue.country else None
+            row["quantities"][item.stamp_id] = quantity
+            row["physical"] += quantity
 
             if item.price_paid is not None:
                 total_paid += item.price_paid
+                row["paid"] += item.price_paid
+                row["paid_known"] = True
                 paid_known = True
 
             kind = kinds.get(item.condition_type_id)
@@ -117,39 +228,84 @@ class CollectionValuationService:
             elif price is None:
                 without_price += quantity
             else:
-                total_value += price * quantity
+                amount = price * quantity
+                total_value += amount
+                row["value"] += amount
+                row["valued"] += quantity
                 valued += quantity
                 by_condition[kind]["copies"] += quantity
-                by_condition[kind]["value"] += price * quantity
-
-        complete, loose = self.__complete_and_loose(series)
-        value = self.__decimal(total_value) if valued else None
-        paid = self.__decimal(total_paid) if paid_known else None
-        difference = (
-            self.__decimal(total_value - total_paid)
-            if value is not None and paid is not None
-            else None
-        )
-        for row in by_condition.values():
-            row["value"] = (
-                self.__decimal(row["value"]) if row["copies"] else None
-            )
+                by_condition[kind]["value"] += amount
 
         return {
-            "value": value,
-            "paid": paid,
-            "difference": difference,
-            "series": len(series),
-            "stamps": len(items),
-            "physical_copies": physical,
-            "complete_copies": complete,
-            "loose_copies": loose,
+            "series": dict(series),
+            "by_condition": by_condition,
+            "value": total_value,
+            "paid": total_paid,
+            "paid_known": paid_known,
+            "physical": physical,
             "valued": valued,
-            "unvalued": physical - valued,
             "without_condition": without_condition,
             "without_price": without_price,
-            "by_condition": by_condition,
         }
+
+    @staticmethod
+    def __series_totals(series: dict[int, dict[str, Any]]) -> dict[int, int]:
+        """How many stamps the catalogue gives each series, in one query."""
+        return dict(
+            Issue.objects.filter(pk__in=series)
+            .annotate(total_stamps=Count("stamps"))
+            .values_list("pk", "total_stamps")
+        )
+
+    def __series_rows(
+        self,
+        series: dict[int, dict[str, Any]],
+        totals: dict[int, int],
+    ) -> list[dict[str, Any]]:
+        """Turn the grouped series into the rows of the page, ordered by value."""
+        rows = []
+        for issue_id, row in series.items():
+            stamps = int(totals.get(issue_id, 0))
+            quantities = row["quantities"]
+            complete = (
+                min(quantities.values()) if len(quantities) == stamps else 0
+            )
+            loose = row["physical"] - complete * stamps
+            value = self.__decimal(row["value"]) if row["valued"] else None
+            paid = self.__decimal(row["paid"]) if row["paid_known"] else None
+            difference = (
+                self.__decimal(row["value"] - row["paid"])
+                if value is not None and paid is not None
+                else None
+            )
+            rows.append(
+                {
+                    "id": issue_id,
+                    "name": row["name"],
+                    "year": row["year"],
+                    "country": row["country"],
+                    "stamps": stamps,
+                    "owned_stamps": len(quantities),
+                    "complete_copies": complete,
+                    "physical_copies": row["physical"],
+                    "loose_copies": loose,
+                    "value": value,
+                    "paid": paid,
+                    "difference": difference,
+                    "valued": row["valued"],
+                    "unvalued": row["physical"] - row["valued"],
+                }
+            )
+
+        rows.sort(
+            key=lambda row: (
+                row["value"] is None,
+                -(row["value"] or Decimal("0")),
+                row["name"].casefold(),
+                row["id"],
+            )
+        )
+        return rows
 
     @staticmethod
     def __quantity(item: CollectionItem) -> int:
@@ -165,31 +321,15 @@ class CollectionValuationService:
             return item.stamp.market_value_used
         return None
 
-    @staticmethod
-    def __complete_and_loose(
-        series: dict[int, dict[str, Any]]
-    ) -> tuple[int, int]:
-        """Complete copies and loose copies of every series, summed.
-
-        A series is complete only when the collection owns **every** stamp of it;
-        the number of complete copies is then the smallest quantity among them. A
-        series with a missing stamp has zero complete copies and all its physical
-        copies are loose.
-        """
-        totals = dict(
-            Issue.objects.filter(pk__in=series)
-            .annotate(total_stamps=Count("stamps"))
-            .values_list("pk", "total_stamps")
-        )
-        complete = 0
-        loose = 0
-        for issue_id, row in series.items():
-            stamps = int(totals.get(issue_id, 0))
-            quantities = row["quantities"]
-            copies = min(quantities.values()) if len(quantities) == stamps else 0
-            complete += copies
-            loose += row["physical"] - copies * stamps
-        return complete, loose
+    def __condition_rows(
+        self, by_condition: dict[str, dict[str, Any]]
+    ) -> dict[str, dict[str, Any]]:
+        """The condition breakdown with its values quantized, null when empty."""
+        for row in by_condition.values():
+            row["value"] = (
+                self.__decimal(row["value"]) if row["copies"] else None
+            )
+        return by_condition
 
     @staticmethod
     def __decimal(value: Decimal) -> Decimal:

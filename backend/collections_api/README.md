@@ -164,6 +164,7 @@ that is not the caller's answers **404**, and a request without a token **403**.
 | `POST` | `/collections/{id}/items/` | Adds the user's copy of one stamp (`stamp` in the body). |
 | `POST` | `/collections/{id}/items/bulk/` | Adds many: one stamp, one series or one whole year. |
 | `GET` | `/collections/{id}/valuation/` | The catalogue value of the copies, by condition, and what was paid. |
+| `GET` | `/collections/{id}/valuation/series/` | One page of the series' valuation, by value. |
 | `GET` | `/collections/{id}/catalogue/issues/` | The catalogue: every series with stamps, with how many the collection owns. |
 | `GET` | `/collections/{id}/catalogue/issues/{issue_id}/` | One series of the catalogue, owned or not. |
 
@@ -255,6 +256,21 @@ that got one.
 - `value`/`paid`/`difference` are `null` when there is nothing to value or pay.
 - **Three queries** whatever the number of copies: the condition labels, the items (with
   their stamps) and the series' stamp totals.
+
+`GET /collections/{id}/valuation/series/?page=1&pageSize=10` returns one page of the
+series, ordered by `value` descending (nulls last) and then name and id. Each row carries
+`id`, `name`, `year`, `country`, `stamps`, `owned_stamps`, `complete_copies`,
+`physical_copies`, `loose_copies`, `value`, `paid`, `difference`, `valued` and `unvalued`:
+
+- **Complete copies** are the series' minimum quantity, and only when every stamp of the
+  series is owned; otherwise 0. **Loose copies** are `physical − complete × the series'
+  stamps`, so a series with a missing stamp contributes all its copies as loose.
+- The value includes **all** its valued copies, complete and loose; `paid` is the sum of
+  the rows' `price_paid`; `difference = value − paid`. A value/paid/difference is `null`
+  when unknown.
+- The pagination block is the collection lists' one (`sort_by`, `order`, `page`,
+  `page_size`, `total`, `has_more`); `pageSize=0` means all. The page costs the same
+  three queries as the summary.
 
 ### The catalogue the dialog browses
 
