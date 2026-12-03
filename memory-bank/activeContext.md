@@ -11,11 +11,13 @@ maintaining the catalogue by hand.
 ## Where we are (2026-12-03)
 
 - Suites: **backend 2.131 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
-- **New in the tree**: **adding a series with its copies** (condition, location, quantity and the
-  face-value price chosen once in the add dialog, times the quantity), the **paid price in pesetas**
-  (`3p` → `0.018 €`, `Money` in `core/money.py`), the **dashboard v3** (the catalogue measured:
-  percentages and bars per column, `datadesk/health.py`, no new queries) and the **prices session
-  start** (a year or one series, `?year=` / `?q=`; `?all=1` now travels with the arrows). Also
+- **New in the tree**: the **collection valuation** (the band on the condition-aware value, the
+  collapsed bar and the card with its two paginated tables), **adding a series with its copies**
+  (condition, location, quantity and the face-value price chosen once in the add dialog, times the
+  quantity), the **paid price in pesetas** (`3p` → `0.018 €`, `Money` in `core/money.py`), the
+  **dashboard v3** (the catalogue measured: percentages and bars per column,
+  `datadesk/health.py`, no new queries) and the **prices session start** (a year or one series,
+  `?year=` / `?q=`; `?all=1` now travels with the arrows). Also
   `/datadesk/prices/` (S39, the catalogue-price entry screen, with the `DATADESK_CATALOGUE_EDITION`
   badge) and `/datadesk/research/` (R2–R6: research a series by name, by Fesofi code or by a range,
   review it and apply or create it).
@@ -32,16 +34,12 @@ maintaining the catalogue by hand.
 Pick from `progress.md`. In the order that costs least for what it gives:
 
 1. **Settings and profile** (E0–E6) — the two drawer entries that do nothing today.
-2. **Collection valuation** (V1–V6) — V1–V5 done: the condition-aware summary, the band, the
-   collapsed bar, and the open card with its two paginated tables. **V6** is the close-out: the
-   visual pass at 1440/1024, the mockups out and the archive log
-   (`collection-valuation-plan.md`).
-3. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
-4. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
+2. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
+3. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
    *issues*.
-5. **Decide the fate of the Flet admin** (`/stamps`) — the recommendation is to remove it once
+4. **Decide the fate of the Flet admin** (`/stamps`) — the recommendation is to remove it once
    DataDesk runs in the deployment.
-6. **The AI API inside DataDesk** — a `Research` action that shows the evidence and applies what it
+5. **The AI API inside DataDesk** — a `Research` action that shows the evidence and applies what it
    supports through the change set (`progress.md`, section "AI API inside DataDesk"). Larger: it
    needs the pipeline out of the view first.
 

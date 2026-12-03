@@ -15,6 +15,7 @@ Closed work, kept as a record. **Nothing here is needed to start a session**: `i
 | `datadesk-research-plan.md` | R0–R6: the AI API inside DataDesk — research by name, by code and by range, update and create. | Closed 2026-12-01; R7 (keeping each price as an observation) dropped by decision. |
 | `user-collections-plan.md` | Phases A, B and C of the normal-user collections screens. | Closed; phase C ended 2026-11-27. |
 | `collection-screens-polish-plan.md` | Plan O1–O4 / L1–L5 / D1–D5 behind the v2 mockups. | Closed 2026-11-30. |
+| `collection-valuation-plan.md` | V1–V6: the condition-aware value of a collection, the collapsed bar and the two paginated lists. | Closed 2026-12-03; the mockups went with it. |
 | `collection-screens-checklist.md` | The tick list used to walk that plan, screen by screen. | Closed; useful to see what was checked and when. |
 | `release-2026.11.27.md` / `-notes.md` | Checklist and body of the 2026-11-27 release. | The release is out; the notes are the summary of what it carried. |
 

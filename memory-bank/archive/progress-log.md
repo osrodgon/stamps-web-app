@@ -1,5 +1,6 @@
-> **Archived 2026-12-01.** This is the step-by-step log of what was built between 2025-05 and
-> 2026-12-01: every step with its files, its numbers and the decisions taken while building it.
+> **Archived 2026-12-01, appended since.** This is the step-by-step log of what was built between
+> 2025-05 and 2026-12-03: every step with its files, its numbers and the decisions taken while
+> building it.
 > The live pending work and a one-line index of what is done are in `../progress.md`. Nothing here
 > needs reading to start a session — it is the record behind that index.
 
@@ -1469,6 +1470,42 @@ reproduced in a throwaway database, then implemented; the checklist entry is D5b
 ---
 
 ## Completed
+
+### Collection valuation — V1–V6 (2026-12-03)
+
+The collection screens could say how complete a collection was but not what it was worth, because
+the band's `catalogue` was MNH only, ignored the quantity and the condition, and did not say what
+was unpriced. The valuation answers it with the catalogue price of each copy by condition.
+
+- **The rule**: a copy is valued only when its condition is **Nuevo/New** (MNH price) or
+  **Usado/Used** (used price); any other condition, or none, does not add and is counted as
+  unvalued. The value of a copy is the catalogue price × its quantity; `price_paid` is read as the
+  row total.
+- **A series counts by its minimum**: complete copies = `min(quantity)` over its owned stamps when
+  every stamp of the series is owned, otherwise 0; physical copies = the sum of quantities; loose
+  copies = physical − complete × the series' stamps. The series' value is all its copies.
+- **V1** `CollectionValuationService` + `ConditionKinds`, `GET /collections/<pk>/valuation/`
+  (summary and its `by_condition`), 17 tests. **V2** `/valuation/series/` paginated, 12 tests.
+  **V3** `/valuation/stamps/` paginated, 13 tests. All JWT-scoped, 404 for a foreign collection,
+  403 without a token, each view in `USER_VIEWS`; no schema change or migration.
+- **V4** the band's `Paid · Value · Difference` moved to the valuation summary (the overview row
+  dropped `catalogue` and `paid`), the value's line is the coverage, the difference is signed and
+  green/red; `CollectionValuationBar` opens a card that takes the screen — the series list, filters
+  and paginator hide until `Hide`/`Esc`. The `−` of `value − paid` put U+2212 into the small-caps
+  face (`tools/make_small_caps.py`, both weights, 215 glyphs). Frontend 1,123.
+- **V5** the card's split line, series table (copies, stamps, loose, value, paid, difference) and
+  stamp table (stamp, series, condition in the active language, quantity, value), both with
+  `TablePagination` (10/25/50), lazy on first open and independent afterwards. `ValuationTable` is
+  the one table both use; an unvalued copy is an amber `—`, never a zero. Frontend 1,154.
+- **The loop found while checking V5**: a fresh `TablePagination` echoes its page size on mount;
+  read as a choice, it rebuilt the card and fetched both lists forever, with the paginators
+  flashing. The paginator now ignores a value equal to its size (and a blank one), and the card is
+  painted once both lists have answered, with a loading line while they travel.
+- **V6**: checked in Chromium at 1440 and 1024 with collection 9 (`Reinado de Juan Carlos I`: 2
+  series, 6 distinct stamps, 10 physical copies, 8 valued, 2 without condition); band and card agree
+  on €1.60 / €0.25 / +€1.35, and `Hide`/`Esc` restore the list (the restored frame is identical).
+  Mockups and `mock-valuation.css` deleted, plan archived. Backend 2,131, frontend 1,154; `check`,
+  `spectacular` and `makemigrations --check` clean.
 
 ### Adding a series with its copies complete (2026-12-03)
 
