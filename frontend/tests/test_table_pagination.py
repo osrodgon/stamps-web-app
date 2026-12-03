@@ -229,6 +229,45 @@ class TestCallbacks:
 
         await asyncio.wait_for(called.wait(), timeout=1)
 
+
+    def test_an_echo_of_the_current_size_is_not_a_choice(self) -> None:
+        """Mounting the paginator reports its own size; that must not reload."""
+        callback = MagicMock()
+        pagination = TablePagination(
+            page=1, page_size=15, total=60, on_page_size_change=callback
+        )
+        event = MagicMock()
+        event.control.value = "15"
+
+        pagination._on_dropdown_change(event)
+
+        callback.assert_not_called()
+
+    def test_a_blank_value_is_not_a_choice(self) -> None:
+        callback = MagicMock()
+        pagination = TablePagination(
+            page=1, page_size=15, total=60, on_page_size_change=callback
+        )
+        event = MagicMock()
+        event.control.value = ""
+
+        pagination._on_dropdown_change(event)
+
+        callback.assert_not_called()
+
+    def test_another_size_is_a_choice(self) -> None:
+        callback = MagicMock()
+        pagination = TablePagination(
+            page=1, page_size=15, total=60, on_page_size_change=callback
+        )
+        pagination.update = MagicMock()
+        event = MagicMock()
+        event.control.value = "50"
+
+        pagination._on_dropdown_change(event)
+
+        callback.assert_called_once_with(50)
+
     def test_update_state_does_not_fire_the_size_callback(self) -> None:
         """Setting the dropdown from the page is not the user picking a size."""
         callback = MagicMock()

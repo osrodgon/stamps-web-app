@@ -182,7 +182,14 @@ class TablePagination(ft.Container):
             return
 
         value: str = e.control.value
+        if not value:
+            return
         new_size: int = 0 if value == _("pagination.all_rows") else int(value)
+        if new_size == self._page_size:
+            # Mounting a fresh paginator echoes the size it was built with. Read
+            # as a choice, it asked for the page again and rebuilt the card that
+            # hosts it — a loop that never stopped (V5's valuation card).
+            return
         self._page_size = new_size
         self._page = 1
         self._range_text.value = self._format_range()

@@ -12,6 +12,7 @@ import pytest
 
 from components.buttons.icon_button import IconButton
 from components.collection.collection_summary_band import CollectionSummaryBand
+from components.collection.collection_valuation_card import CollectionValuationCard
 from components.constants import FONT_FAMILY_SMALL_CAPS, PAGE_SCROLL_GUTTER
 from core.collection_names import CollectionNames
 from components.form.dropdown import Dropdown as HouseDropdown
@@ -737,3 +738,149 @@ class TestValuation(PageTest):
 
         assert view._valuation_open is False
         assert view._valuation_list.visible is False
+
+
+class TestValuationLists(PageTest):
+    """V5: the two lists are lazy, paginate and paint the card."""
+
+    SUMMARY = {
+        "value": "1830.00",
+        "paid": "1245.50",
+        "difference": "584.50",
+        "valued": 80,
+        "physical_copies": 93,
+        "series": 12,
+        "complete_copies": 5,
+        "loose_copies": 44,
+        "unvalued": 12,
+        "without_condition": 3,
+        "without_price": 9,
+    }
+
+    @staticmethod
+    def response(data: dict) -> MagicMock:
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {"data": data}
+        return response
+
+    def with_service(self, view) -> CollectionSeriesPage:
+        """A page with a summary, an open card and a service to answer."""
+        view._valuation_summary = dict(self.SUMMARY)
+        view._summary_band = MagicMock()
+        view._valuation_service = MagicMock()
+        view._valuation_service.series_page = AsyncMock(
+            return_value=self.response(
+                {
+                    "series": [{"id": 1, "name": "Isabel II"}],
+                    "pagination": {
+                        "page": 1,
+                        "page_size": 10,
+                        "total": 12,
+                    },
+                }
+            )
+        )
+        view._valuation_service.stamps_page = AsyncMock(
+            return_value=self.response(
+                {
+                    "stamps": [{"stamp": 3, "name": "50 ptas"}],
+                    "pagination": {
+                        "page": 1,
+                        "page_size": 25,
+                        "total": 84,
+                    },
+                }
+            )
+        )
+        view._open_valuation()
+        return view
+
+    def test_the_first_open_asks_for_the_lists(self, view) -> None:
+        view = self.with_service(view)
+
+        assert view._valuation_open is True
+        view.main_page.run_task.assert_any_call(view._load_valuation_lists)
+
+    def test_a_cached_list_is_not_read_again(self, view) -> None:
+        view._valuation_series = []
+        view._valuation_stamps = []
+        view._valuation_summary = dict(self.SUMMARY)
+        view._summary_band = MagicMock()
+        view.main_page.run_task.reset_mock()
+
+        view._open_valuation()
+
+        view.main_page.run_task.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_both_lists_fill_the_card(self, view) -> None:
+        view = self.with_service(view)
+
+        await view._load_valuation_lists()
+
+        assert view._valuation_series[0]["name"] == "Isabel II"
+        assert view._valuation_series_total == 12
+        assert view._valuation_stamps[0]["name"] == "50 ptas"
+        assert view._valuation_stamps_total == 84
+        assert isinstance(
+            view._valuation_list.controls[0], CollectionValuationCard
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_series_page_change_asks_for_that_page(self, view) -> None:
+        view = self.with_service(view)
+
+        await view._on_valuation_series_page(2)
+
+        view._valuation_service.series_page.assert_awaited_once_with(
+            7, page=2, page_size=10
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_size_change_goes_back_to_the_first_page(self, view) -> None:
+        view = self.with_service(view)
+        view._valuation_stamps_page = 3
+        view._valuation_service.stamps_page = AsyncMock(
+            return_value=self.response(
+                {
+                    "stamps": [{"stamp": 3, "name": "50 ptas"}],
+                    "pagination": {
+                        "page": 1,
+                        "page_size": 50,
+                        "total": 84,
+                    },
+                }
+            )
+        )
+
+        await view._on_valuation_stamps_size(50)
+
+        assert view._valuation_stamps_size == 50
+        assert view._valuation_stamps_page == 1
+        view._valuation_service.stamps_page.assert_awaited_once_with(
+            7, page=1, page_size=50
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_failed_list_is_marked_as_such(self, view) -> None:
+        view = self.with_service(view)
+        view._valuation_service.series_page = AsyncMock(return_value=None)
+        view._valuation_service.stamps_page = AsyncMock(return_value=None)
+
+        await view._load_valuation_lists()
+
+        assert view._valuation_lists_error is True
+        assert view._valuation_card._lists_error is True
+
+    @pytest.mark.asyncio
+    async def test_a_403_expires_the_session(self, view) -> None:
+        view = self.with_service(view)
+        forbidden = MagicMock()
+        forbidden.status_code = 403
+        view._valuation_service.series_page = AsyncMock(return_value=forbidden)
+        view._expire_session = AsyncMock()
+
+        await view._load_valuation_series()
+
+        view._expire_session.assert_awaited_once()
