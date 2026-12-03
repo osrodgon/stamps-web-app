@@ -39,23 +39,6 @@ log: `archive/datadesk-implementation-plan.md`.
 
 ### Collections screens
 
-- [ ] **Value the collection** (mock 2026-12-03): `memory-bank/mockups/collections-valuation.html`
-      and `collections-valuation-expanded.html` (+ `.png`) propose a valuation with the catalogue
-      price of each copy, by condition — **Nuevo (New) → MNH, Usado (Used) → usado**; any other
-      condition or none does not add — and quantity. It is **collapsed by default** (one line:
-      coverage + «Ver desglose»), because the band already shows the value and the difference; the
-      open card has the breakdown, a **series table where a series counts by its minimum quantity**
-      (complete copies) with the extra copies as *sueltos*, and an **individual stamp** table. Both
-      lists **paginate** (the series and the 84 stamps) so a long collection does not paint every
-      row, and **opening the valuation hides the collection's series list, filters and paginator**
-      (the card takes their place; closing it brings them back). The coverage («80 de 93 sellos
-      valorados») and the unpriced copies stay visible. The current `catalogue` in the band is MNH
-      only, ignores quantity and condition, and does not say what is unpriced. **V1–V5 done**: the
-      summary and its two paginated lists on the backend (42 tests), the band on the valuation
-      figures, the collapsed bar that hides the series list, the filters and the paginator (`Esc`
-      closes it first), and the open card with its series and stamp tables, both paginated and
-      loaded lazily (frontend **1,154**). **V6** is the close-out: the visual pass at 1440 and 1024,
-      the mockups out, the archive log. The plan is `memory-bank/collection-valuation-plan.md`.
 - [ ] **B3b-2 — the three sizes the series screen still owes the design** (deferred 2026-11-27 on
       purpose, revisit with real data): a **numbered paginator** (`TablePagination` is the house
       one, only dressed as a card today), the `h1` at **26 px** instead of 24
@@ -347,7 +330,7 @@ condition read from the listing; a request has a budget and answers `partial`; a
 Iberphil are out by decision. opencode is the only provider. The module documents itself in
 `backend/ai_api/README.md`.
 
-### Normal-user collections (2026-11-26 → 2026-12-01)
+### Normal-user collections (2026-11-26 → 2026-12-03)
 
 Phase A (A1–A6): ownership from the JWT, overview list with counters and covers, service, card and
 screen, close-out · Phase B (B1–B5): the collection's series, the series detail with "your copy",
@@ -377,6 +360,13 @@ creates the copies with those values, and the endpoint accepts `condition_type`,
 `quantity` and a `prices` map. The preview lists 100 stamps and the write covers the whole
 series, so a long series is still one request. Tests: 10 in the dialog step, the service and the
 endpoint; frontend **1.102**.
+
+And the **collection valuation** (2026-12-03): the catalogue price of each copy by condition
+(`Nuevo/New` → MNH, `Usado/Used` → used; anything else does not add), quantity included, a series
+counting by its minimum for the complete copies and the rest as loose. The band says `Paid ·
+Value · Difference` from it, the collapsed bar opens the breakdown, and the card has the two
+paginated tables (series and stamps) with their foots. V1–V6 closed; plan in
+`archive/collection-valuation-plan.md`; backend 42 valuation tests, frontend **1,154**.
 
 ### Platform, data and deployment (2026-11-27 → 2026-11-30)
 

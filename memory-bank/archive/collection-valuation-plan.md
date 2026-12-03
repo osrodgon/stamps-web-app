@@ -1,7 +1,8 @@
 # Collection valuation — implementation plan (V1–V6)
 
-**Planned 2026-12-03.** V1–V5 are done (the summary and its two paginated lists, the band, the
-collapsed bar and the open card with both tables); V6 is pending. Mockups and their PNGs:
+**Planned 2026-12-03. Closed 2026-12-03.** V1–V6 done: the summary and its two paginated lists,
+the band, the collapsed bar and the open card with both tables, checked in the running app.
+Mockups (deleted when the plan closed) were:
 `mockups/collections-valuation.html`
 (the collapsed bar), `mockups/collections-valuation-expanded.html` (the open card with the two
 tables and paginators).
@@ -283,10 +284,13 @@ New keys under `collections` in `frontend/assets/locales/{en,es}.json`: `valuati
 
 ### V6 — Close-out
 
-- Remove the mockups (scaffolding), update `progress.md`/`activeContext.md`/the archive log, run the
-  full backend and frontend suites, `check` and `spectacular`, and check the screen in the running
-  app with a real collection (and with the unpriced state, which is the real one today).
-- **Done when**: suites green, screens checked, mockups deleted.
+- **Done 2026-12-03**: the two states checked in Chromium at 1440 and 1024 with collection 9 — the
+  collapsed line, the open card (split line, both tables, both paginators, the feet and the totals),
+  `Hide` and `Esc` both putting the series list, filters and paginator back (the restored frame is
+  byte-identical to the collapsed one). The band and the card agree: €1.60 value, €0.25 paid,
+  +€1.35. The mockups and `mock-valuation.css` were removed, the plan moved to `archive/`, and
+  `progress.md` / `activeContext.md` / `index.md` were updated. Suites: backend **2,131**,
+  frontend **1,154**; `check`, `spectacular` and `makemigrations --check` clean.
 
 ## Tests to add
 
