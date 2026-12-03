@@ -201,6 +201,7 @@ class AddStampsDialog(BaseUI):
             width=120,
             expand=False,
             keyboard_type=ft.KeyboardType.NUMBER,
+            on_change=self._on_quantity_change,
         )
         self._values_face: ft.Switch = ft.Switch(
             value=True,
@@ -910,8 +911,9 @@ class AddStampsDialog(BaseUI):
 
         prices = {}
         if self._values_use_face:
+            factor = quantity or 1
             prices = {
-                stamp_id: f"{price:.3f}"
+                stamp_id: f"{price * factor:.3f}"
                 for stamp_id, price in self._values_prices.items()
                 if price is not None
             }
@@ -933,7 +935,11 @@ class AddStampsDialog(BaseUI):
         """One stamp of the preview: name, face value and the price it will get."""
         stamp_id = int(stamp.get("id") or 0)
         price = self._values_prices.get(stamp_id)
-        paid = price if self._values_use_face else None
+        paid = (
+            price * self.__quantity()
+            if self._values_use_face and price is not None
+            else None
+        )
         return ft.Container(
             padding=ft.Padding.symmetric(horizontal=4, vertical=5),
             content=ft.Row(
@@ -1004,6 +1010,19 @@ class AddStampsDialog(BaseUI):
             self.__values_error(_("collections.invalid_quantity"))
             return False, None
         return True, quantity
+
+    def __quantity(self) -> int:
+        """The factor the preview multiplies by; an invalid box reads as one."""
+        text = (self._values_quantity.value or "").strip()
+        try:
+            value = int(text)
+        except ValueError:
+            return 1
+        return value if value >= 1 else 1
+
+    def _on_quantity_change(self, event: ft.ControlEvent) -> None:
+        """Repaint the prices when the quantity changes: the paid one is a total."""
+        self._render_values()
 
     def _render_values(self) -> None:
         """Paint the series, the converted prices and the counts of the step."""

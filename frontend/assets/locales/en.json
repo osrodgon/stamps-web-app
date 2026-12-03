@@ -209,7 +209,7 @@
         "stamp_column": "Stamp",
         "face_value_column": "Face value",
         "price_from_face": "Paid price = face value",
-        "face_value_note": "The face value is read as euros when it is written in euros, and converted when it is in pesetas (166.386 per euro); anything else is left without a price.",
+        "face_value_note": "The face value is read as euros when it is written in euros and converted when it is in pesetas (166.386 per euro); several values on one face (20 + 5 pta) are added up, the paid price is the face value times the quantity, and anything else is left without a price.",
         "already_complete": "Already complete",
         "show_stamps": "Show its stamps",
         "hide_stamps": "Hide its stamps",

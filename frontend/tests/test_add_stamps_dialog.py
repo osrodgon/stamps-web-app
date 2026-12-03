@@ -522,9 +522,25 @@ class TestTheValuesStep(DialogTest):
             condition_type=1,
             location=3,
             quantity=2,
-            prices={12: "0.006", 13: "0.030"},
+            prices={12: "0.012", 13: "0.060"},
         )
         on_added.assert_called_once_with(3, 0)
+
+    async def test_the_quantity_multiplies_the_paid_price(
+        self, dialog, service
+    ) -> None:
+        await self.open_step(
+            dialog, service, [Catalogue.stamp(12, face_value="1 pta")]
+        )
+        dialog._values_quantity.value = "2"
+
+        dialog._on_quantity_change(None)
+
+        assert "€0.012" in " · ".join(Texts.of(dialog._values_list))
+
+        await dialog._write_values(None)
+
+        assert service.add_issue.await_args.kwargs["prices"] == {12: "0.012"}
 
     async def test_the_switch_off_sends_no_prices(self, dialog, service) -> None:
         await self.open_step(

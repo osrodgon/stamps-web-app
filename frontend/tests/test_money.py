@@ -66,6 +66,27 @@ class TestTheCatalogueFaceValue:
         assert Money.from_face_value("40 pta (0,24 €)") == Decimal("0.240")
         assert Money.from_face_value("200 pta (1,20 €)") == Decimal("1.200")
 
+    def test_a_sum_of_pesetas_is_added_up(self) -> None:
+        assert Money.from_face_value("20 + 5 pta") == Decimal("0.150")
+        assert Money.from_face_value("17 + 5 pta") == Decimal("0.132")
+        assert Money.from_face_value("1 pta + 5 pta") == Decimal("0.036")
+        assert Money.from_face_value("7+12+17+30+35+45 pta") == Decimal("0.877")
+
+    def test_a_bare_sum_is_read_as_pesetas(self) -> None:
+        assert Money.from_face_value("20 + 5") == Decimal("0.150")
+        assert Money.from_face_value("1 + 1") == Decimal("0.012")
+
+    def test_peseta_centimos_are_hundredths_of_a_peseta(self) -> None:
+        assert Money.from_face_value("25 cts") == Decimal("0.002")
+        assert Money.from_face_value("40 cts + 10 cts") == Decimal("0.003")
+        assert Money.from_face_value("1,40 pta + 40 cts") == Decimal("0.011")
+
     def test_a_value_that_is_not_money_has_no_price(self) -> None:
-        for text in ("25 cts", "Falta valor facial", "Tarifa A", ""):
+        for text in (
+            "6 cuartos",
+            "Falta valor facial",
+            "Tarifa A",
+            "1,35 x 2 + 1,45 x 2",
+            "",
+        ):
             assert Money.from_face_value(text) is None, text

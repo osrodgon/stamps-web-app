@@ -23,10 +23,14 @@ FACE_EURO = re.compile(
 )
 """The euro figure of a catalogue face value, wherever it is written."""
 
-FACE_PESETA = re.compile(
-    r"(?P<amount>\d+(?:[.,]\d+)?)\s*(?:ptas?|pts?)\b", re.IGNORECASE
+FACE_TOKEN = re.compile(
+    r"(?P<amount>\d+(?:[.,]\d+)?)|(?P<unit>ptas?|pts?|cts?)",
+    re.IGNORECASE,
 )
-"""The peseta figure of a face value; ``25 cts`` is not one of these."""
+"""The numbers and the currency of a face value, in the order they are written."""
+
+FACE_SUM = re.compile(r"[\d.,+\sy]+", re.IGNORECASE)
+"""A bare sum — `20 + 5`, `1 + 1` — whose unit the catalogue left implicit."""
 
 
 class Money:
@@ -59,21 +63,59 @@ class Money:
     def from_face_value(cls, text: str) -> Optional[Decimal]:
         """The euros a catalogue face value is worth, or None when it is not money.
 
-        The catalogue writes face values as ``1 pta``, ``0,26 €``, ``4,60 euros``
-        and even ``40 pta (0,24 €)``; the euro wins when both are written, because
-        it is the figure the catalogue already worked out. A value that is neither
-        (``25 cts``, ``Falta valor facial``, ``Tarifa A``) answers None and the
-        copy is created without a price, which the collector fills in later.
+        The catalogue writes face values as ``1 pta``, ``0,26 €``, ``4,60 euros``,
+        ``40 pta (0,24 €)`` and sometimes as a sum — ``20 + 5 pta``, ``40 cts +
+        10 cts``, ``7+12+17+30+35+45 pta`` — whose values are added up. The euro
+        wins when both currencies are written, because it is the figure the
+        catalogue already worked out. A value that is not money (``6 cuartos``,
+        ``Falta valor facial``, ``Tarifa A``) answers None and the copy is created
+        without a price, which the collector fills in later.
         """
         euro = FACE_EURO.search(text or "")
         if euro is not None:
             amount = Decimal(euro.group("amount").replace(",", "."))
             return amount.quantize(cls.THIRD, rounding=ROUND_HALF_UP)
 
-        peseta = FACE_PESETA.search(text or "")
-        if peseta is not None:
-            amount = Decimal(peseta.group("amount").replace(",", "."))
-            return (amount / cls.PESETAS_PER_EURO).quantize(
+        pesetas = cls.__pesetas_sum(text or "")
+        if pesetas is not None:
+            return (pesetas / cls.PESETAS_PER_EURO).quantize(
                 cls.THIRD, rounding=ROUND_HALF_UP
             )
         return None
+
+    @classmethod
+    def __pesetas_sum(cls, text: str) -> Optional[Decimal]:
+        """The pesetas a face value adds up to, or None when it names none.
+
+        The unit is written once and applies to the amounts before it: in
+        ``20 + 5 pta`` both are pesetas and in ``40 cts + 10 cts`` both are
+        céntimos, which are hundredths of a peseta. A trailing amount with no unit
+        takes the last unit seen (``1 pta + 5``); a bare sum of numbers
+        (``20 + 5``, ``1 + 1``) is read as pesetas, which is what the old face
+        values mean. A text with anything else (``1,35 x 2``) is not read.
+        """
+        total = Decimal("0")
+        pending: list[Decimal] = []
+        unit: Optional[Decimal] = None
+        for token in FACE_TOKEN.finditer(text):
+            amount = token.group("amount")
+            if amount is not None:
+                pending.append(Decimal(amount.replace(",", ".")))
+                continue
+            name = token.group("unit").lower()
+            unit = (
+                Decimal("1")
+                if name.startswith(("pta", "pt"))
+                else Decimal("0.01")
+            )
+            for value in pending:
+                total += value * unit
+            pending = []
+
+        if unit is None:
+            if pending and FACE_SUM.fullmatch(text.strip()):
+                return sum(pending, Decimal("0"))
+            return None
+        for value in pending:
+            total += value * unit
+        return total

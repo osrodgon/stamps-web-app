@@ -209,7 +209,7 @@
         "stamp_column": "Sello",
         "face_value_column": "Facial",
         "price_from_face": "Precio pagado = facial",
-        "face_value_note": "El facial se toma tal cual si ya está en euros y se convierte si está en pesetas (166,386 por euro); lo que no es dinero se queda sin precio.",
+        "face_value_note": "El facial se toma tal cual si ya está en euros y se convierte si está en pesetas (166,386 por euro); si trae varios valores (20 + 5 pta) se suman, el pagado es el facial por la cantidad, y lo que no es dinero se queda sin precio.",
         "already_complete": "Ya completa",
         "show_stamps": "Ver sus sellos",
         "hide_stamps": "Ocultar sus sellos",

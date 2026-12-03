@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-03): **backend 2.095 · frontend 1.098**. The tree is uncommitted.
+Suites at the last run (2026-12-03): **backend 2.095 · frontend 1.102**. The tree is uncommitted.
 
 ---
 
@@ -354,11 +354,12 @@ blur did not fire. `Money` lives in `core/money.py`; 10 tests, frontend **1.087*
 
 And **adding a series with its copies** (2026-12-03): «Añadir la serie» opens a step that asks
 condition, location and quantity once and previews the paid price from each stamp's face value
-(pesetas converted; euros read as they are; what is not money stays empty). One bulk write
+(pesetas converted, sums added up; euros read as they are; what is not money stays empty),
+multiplied by the quantity: two copies of a 1 pta stamp are 0.012 €. One bulk write
 creates the copies with those values, and the endpoint accepts `condition_type`, `location`,
 `quantity` and a `prices` map. The preview lists 100 stamps and the write covers the whole
-series, so a long series is still one request. Tests: 9 in the dialog step, the service and the
-endpoint; frontend **1.098**.
+series, so a long series is still one request. Tests: 10 in the dialog step, the service and the
+endpoint; frontend **1.102**.
 
 ### Platform, data and deployment (2026-11-27 → 2026-11-30)
 

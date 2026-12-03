@@ -1475,7 +1475,8 @@ reproduced in a throwaway database, then implemented; the checklist entry is D5b
 - The add dialog's «Add the series» opens a step with the condition, the location, the quantity
   (1 by default) and a switch for the paid price; the step lists the missing stamps and the price
   each will get from its face value. The step replaces the old big-series confirmation: it is
-  the confirmation.
+  the confirmation. The paid price of each row is the face value (its pta/cts values added up) times the
+  quantity, in the preview and in the write.
 - `Money.from_face_value` reads `1 pta`, `0,26 €`, `4,60 euros` and `40 pta (0,24 €)` (the euro
   wins), and leaves `25 cts` or `Tarifa A` without a price. `CatalogueService.add_issue` sends the
   shared values and a `prices` map; `POST /collections/<pk>/items/bulk/` accepts `condition_type`,
@@ -1483,7 +1484,7 @@ reproduced in a throwaway database, then implemented; the checklist entry is D5b
 - The preview stops at 100 rows and says how many more; the write covers the whole series, so a
   long series is still one request (and the endpoint's 500-stamp cap answers 400 before writing).
 - Locale keys added in `frontend/assets/locales/{en,es}.json`. Tests: 8 in the dialog step, the
-  service and the endpoint; frontend **1.098**.
+  service and the endpoint; frontend **1.102**.
 
 ### The paid price in pesetas (2026-12-03)
 
