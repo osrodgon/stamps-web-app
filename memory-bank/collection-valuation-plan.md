@@ -1,7 +1,7 @@
 # Collection valuation — implementation plan (V1–V6)
 
-**Planned 2026-12-03.** V1–V4 are done (the summary and its two paginated lists on the backend, the
-band and the collapsed bar on the frontend); V5–V6 are pending. Mockups and their PNGs:
+**Planned 2026-12-03.** V1–V5 are done (the summary and its two paginated lists, the band, the
+collapsed bar and the open card with both tables); V6 is pending. Mockups and their PNGs:
 `mockups/collections-valuation.html`
 (the collapsed bar), `mockups/collections-valuation-expanded.html` (the open card with the two
 tables and paginators).
@@ -260,9 +260,26 @@ New keys under `collections` in `frontend/assets/locales/{en,es}.json`: `valuati
 
 ### V5 — Frontend open card
 
-- The breakdown, the series table and paginator, the stamp table and paginator; lazy loading; empty
-  and unpriced states; i18n keys; tests.
-- **Done when**: the expanded mock matches the app at 1440 and 1024; the totals agree with the band.
+- **Done 2026-12-03**: `CollectionValuationService` gained `series_page` and `stamps_page` (query
+  string, JWT); the card is filled under the condition breakdown with the split line (`12 series · 5
+  complete copies · 93 stamps · 44 loose`, *ordered by value*), the **series table** (copies, stamps,
+  loose, value, paid, signed difference in green/red) and its paginator, a foot with the coverage,
+  the **stamp table** (stamp, series, condition in the active language, quantity, value) and its
+  paginator, and the closing foot with the two notes and the three collection totals. `ValuationTable`
+  (`components/collection/valuation_table.py`) holds the header/cell layout both tables share.
+  `TablePagination` offers 10/25/50 per page. Both lists load lazily on first open, in parallel, and
+  keep their page while the card is open; a page or size change asks only for that list. Empty,
+  loading and failed states each say so; an unvalued copy is an amber `—`. 31 tests more (service 4,
+  card 13, table 4, page 7, paginator 3 — page 67→74), frontend **1,154**; no backend change.
+- **The card must not reload itself** (found while checking it): a fresh `TablePagination` echoes the
+  page size it was built with when it mounts, and the card read that echo as a choice and rebuilt
+  itself — a fetch loop with the paginators flashing. The paginator now ignores a dropdown event
+  whose value is already its size (and a blank one), and the card is painted once the two lists have
+  answered, with a loading line while they travel; page and size changes rebuild it once.
+- **Checked in Chromium** at 1440 and 1024 with the real collection 9 (2 series, 6 distinct stamps,
+  10 physical copies, 8 valued, 2 without condition): both tables, the split line, the two feet and
+  the totals agree with the band, and no request repeats after the first pair. The collapsed bar and
+  the close-out are V6's.
 
 ### V6 — Close-out
 

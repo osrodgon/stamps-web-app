@@ -45,6 +45,10 @@ The five that cost the most time, so they are not rediscovered:
   collection screens, `--dd-plate` in DataDesk): on white the perforation disappears.
 - **A loose piece of UI is a component**, not a helper: `components/` is the library, and a
   component reused in three screens is still one component.
+- **A fresh `TablePagination` echoes its page size when it mounts.** If the screen that hosts it
+  treats that event as a choice and rebuilds itself, it builds another paginator — a fetch loop
+  with the controls flashing. The paginator now ignores a value equal to its size (and a blank
+  one); a screen that rebuilds its card should also paint it once the lists have answered.
 
 ### Django Best Practices
 - **REST API Design**: Following REST conventions with proper HTTP methods and status codes
