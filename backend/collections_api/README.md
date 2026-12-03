@@ -165,6 +165,7 @@ that is not the caller's answers **404**, and a request without a token **403**.
 | `POST` | `/collections/{id}/items/bulk/` | Adds many: one stamp, one series or one whole year. |
 | `GET` | `/collections/{id}/valuation/` | The catalogue value of the copies, by condition, and what was paid. |
 | `GET` | `/collections/{id}/valuation/series/` | One page of the series' valuation, by value. |
+| `GET` | `/collections/{id}/valuation/stamps/` | One page of the copies' valuation, by value. |
 | `GET` | `/collections/{id}/catalogue/issues/` | The catalogue: every series with stamps, with how many the collection owns. |
 | `GET` | `/collections/{id}/catalogue/issues/{issue_id}/` | One series of the catalogue, owned or not. |
 
@@ -271,6 +272,20 @@ series, ordered by `value` descending (nulls last) and then name and id. Each ro
 - The pagination block is the collection lists' one (`sort_by`, `order`, `page`,
   `page_size`, `total`, `has_more`); `pageSize=0` means all. The page costs the same
   three queries as the summary.
+
+`GET /collections/{id}/valuation/stamps/?page=1&pageSize=25` returns one page of the
+copies, ordered by `value` descending (nulls last), then stamp name and id. Each row
+carries `stamp`, `name`, `issue`, `issue_name`, `year`, `condition_type`
+(`id`/`name`/`name_en`, or null), `kind` (`new`, `used` or null), `quantity`,
+`unit_value` and `value`:
+
+- The value is the condition's catalogue price times the quantity. A copy whose
+  condition is not new/used, or whose price is missing, has `unit_value` and `value`
+  `null`, keeps its `kind` when the condition is new/used, and goes after the valued
+  ones.
+- The pagination is the same block; `pageSize=0` means all, default 25. The page costs
+  **two queries**: the condition labels and the copies with their stamp, series and
+  condition.
 
 ### The catalogue the dialog browses
 

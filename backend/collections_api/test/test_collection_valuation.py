@@ -41,6 +41,10 @@ class Api:
         return f"{Api.url(collection_id)}series/"
 
     @staticmethod
+    def stamps_url(collection_id: int) -> str:
+        return f"{Api.url(collection_id)}stamps/"
+
+    @staticmethod
     def headers(user) -> dict:
         return {"HTTP_AUTHORIZATION": f"JWT {JwtToken().create(user)['token']}"}
 
@@ -446,5 +450,137 @@ class TestTheSeriesEndpoint:
 
     def test_without_a_token_is_403(self, api_client, valuation):
         response = api_client.get(Api.series_url(valuation["collection"].pk))
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+class TestTheStampsPage:
+    """One row per copy, with its condition, quantity and price."""
+
+    def test_the_rows_carry_the_unit_and_total_value(self, valuation):
+        page = CollectionValuationService().stamps_page(valuation["collection"])
+
+        first = page["stamps"][0]
+        assert first["name"] == "A1"
+        assert first["quantity"] == 2
+        assert first["unit_value"] == Decimal("10.000")
+        assert first["value"] == Decimal("20.000")
+        assert first["kind"] == "new"
+        assert first["condition_type"] == {
+            "id": valuation["new"].pk,
+            "name": "Nuevo",
+            "name_en": "New",
+        }
+
+    def test_an_unpriced_copy_keeps_its_condition_but_no_value(self, valuation):
+        page = CollectionValuationService().stamps_page(valuation["collection"])
+        row = next(row for row in page["stamps"] if row["name"] == "B2")
+
+        assert row["kind"] == "used"
+        assert row["condition_type"]["name"] == "Usado"
+        assert row["unit_value"] is None
+        assert row["value"] is None
+
+    def test_an_unmapped_condition_has_no_kind(self, valuation):
+        page = CollectionValuationService().stamps_page(valuation["collection"])
+        row = next(row for row in page["stamps"] if row["name"] == "C1")
+
+        assert row["kind"] is None
+        assert row["condition_type"]["name"] == "Mint"
+        assert row["value"] is None
+
+    def test_the_rows_are_ordered_by_value_and_nulls_go_last(self, valuation):
+        page = CollectionValuationService().stamps_page(valuation["collection"])
+
+        assert [row["name"] for row in page["stamps"]] == [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+        ]
+
+    def test_the_values_add_up_to_the_summary(self, valuation):
+        summary = CollectionValuationService().summary(valuation["collection"])
+        page = CollectionValuationService().stamps_page(valuation["collection"])
+        total = sum(
+            row["value"] for row in page["stamps"] if row["value"] is not None
+        )
+
+        assert total == summary["value"]
+
+    def test_a_page_slices_and_says_how_much_is_left(self, valuation):
+        first = CollectionValuationService().stamps_page(
+            valuation["collection"], page=1, page_size=2
+        )
+        second = CollectionValuationService().stamps_page(
+            valuation["collection"], page=2, page_size=2
+        )
+
+        assert [row["name"] for row in first["stamps"]] == ["A1", "A2"]
+        assert first["pagination"]["total"] == 5
+        assert first["pagination"]["has_more"] is True
+        assert [row["name"] for row in second["stamps"]] == ["B1", "B2"]
+        assert second["pagination"]["has_more"] is True
+
+    def test_a_page_size_of_zero_returns_all(self, valuation):
+        page = CollectionValuationService().stamps_page(
+            valuation["collection"], page=1, page_size=0
+        )
+
+        assert len(page["stamps"]) == 5
+        assert page["pagination"]["has_more"] is False
+
+    def test_an_empty_collection_answers_an_empty_page(self, collections_table):
+        page = CollectionValuationService().stamps_page(collections_table[2])
+
+        assert page["stamps"] == []
+        assert page["pagination"]["total"] == 0
+
+    def test_the_cost_is_two_queries(self, valuation, django_assert_num_queries):
+        with django_assert_num_queries(2):
+            CollectionValuationService().stamps_page(valuation["collection"])
+
+
+class TestTheStampsEndpoint:
+    def test_it_answers_a_page_of_stamps(
+        self, api_client, valuation, users_table
+    ):
+        response = api_client.get(
+            Api.stamps_url(valuation["collection"].pk) + "?page=1&pageSize=2",
+            **Api.headers(users_table[0]),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()["data"]
+        assert [row["name"] for row in data["stamps"]] == ["A1", "A2"]
+        assert data["stamps"][0]["unit_value"] == "10.000"
+        assert data["stamps"][0]["value"] == "20.000"
+        assert data["pagination"]["page_size"] == 2
+        assert data["pagination"]["total"] == 5
+        assert data["pagination"]["has_more"] is True
+
+    def test_the_default_page_size_is_twenty_five(
+        self, api_client, valuation, users_table
+    ):
+        response = api_client.get(
+            Api.stamps_url(valuation["collection"].pk),
+            **Api.headers(users_table[0]),
+        )
+
+        assert response.json()["data"]["pagination"]["page_size"] == 25
+
+    def test_a_foreign_collection_is_404(
+        self, api_client, collections_table, users_table
+    ):
+        response = api_client.get(
+            Api.stamps_url(collections_table[1].pk),
+            **Api.headers(users_table[0]),
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_without_a_token_is_403(self, api_client, valuation):
+        response = api_client.get(Api.stamps_url(valuation["collection"].pk))
 
         assert response.status_code == status.HTTP_403_FORBIDDEN

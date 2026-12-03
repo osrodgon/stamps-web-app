@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-03): **backend 2.124 · frontend 1.102**. The tree is uncommitted.
+Suites at the last run (2026-12-03): **backend 2.137 · frontend 1.102**. The tree is uncommitted.
 
 ---
 
@@ -50,8 +50,8 @@ log: `archive/datadesk-implementation-plan.md`.
       row, and **opening the valuation hides the collection's series list, filters and paginator**
       (the card takes their place; closing it brings them back). The coverage («80 de 93 sellos
       valorados») and the unpriced copies stay visible. The current `catalogue` in the band is MNH
-      only, ignores quantity and condition, and does not say what is unpriced. **V1–V2 done** (the
-      valuation summary and its paginated series, 29 tests); V3–V6 pending. The plan is
+      only, ignores quantity and condition, and does not say what is unpriced. **V1–V3 done** (the
+      valuation summary and its paginated series and stamps, 42 tests); V4–V6 pending. The plan is
       `memory-bank/collection-valuation-plan.md`.
 - [ ] **B3b-2 — the three sizes the series screen still owes the design** (deferred 2026-11-27 on
       purpose, revisit with real data): a **numbered paginator** (`TablePagination` is the house

@@ -162,6 +162,100 @@ class CollectionValuationService:
             },
         }
 
+    def stamps_page(
+        self, collection: Any, page: int = 1, page_size: int = 25
+    ) -> dict[str, Any]:
+        """One page of the copies, valued one by one.
+
+        Args:
+            collection: the collection to read; already the caller's.
+            page: 1-based page number.
+            page_size: stamps per page; 0 means all.
+
+        Returns:
+            `{"stamps": [...], "pagination": {...}}`, ordered by value descending
+            (nulls last) and then by stamp name and id. A copy without a new/used
+            condition or without its price has null unit and value.
+        """
+        page = max(1, page)
+        page_size = max(0, page_size)
+        items = self.__items(collection)
+        if not items:
+            return {
+                "stamps": [],
+                "pagination": {
+                    "sort_by": "value",
+                    "order": "desc",
+                    "page": page,
+                    "page_size": page_size,
+                    "total": 0,
+                    "has_more": False,
+                },
+            }
+
+        kinds = ConditionKinds.map()
+        rows = []
+        for item in items:
+            kind = kinds.get(item.condition_type_id)
+            price = self.__price(item, kind)
+            quantity = self.__quantity(item)
+            rows.append(
+                {
+                    "stamp": item.stamp_id,
+                    "name": item.stamp.name,
+                    "issue": item.stamp.issue_id,
+                    "issue_name": item.stamp.issue.name,
+                    "year": item.stamp.issue.year.year,
+                    "condition_type": self.__condition(item),
+                    "kind": kind,
+                    "quantity": quantity,
+                    "unit_value": (
+                        self.__decimal(price) if price is not None else None
+                    ),
+                    "value": (
+                        self.__decimal(price * quantity)
+                        if price is not None
+                        else None
+                    ),
+                }
+            )
+
+        rows.sort(
+            key=lambda row: (
+                row["value"] is None,
+                -(row["value"] or Decimal("0")),
+                row["name"].casefold(),
+                row["stamp"],
+            )
+        )
+        total = len(rows)
+        start = (page - 1) * page_size if page_size else 0
+        page_rows = rows[start : start + page_size] if page_size else rows
+
+        return {
+            "stamps": page_rows,
+            "pagination": {
+                "sort_by": "value",
+                "order": "desc",
+                "page": page,
+                "page_size": page_size,
+                "total": total,
+                "has_more": bool(page_size and start + page_size < total),
+            },
+        }
+
+    @staticmethod
+    def __condition(item: CollectionItem) -> Optional[dict[str, Any]]:
+        """The condition of the copy, as the screen names it, or null."""
+        condition = item.condition_type
+        if condition is None:
+            return None
+        return {
+            "id": condition.pk,
+            "name": condition.name,
+            "name_en": condition.name_en,
+        }
+
     # ------------------------------------------------------------------
     # Reading and grouping
     # ------------------------------------------------------------------
@@ -175,6 +269,7 @@ class CollectionValuationService:
                 "stamp__issue",
                 "stamp__issue__year",
                 "stamp__issue__country",
+                "condition_type",
             )
         )
 
