@@ -8,10 +8,11 @@ three collection screens for a normal user. **DataDesk** (`backend/datadesk/`) i
 server-rendered UI over the same database, at `/datadesk/` behind `DATADESK_ENABLED`, for
 maintaining the catalogue by hand.
 
-## Where we are (2026-12-02)
+## Where we are (2026-12-03)
 
-- Suites: **backend 2.089 · frontend 1.077**, both green. `manage.py check` and `spectacular` clean.
-- **New in the tree**: the **dashboard v3** (the catalogue measured: percentages and bars per
+- Suites: **backend 2.089 · frontend 1.087**, both green. `manage.py check` and `spectacular` clean.
+- **New in the tree**: the **paid price in pesetas** (`3p` → `0.018 €`, `Money` in
+  `core/money.py`), the **dashboard v3** (the catalogue measured: percentages and bars per
   column, `datadesk/health.py`, no new queries) and the **prices session start** (a year or one
   series, `?year=` / `?q=`; `?all=1` now travels with the arrows). Also `/datadesk/prices/`
   (S39, the catalogue-price entry screen, with the `DATADESK_CATALOGUE_EDITION` badge) and
@@ -63,6 +64,9 @@ Pick from `progress.md`. In the order that costs least for what it gives:
   a set is not the sum of its listings, but the book does add up.
 - **A new copy is dated at the first day of the quarter after its series' date**
   (`CollectionItem.save()`, `AcquisitionDate`). It follows the series, not the clock.
+- **The paid price is euros, but pesetas are read**: `3p`, `3 ptas` and `3 pesetas` in a copy's
+  Paid field are converted at 166.386 and stored with the three decimals the model has
+  (`Money`, `core/money.py`); leaving the field rewrites the amount in euros.
 - **Condition and location are bilingual**: `name` is the Spanish label, `name_en` optional; the
   screens read them with `core/names.py` (`LocalizedName`), which falls back to `name`, and sort
   them with `LocalizedName.key()` (lowercase, no accents).

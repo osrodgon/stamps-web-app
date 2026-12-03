@@ -502,6 +502,45 @@ class TestForm:
         assert card._payload() is None
         assert card._error.visible is True
 
+    def test_a_peseta_price_is_sent_in_euros(self):
+        card = Cards.build(Cards.ITEM)
+        card._start_edit(None)
+        card._paid.value = "3p"
+
+        payload = card._payload()
+
+        assert payload["price_paid"] == "0.018"
+
+    def test_a_broken_peseta_amount_is_refused(self):
+        card = Cards.build(Cards.ITEM)
+        card._start_edit(None)
+        card._paid.value = "3p5"
+
+        assert card._payload() is None
+        assert card._error.visible is True
+
+    def test_leaving_the_paid_field_rewrites_pesetas(self):
+        card = Cards.build(Cards.ITEM)
+        card._start_edit(None)
+        card._paid.value = "3,5p"
+        card._page.update.reset_mock()
+
+        card._convert_paid(None)
+
+        assert card._paid.value == "0.021"
+        assert card._page.update.called
+
+    def test_a_price_in_euros_is_left_as_typed(self):
+        card = Cards.build(Cards.ITEM)
+        card._start_edit(None)
+        card._paid.value = "12.50"
+        card._page.update.reset_mock()
+
+        card._convert_paid(None)
+
+        assert card._paid.value == "12.50"
+        assert not card._page.update.called
+
 
 class TestWrites:
     """The card sends and adopts what the API answered."""

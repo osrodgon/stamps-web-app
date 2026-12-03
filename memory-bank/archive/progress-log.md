@@ -1470,6 +1470,16 @@ reproduced in a throwaway database, then implemented; the checklist entry is D5b
 
 ## Completed
 
+### The paid price in pesetas (2026-12-03)
+
+- `Money` in `frontend/core/money.py` reads `3p`, `3 pta(s)`, `3 pts`, `3 peseta(s)`, with a
+  comma or a dot in the decimals, at the irrevocable 166.386 per euro, and rounds to the third
+  decimal: `3p` → `0.018`, `100p` → `0.601`, `166.386p` → `1.000`.
+- The copy's Paid field rewrites itself on blur, and `_payload` converts too, so Save or
+  Ctrl+Enter without a blur writes the same number. A plain number is still euros.
+- The card and the summary already format three decimals (`fmt_price`), so no API, model or
+  locale change; 6 unit tests and 4 card tests, frontend **1,087**.
+
 ### The price session starts where you say (2026-12-02)
 
 - `PriceQueue.years()` (years of the active queue with their counts), `.first_from(year)`
