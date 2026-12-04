@@ -325,6 +325,22 @@ class TestWhereTheSessionStarts:
         assert answer.status_code == 302
         assert answer["Location"] == SERIES_URL.format(pk=catalogue["stamp_gap"].pk)
 
+    def test_a_search_by_stamp_name_finds_its_series(
+        self, staff_client, catalogue
+    ) -> None:
+        Stamp.objects.create(
+            issue=catalogue["priced"],
+            name="Castillo",
+            face_value="1",
+            market_value_mnh=Decimal("1.00"),
+            market_value_used=Decimal("0.50"),
+        )
+
+        answer = staff_client.get(PRICES_URL + "?q=Castillo")
+
+        assert answer.status_code == 302
+        assert answer["Location"] == SERIES_URL.format(pk=catalogue["priced"].pk)
+
     def test_a_search_by_code_finds_the_series(self, staff_client, catalogue) -> None:
         answer = staff_client.get(PRICES_URL + "?q=3003")
 

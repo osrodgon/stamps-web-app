@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional
 
 from django.db.models import Count, Exists, OuterRef, Q, QuerySet
 
+from datadesk.search import IssueSearch
 from datadesk.service import Issue, issue_queryset
 from stamps_api.models import Stamp
 
@@ -127,12 +128,12 @@ class PriceQueue:
         ]
 
     def search(self, query: str, limit: int = SEARCH_LIMIT) -> List[Issue]:
-        """Series whose name or stamps' catalogue code contains what was typed.
+        """Series whose name, stamp name or stamps' code contains what was typed.
 
         The search runs over the whole catalogue, not over the queue: a series
         already priced is exactly the one somebody wants to correct. The codes
         are the stamps' Edifil and Fesofi, which is how a series is found when its
-        name is not remembered.
+        name is not remembered; a stamp's name is the other way in (2026-12-04).
         """
         text = query.strip()
         if not text:
@@ -144,7 +145,9 @@ class PriceQueue:
                 )
             )
         )
-        queryset = issue_queryset().filter(Q(name__icontains=text) | by_code)
+        queryset = issue_queryset().filter(
+            IssueSearch.condition(text) | by_code
+        )
         return list(queryset[:limit])
 
     def position(self, issue: Issue) -> dict[str, Optional[int]]:

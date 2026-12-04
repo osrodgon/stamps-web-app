@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-03)
 
-- Suites: **backend 2.131 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.143 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
 - **New in the tree**: the **collection valuation** (the band on the condition-aware value, the
   collapsed bar and the card with its two paginated tables), **adding a series with its copies**
   (condition, location, quantity and the face-value price chosen once in the add dialog, times the
@@ -62,6 +62,11 @@ Pick from `progress.md`. In the order that costs least for what it gives:
   the series behind it. No new queries, and no per-queue cards.
 - **A price session's start is not a filter**: `?year=` and `?q=` choose where the session opens
   and `?all=1` travels with the arrows and the save; the counter keeps counting the whole queue.
+- **A DataDesk search looks at stamp names and ignores accents** (2026-12-04): `IssueSearch`
+  (`datadesk/search.py`) chooses `unaccent` on PostgreSQL and builds the stamp-name subquery; the
+  workbench `q`, the prices finder and the research box use it. Research only resolves a stamp name
+  to its series when exactly one series holds it, and leaves a name that already names a series
+  alone.
 - **A series' catalogue price is the sum of its stamps** (the price screen, 2026-12-01): the screen
   offers it and the editor can override it. The AI API's `valuation` of a series stays `null` —
   a set is not the sum of its listings, but the book does add up.

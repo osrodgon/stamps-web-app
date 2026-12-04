@@ -236,6 +236,50 @@ class TestTheBatch:
         assert "name" not in facts
         assert stamps == {series["stamp"].pk}
 
+    def test_a_stamp_name_researches_its_series(
+        self, staff_client, series, answer
+    ) -> None:
+        """The box takes a stamp's name and the pipeline is asked about its series."""
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(
+                RESEARCH_URL,
+                {"action": "research", "name": "Alcázar", "date": "", "code": ""},
+            )
+
+        research.return_value.research.assert_called_once_with(
+            "Castillos", "", ""
+        )
+
+    def test_a_series_name_is_not_rewritten(
+        self, staff_client, series, answer
+    ) -> None:
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(
+                RESEARCH_URL,
+                {"action": "research", "name": "Castillos", "date": "", "code": ""},
+            )
+
+        research.return_value.research.assert_called_once_with(
+            "Castillos", "", ""
+        )
+
+    def test_a_stamp_name_in_the_batch_researches_its_series(
+        self, staff_client, series, answer
+    ) -> None:
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "Alcázar"}),
+                content_type="application/json",
+            )
+
+        research.return_value.research.assert_called_once_with(
+            "Castillos", "", ""
+        )
+
     def test_an_unmatched_name_is_skipped_not_created(
         self, staff_client, answer
     ) -> None:
