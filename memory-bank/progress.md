@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-03): **backend 2.143 · frontend 1.154**. The tree is uncommitted.
+Suites at the last run (2026-12-03): **backend 2.152 · frontend 1.154**. The tree is uncommitted.
 
 ---
 
@@ -153,7 +153,10 @@ type scale, stamp delete, new reference row, moving between series, polishing) �
 pane, "see affected series", the window fitting again, adding a stamp to a series, formats,
 colours in the pane, the order inside a date, one control look, our own calendar). And the search
 (2026-12-04): the workbench, the prices finder and the research box find a series by a stamp's name
-too, and ignore accents (`IssueSearch`; 12 tests, backend **2,143**).
+too, and ignore accents (`IssueSearch`; 12 tests). And the stamps of a series go in catalogue
+order (2026-12-04): `StampOrder` sorts naturally by **Fesofi**, falling back to **Edifil**, and
+understands alphanumeric codes such as `HB1234A`/`HB1234B`; the workspace, the prices screen and
+the research tables use it (9 tests, backend **2,152**).
 
 ### Buttons and air on the two new screens (2026-12-01, step C)
 

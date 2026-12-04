@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
 from django.utils.translation import gettext_lazy as _
+from datadesk.ordering import StampOrder
 from datadesk.texts import date_text
 
 from datadesk.write import create_lookup
@@ -285,7 +286,10 @@ class Creation:
                     "ticked": True,
                 }
             )
-        return rows
+        return sorted(
+            rows,
+            key=lambda row: StampOrder.key_for(row["edifil"], row["fesofi"]),
+        )
 
     def duplicate(self) -> Optional[Issue]:
         """The series that already has that name and year, if any.
@@ -449,7 +453,10 @@ class Proposal:
                     "ticked": match is not None,
                 }
             )
-        return rows
+        return sorted(
+            rows,
+            key=lambda row: StampOrder.key_for(row["edifil"], row["fesofi"]),
+        )
 
     def gaps(self) -> List[Dict[str, Any]]:
         """What no source backs, as the API reported it."""

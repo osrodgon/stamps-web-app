@@ -15,6 +15,7 @@ from django.db.models.functions import Coalesce, Length, NullIf
 from django.utils.translation import gettext_lazy as _
 
 from datadesk.images import ImageIndex, has_picture, image_index
+from datadesk.ordering import StampOrder
 from datadesk.registry import get_lookup
 from datadesk.search import IssueSearch
 from datadesk.texts import date_text
@@ -459,7 +460,11 @@ def serialize_issue(issue: Issue) -> dict[str, Any]:
 
 
 def stamp_queryset(issue_id: int) -> QuerySet[Stamp]:
-    """Returns the stamps of one issue, colors included, without N+1."""
+    """Returns the stamps of one issue, colors included, without N+1.
+
+    The order is the database's; the screens call ``stamps_in_catalogue_order``
+    instead, which sorts by the catalogue code.
+    """
     return (
         Stamp.objects.filter(issue_id=issue_id)
         .prefetch_related("colors")
@@ -467,16 +472,22 @@ def stamp_queryset(issue_id: int) -> QuerySet[Stamp]:
     )
 
 
+def stamps_in_catalogue_order(issue_id: int) -> list[Stamp]:
+    """The stamps of one issue, Fesofi first and Edifil as the fallback."""
+    return StampOrder.sorted(stamp_queryset(issue_id))
+
+
 def stamp_rows(issue: Issue) -> list[dict[str, Any]]:
     """Returns the stamps of an issue, ready for the workspace grid.
 
-    The picture index is read once and shared by every row: the shared cache is
-    a file, and asking it 57 times costs more than walking the folders.
+    The rows come in catalogue order (Fesofi, then Edifil, naturally sorted) and
+    the picture index is read once and shared by every row: the shared cache is a
+    file, and asking it 57 times costs more than walking the folders.
     """
     index = image_index()
     return [
         serialize_stamp(stamp, issue, index=index)
-        for stamp in stamp_queryset(issue.pk)
+        for stamp in stamps_in_catalogue_order(issue.pk)
     ]
 
 

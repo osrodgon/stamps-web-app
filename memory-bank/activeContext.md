@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-03)
 
-- Suites: **backend 2.143 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.152 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
 - **New in the tree**: the **collection valuation** (the band on the condition-aware value, the
   collapsed bar and the card with its two paginated tables), **adding a series with its copies**
   (condition, location, quantity and the face-value price chosen once in the add dialog, times the
@@ -67,6 +67,11 @@ Pick from `progress.md`. In the order that costs least for what it gives:
   workbench `q`, the prices finder and the research box use it. Research only resolves a stamp name
   to its series when exactly one series holds it, and leaves a name that already names a series
   alone.
+- **The stamps of a series wear catalogue order** (2026-12-04): `StampOrder`
+  (`datadesk/ordering.py`) sorts by **Fesofi** first and **Edifil** as the fallback, naturally and
+  alphanumerically (`2` before `10`, `HB9A` before `HB10A`, `HB1234A` before `HB1234B`), with the
+  other code and the pk settling ties and the code-less last. The workspace grid, the prices rows
+  and the research tables use it; the order is the series', not the primary key's.
 - **A series' catalogue price is the sum of its stamps** (the price screen, 2026-12-01): the screen
   offers it and the editor can override it. The AI API's `valuation` of a series stays `null` —
   a set is not the sum of its listings, but the book does add up.
