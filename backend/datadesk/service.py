@@ -16,6 +16,7 @@ from django.utils.translation import gettext_lazy as _
 
 from datadesk.images import ImageIndex, has_picture, image_index
 from datadesk.registry import get_lookup
+from datadesk.search import IssueSearch
 from datadesk.texts import date_text
 from issues_api.models import Issue
 from stamps_api.models import Stamp
@@ -245,7 +246,7 @@ def filter_issues(queryset: QuerySet[Issue], filters: IssueFilters) -> QuerySet[
     if filters.year_max is not None:
         queryset = queryset.filter(year__year__lte=filters.year_max)
     if filters.q:
-        queryset = queryset.filter(name__icontains=filters.q)
+        queryset = queryset.filter(IssueSearch.condition(filters.q))
 
     for name, column in FILTER_FIELDS.items():
         value = getattr(filters, name)

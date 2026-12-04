@@ -17,6 +17,7 @@ from django.utils.translation import gettext_lazy as _
 
 from common.log.logger import Logger
 from datadesk.research import LookupResolver, Proposal, SeriesMatch
+from datadesk.search import IssueSearch
 from datadesk.views.envelope import JsonPostView, WriteError, written
 from datadesk.write import apply_changes
 from ai_api.services.research import SeriesResearch
@@ -38,8 +39,13 @@ class ResearchOneJsonView(JsonPostView, Logger):
             )
 
         # A line of digits is a code: a name search for "4604" would match the
-        # first title that happens to contain those digits.
+        # first title that happens to contain those digits. A stamp's name is
+        # resolved to its series before the pipeline is asked (2026-12-04).
         code = query if query.isdigit() else ""
+        if not code:
+            target = IssueSearch.series_for(query)
+            if target is not None:
+                query = target.name
         try:
             answer = SeriesResearch().research("" if code else query, "", code)
         except SourceNotFound as error:

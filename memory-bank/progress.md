@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-03): **backend 2.131 · frontend 1.154**. The tree is uncommitted.
+Suites at the last run (2026-12-03): **backend 2.143 · frontend 1.154**. The tree is uncommitted.
 
 ---
 
@@ -151,7 +151,9 @@ panel and batch commit · creating a series · clone and delete · typed lookup 
 with merge · dashboard queues · activity log and revert · close-out · visual waves S23–S28 (rings,
 type scale, stamp delete, new reference row, moving between series, polishing) · S29–S38 (picture
 pane, "see affected series", the window fitting again, adding a stamp to a series, formats,
-colours in the pane, the order inside a date, one control look, our own calendar).
+colours in the pane, the order inside a date, one control look, our own calendar). And the search
+(2026-12-04): the workbench, the prices finder and the research box find a series by a stamp's name
+too, and ignore accents (`IssueSearch`; 12 tests, backend **2,143**).
 
 ### Buttons and air on the two new screens (2026-12-01, step C)
 

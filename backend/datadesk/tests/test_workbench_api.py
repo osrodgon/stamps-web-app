@@ -184,6 +184,25 @@ class TestFilters:
 
         assert names(response) == ["Gamma"]
 
+    def test_a_stamp_name_finds_its_series(self, staff_client, grid_dataset) -> None:
+        """A term that only a stamp carries still answers with its series."""
+        response = staff_client.get(GRID_URL, {"q": "Sin facial"})
+
+        assert names(response) == ["Delta"]
+
+    def test_a_term_in_a_series_and_a_stamp_is_not_duplicated(
+        self, staff_client, grid_dataset
+    ) -> None:
+        """`pk__in`, not a join: the series' stamp count must not multiply."""
+        Stamp.objects.create(
+            issue=grid_dataset["delta"], name="Alfa", face_value="1"
+        )
+
+        payload = staff_client.get(GRID_URL, {"q": "Alfa"}).json()
+
+        assert payload["total"] == 2
+        assert sorted(row["name"] for row in payload["data"]) == ["Alfa", "Delta"]
+
     def test_country(self, staff_client, grid_dataset) -> None:
         spain = Country.objects.get(name="España")
 

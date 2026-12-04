@@ -21,6 +21,7 @@ from django.views.generic import TemplateView
 from common.log.logger import Logger
 from datadesk.mixins import DataDeskAccessMixin
 from datadesk.research import CodeRange, Creation, LookupResolver, Proposal, SeriesMatch
+from datadesk.search import IssueSearch
 from datadesk.service import Issue
 from datadesk.write import WriteError, apply_changes, create_series
 from ai_api.services.research import SeriesResearch
@@ -62,6 +63,12 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             return self.render_to_response(
                 {"stage": "ask", "error": _("Write the name of a series.")}
             )
+
+        # A stamp's name is how a series is remembered when its title is not: the
+        # research is asked about the series that holds it (2026-12-04).
+        target = IssueSearch.series_for(name)
+        if target is not None:
+            name = target.name
 
         try:
             answer = SeriesResearch().research(name, date, code)
