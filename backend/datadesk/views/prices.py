@@ -21,7 +21,7 @@ from django.views.generic import TemplateView
 
 from datadesk.mixins import DataDeskAccessMixin
 from datadesk.prices import PriceQueue, PriceTotals
-from datadesk.service import Issue, serialize_stamp, stamp_queryset
+from datadesk.service import Issue, serialize_stamp, stamps_in_catalogue_order
 from datadesk.texts import NumberText, date_text
 
 
@@ -76,7 +76,7 @@ class PricesView(DataDeskAccessMixin, TemplateView):
         if issue is None:
             return self.empty_context()
 
-        stamps = list(stamp_queryset(issue.pk))
+        stamps = stamps_in_catalogue_order(issue.pk)
         return {
             "issue": issue,
             "date_text": date_text(issue.date) if issue.date else "",
