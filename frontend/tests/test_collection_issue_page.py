@@ -12,6 +12,7 @@ import pytest
 
 from components.constants import PAGE_SCROLL_GUTTER
 from core.collection_names import CollectionNames
+from core.collection_state import CollectionListState
 from core.translations import _
 from pages.collection.collection_issue_page import CollectionIssuePage
 
@@ -583,3 +584,44 @@ class TestWrites(PageTest):
         view._item_service.delete_item = AsyncMock(return_value=response)
 
         assert await view._remove_item(4) is True
+
+class TestBackToValuation(PageTest):
+    """Opening a series from a valuation screen keeps the way back."""
+
+    BACK = (
+        "/collections/7/valuation/stamps?"
+        "name=Isabel&year=1975-1980&sort=name&completion=open&page=2&size=30"
+    )
+
+    @pytest.fixture
+    def valuation_page(self, page) -> CollectionIssuePage:
+        page.route = (
+            "/collections/7/issues/3?back="
+            + CollectionListState.encode_route(self.BACK)
+        )
+        return CollectionIssuePage(
+            page,
+            7,
+            3,
+            collection_service=MagicMock(),
+            item_service=MagicMock(),
+        )
+
+    def test_it_adds_a_valuation_step(self, valuation_page) -> None:
+        assert valuation_page._crumbs.text(2) == _("collections.valuation")
+
+    def test_back_goes_to_the_valuation_screen(self, valuation_page) -> None:
+        valuation_page._back_to_series()
+
+        valuation_page.main_page.run_task.assert_called()
+        assert valuation_page.main_page.run_task.call_args.args[1].startswith(
+            "/collections/7/valuation/stamps?"
+        )
+
+    def test_moving_to_another_series_keeps_the_way_back(
+        self, valuation_page
+    ) -> None:
+        route = valuation_page.series_route(5)
+
+        assert route.startswith("/collections/7/issues/5")
+        assert "back=" in route

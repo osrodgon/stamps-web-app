@@ -8,11 +8,11 @@ three collection screens for a normal user. **DataDesk** (`backend/datadesk/`) i
 server-rendered UI over the same database, at `/datadesk/` behind `DATADESK_ENABLED`, for
 maintaining the catalogue by hand.
 
-## Where we are (2026-12-03)
+## Where we are (2026-12-04)
 
 - Suites: **backend 2.206 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
 - **New in the tree**: the **collection valuation** (the band on the condition-aware value, the
-  collapsed bar and the card with its two paginated tables), **adding a series with its copies**
+  collapsed bar and the two screens for the series and the stamps), **adding a series with its copies**
   (condition, location, quantity and the face-value price chosen once in the add dialog, times the
   quantity), the **paid price in pesetas** (`3p` → `0.018 €`, `Money` in `core/money.py`), the
   **dashboard v3** (the catalogue measured: percentages and bars per column,
@@ -20,14 +20,16 @@ maintaining the catalogue by hand.
   `?year=` / `?q=`; `?all=1` now travels with the arrows). Also
   `/datadesk/prices/` (S39, the catalogue-price entry screen, with the `DATADESK_CATALOGUE_EDITION`
   badge) and `/datadesk/research/` (R2–R6: research a series by name, by Fesofi code or by a range,
-  review it and apply or create it).
+  review it and apply or create it). Closed today: the **stamps transfer** between series, the
+  **valuation's two screens** (V7–V9) and the search by stamp name without accents.
 - The working tree is **uncommitted** and carries a lot: the collection screens close-out, the
   bilingual condition/location tables, `Esc` and the acquisition date, D5b (migrations, backups,
   maintenance commands) and the fixes of the last two days.
 - Before committing: `git add` the **19 `backend/*/migrations/` folders** (they are untracked).
   In production, run `manage.py migrate --fake` **once** before the first deploy with migrations.
-- The only plan still open is `user-settings-plan.md` (E0–E6). Everything else that is pending is
-  listed in `progress.md`.
+- One plan is open: `user-settings-plan.md` (E0–E6). The valuation's two screens closed today
+  (V7–V9) and its plan is in `archive/`. Everything else that is pending is listed in
+  `progress.md`.
 
 ## Next
 
@@ -101,6 +103,8 @@ Pick from `progress.md`. In the order that costs least for what it gives:
 - **Mockups are scaffolding**: a mockup lives in `memory-bank/mockups/` only while its screen is
   being built and is deleted when the step closes; the design record is the screen. All of them
   were removed on 2026-12-01 (they remain in the git history).
+- **A valuation name is a door** (V8): clicking a series or a stamp name opens that series' detail; the detail carries a `Valuation` crumb and `Esc` returns to the valuation screen it came from.
+- **Only the valuation table scrolls**: the band, tabs, breakdown, paginator and foot stay fixed; a `ListView` around the table takes the scroll. The page itself does not scroll.
 - **The band's money is the valuation's** (V4): `Paid`, `Value` and `Difference` come from
   `GET /collections/<pk>/valuation/`, not from the overview row, because only that knows the
   condition and the quantity of each copy. The value's line is the coverage, the difference is

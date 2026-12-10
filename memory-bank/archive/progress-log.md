@@ -1471,6 +1471,24 @@ reproduced in a throwaway database, then implemented; the checklist entry is D5b
 
 ## Completed
 
+### Valuation split into two screens — V7–V9 (2026-12-04)
+
+The valuation card held the series and the stamps in one scroll. It was split into
+two routes with a shared band, condition breakdown and tabs: `/valuation/series`
+and `/valuation/stamps` (and `/valuation` opening series).
+
+- **V7** `CollectionValuationPage`, the resolver patterns and `CollectionListState`
+  (filters, sort, completion, page and size in the route); the collection bar
+  pushes the series route and the collection rebuilds with its state.
+- **V8** the stamps screen; one page instance serves both routes through
+  `takes_route`/`open_route`, so each tab keeps its page and size. Names are links
+  to the series detail, which carries a `Valuation` crumb and `Esc` back. At 1024
+  all columns stay; stamp/series columns use flex (2:3), long names ellipsize, and
+  only the table scrolls with the house gutter.
+- **V9** removed `CollectionValuationCard` and its 17 tests, deleted the mockups,
+  archived this plan and updated the live memory bank. Frontend **1,154**, backend
+  **2,206**; no migration.
+
 ### Stamps transfer between series — T1–T6 (2026-12-04)
 
 A stamp filed under the wrong series had to be edited by hand. The transfer page moves or copies

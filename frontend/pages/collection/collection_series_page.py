@@ -21,7 +21,6 @@ from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
 from components.collection.collection_summary_band import CollectionSummaryBand
 from components.collection.collection_valuation_bar import CollectionValuationBar
-from components.collection.collection_valuation_card import CollectionValuationCard
 from components.collection.completion_chips import CompletionChips
 from components.collection.issue_progress_card import IssueProgressCard
 from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
@@ -42,6 +41,7 @@ from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
+from core.collection_state import CollectionListState
 from core.dialogs import Dialogs
 from components.table.table_pagination import TablePagination
 from components.templates.standard_page import StandardPage
@@ -102,27 +102,17 @@ class CollectionSeriesPage(StandardPage):
         )
         self._collection: Optional[dict] = None
         self._valuation_summary: Optional[dict] = None
-        self._valuation_open: bool = False
         self._valuation_bar: ft.Container = ft.Container(visible=False)
-        self._valuation_series: Optional[list] = None
-        self._valuation_series_page: int = 1
-        self._valuation_series_size: int = 10
-        self._valuation_series_total: int = 0
-        self._valuation_stamps: Optional[list] = None
-        self._valuation_stamps_page: int = 1
-        self._valuation_stamps_size: int = 25
-        self._valuation_stamps_total: int = 0
-        self._valuation_lists_error: bool = False
-        self._valuation_loading: bool = False
         self._lang: str = get_language()
+        self._list_state: CollectionListState = CollectionListState.from_page(page)
 
-        self._page_number: int = 1
-        self._page_size: int = self.PAGE_SIZE
+        self._page_number: int = self._list_state.page
+        self._page_size: int = self._list_state.size
         self._total: int = 0
-        self._sort_key: str = self.DEFAULT_SORT
-        self._name_filter: str = ""
-        self._year_filter: str = ""
-        self._completion: str = "all"
+        self._sort_key: str = self._list_state.sort
+        self._name_filter: str = self._list_state.name
+        self._year_filter: str = self._list_state.year
+        self._completion: str = self._list_state.completion
         self._name_task: Optional[asyncio.Task] = None
         self._year_task: Optional[asyncio.Task] = None
 
@@ -163,14 +153,18 @@ class CollectionSeriesPage(StandardPage):
             on_focus=self._has_focus,
             on_blur=self._lost_focus,
             expand=True,
+            value=self._name_filter,
             label_style=ft.TextStyle(color=ft.Colors.GREY_500, font_family=FONT_FAMILY_SMALL_CAPS),
         )
         #: The two year boxes of the mockup. Typed, not dragged: a series may be
         #: catalogued under a year that no other series uses, so nothing limits it.
+        from_year, to_year = self._list_state.year_parts()
         self._from_year: TextField = self._year_field(
-            "collections.filter_from_year"
+            "collections.filter_from_year", from_year
         )
-        self._to_year: TextField = self._year_field("collections.filter_to_year")
+        self._to_year: TextField = self._year_field(
+            "collections.filter_to_year", to_year
+        )
         self._sort: ft.Dropdown = self._build_sort()
         self._chips: CompletionChips = CompletionChips(
             on_change=self._on_completion_change, lang=self._lang
@@ -224,7 +218,7 @@ class CollectionSeriesPage(StandardPage):
             visible=False, content=self._rows_column
         )
         self._pagination: TablePagination = TablePagination(
-            page=1,
+            page=self._page_number,
             page_size=self._page_size,
             total=0,
             on_page_change=self._on_page_change,
@@ -258,20 +252,10 @@ class CollectionSeriesPage(StandardPage):
         #: The band is filled once the overview row arrives, so the first paint
         #: does not show a 0% ring.
         self._summary_band: ft.Container = ft.Container(visible=False)
-        #: The valuation takes the series list's place while it is open; the bar
-        #: is the one-line state that opens it.
-        self._valuation_list: ft.ListView = ft.ListView(
-            controls=[],
-            expand=True,
-            visible=False,
-            spacing=10,
-        )
-        self._valuation_card: Optional[CollectionValuationCard] = None
         self._column: ft.Column = ft.Column(
             controls=[
                 self._summary_band,
                 self._valuation_bar,
-                self._valuation_list,
                 self._rows_list,
                 self._pagination,
             ],
@@ -315,10 +299,11 @@ class CollectionSeriesPage(StandardPage):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
-    def _year_field(self, label_key: str) -> TextField:
+    def _year_field(self, label_key: str, value: str = "") -> TextField:
         """One year box: a number, as wide as four digits and its label."""
         return TextField(
             label=_(label_key),
+            value=value,
             on_change=self._on_year_change,
             on_focus=self._has_focus,
             on_blur=self._lost_focus,
@@ -346,7 +331,7 @@ class CollectionSeriesPage(StandardPage):
                 ),
                 ft.dropdown.Option(key="name", text=_("collections.sort_name")),
             ],
-            value=self.DEFAULT_SORT,
+            value=self._sort_key,
             width=170,
             expand=False,
             on_change=self._on_sort_change,
@@ -420,7 +405,6 @@ class CollectionSeriesPage(StandardPage):
             return
 
         self._collection = collection
-        self._reset_valuation_lists()
         self._valuation_summary = await self._load_valuation()
         self._summary_band = CollectionSummaryBand(
             collection,
@@ -428,7 +412,6 @@ class CollectionSeriesPage(StandardPage):
             valuation=self._valuation_summary,
             filters=self._filters,
         )
-        self._summary_band.show_filters(not self._valuation_open)
         self._column.controls[0] = self._summary_band
         self._build_valuation()
         self._chips.update_counts(collection)
@@ -449,212 +432,33 @@ class CollectionSeriesPage(StandardPage):
             return None
         return response.json().get("data") or None
 
-    def _reset_valuation_lists(self) -> None:
-        """Forget the two lists: the next open asks for their first page again."""
-        self._valuation_series = None
-        self._valuation_stamps = None
-        self._valuation_lists_error = False
-        self._valuation_series_page = 1
-        self._valuation_stamps_page = 1
-        self._valuation_series_total = 0
-        self._valuation_stamps_total = 0
-
     def _build_valuation(self) -> None:
-        """Paint the collapsed bar and, if it is open, the card again."""
-        summary = self._valuation_summary
+        """Paint the collapsed bar; it is the door to the series screen."""
         self._valuation_bar = CollectionValuationBar(
-            summary or {},
+            self._valuation_summary or {},
             self._lang,
             on_open=self._open_valuation,
         )
         self._column.controls[1] = self._valuation_bar
-        if self._valuation_open and summary:
-            self._render_valuation_card()
-
-    def _render_valuation_card(self) -> None:
-        """Rebuild the card from the summary and the two lists as they stand."""
-        summary = self._valuation_summary
-        if not summary:
-            return
-        self._valuation_card = CollectionValuationCard(
-            summary,
-            self._lang,
-            on_close=self._close_valuation,
-            series=self._valuation_series,
-            series_pagination={
-                "page": self._valuation_series_page,
-                "page_size": self._valuation_series_size,
-                "total": self._valuation_series_total,
-            },
-            stamps=self._valuation_stamps,
-            stamps_pagination={
-                "page": self._valuation_stamps_page,
-                "page_size": self._valuation_stamps_size,
-                "total": self._valuation_stamps_total,
-            },
-            on_series_page=self._on_valuation_series_page,
-            on_series_page_size=self._on_valuation_series_size,
-            on_stamps_page=self._on_valuation_stamps_page,
-            on_stamps_page_size=self._on_valuation_stamps_size,
-            lists_error=self._valuation_lists_error,
-        )
-        self._valuation_list.controls = [self._valuation_card]
 
     def _open_valuation(self) -> None:
-        """Give the valuation the screen: hide the series, its filters and pager."""
-        summary = self._valuation_summary
-        if not summary or not int(summary.get("physical_copies") or 0):
+        """Open the series valuation with the collection's state carried over."""
+        if not self._valuation_summary or not int(
+            self._valuation_summary.get("physical_copies") or 0
+        ):
             return
-        self._valuation_open = True
-        if self._valuation_series is None or self._valuation_stamps is None:
-            self._valuation_list.controls = [self._valuation_wait()]
-        else:
-            self._render_valuation_card()
-        self._valuation_list.visible = True
-        self._valuation_bar.visible = False
-        self._summary_band.show_filters(False)
-        self._rows_list.visible = False
-        self._pagination.visible = False
-        self.main_page.update()
-        if (
-            self._valuation_series is None or self._valuation_stamps is None
-        ) and not self._valuation_loading:
-            self.main_page.run_task(self._load_valuation_lists)
-
-    @staticmethod
-    def _valuation_wait() -> ft.Container:
-        """What the card shows while its two lists are on their way."""
-        return ft.Container(
-            content=ft.Row(
-                controls=[
-                    ft.ProgressRing(width=16, height=16, stroke_width=2),
-                    ft.Text(_("common.loading")),
-                ],
-                spacing=10,
-                alignment=ft.MainAxisAlignment.CENTER,
-            ),
-            padding=ft.Padding.symmetric(vertical=24),
+        state = CollectionListState(
+            name=self._name_filter,
+            year=self._year_filter,
+            sort=self._sort_key,
+            completion=self._completion,
+            page=self._page_number,
+            size=self._page_size,
         )
-
-    def _close_valuation(self) -> None:
-        """Put the series list, its filters and its pager back."""
-        self._valuation_open = False
-        self._valuation_list.visible = False
-        self._valuation_bar.visible = bool(
-            self._valuation_summary
-            and int(self._valuation_summary.get("physical_copies") or 0)
+        self.main_page.run_task(
+            self.main_page.push_route,
+            state.valuation_route(self._collection_id, "series"),
         )
-        self._summary_band.show_filters(True)
-        self._rows_list.visible = True
-        self._pagination.visible = self._total > 0
-        self.main_page.update()
-
-    # ------------------------------------------------------------------
-    # The two lists of the valuation
-    # ------------------------------------------------------------------
-
-    async def _load_valuation_lists(self) -> None:
-        """Read both lists at once, once, when the card is first opened.
-
-        The card is painted after both have answered: building it per response
-        mounted its two paginators twice, and their mount event echoed the page
-        size back as a choice.
-        """
-        if self._valuation_service is None:
-            return
-        self._valuation_loading = True
-        self._valuation_lists_error = False
-        try:
-            await asyncio.gather(
-                self._load_valuation_series(),
-                self._load_valuation_stamps(),
-            )
-            self._repaint_valuation()
-        finally:
-            self._valuation_loading = False
-
-    async def _load_valuation_series(self) -> None:
-        """Read one page of the series and paint it if the card is open."""
-        response = await self._valuation_service.series_page(
-            self._collection_id,
-            page=self._valuation_series_page,
-            page_size=self._valuation_series_size,
-        )
-        if response is None:
-            self._valuation_lists_error = True
-        elif response.status_code == 403:
-            await self._expire_session()
-            return
-        elif response.status_code != 200:
-            self._valuation_lists_error = True
-        else:
-            payload = response.json().get("data") or {}
-            pagination = payload.get("pagination") or {}
-            self._valuation_series = payload.get("series") or []
-            self._valuation_series_page = int(pagination.get("page") or 1)
-            self._valuation_series_size = int(
-                pagination.get("page_size") or self._valuation_series_size
-            )
-            self._valuation_series_total = int(pagination.get("total") or 0)
-
-    async def _load_valuation_stamps(self) -> None:
-        """Read one page of the individual copies and paint it."""
-        response = await self._valuation_service.stamps_page(
-            self._collection_id,
-            page=self._valuation_stamps_page,
-            page_size=self._valuation_stamps_size,
-        )
-        if response is None:
-            self._valuation_lists_error = True
-        elif response.status_code == 403:
-            await self._expire_session()
-            return
-        elif response.status_code != 200:
-            self._valuation_lists_error = True
-        else:
-            payload = response.json().get("data") or {}
-            pagination = payload.get("pagination") or {}
-            self._valuation_stamps = payload.get("stamps") or []
-            self._valuation_stamps_page = int(pagination.get("page") or 1)
-            self._valuation_stamps_size = int(
-                pagination.get("page_size") or self._valuation_stamps_size
-            )
-            self._valuation_stamps_total = int(pagination.get("total") or 0)
-
-    def _repaint_valuation(self) -> None:
-        """Show the new page of a list when the card is the screen."""
-        if not self._valuation_open or not self._valuation_summary:
-            return
-        self._render_valuation_card()
-        self.main_page.update()
-
-    async def _on_valuation_series_page(self, page: int) -> None:
-        """The series paginator asks for another page."""
-        self._valuation_series_page = page
-        await self._load_valuation_series()
-        self._repaint_valuation()
-
-    async def _on_valuation_series_size(self, page_size: int) -> None:
-        """The series paginator asks for another page size."""
-        if page_size:
-            self._valuation_series_size = page_size
-        self._valuation_series_page = 1
-        await self._load_valuation_series()
-        self._repaint_valuation()
-
-    async def _on_valuation_stamps_page(self, page: int) -> None:
-        """The stamps paginator asks for another page."""
-        self._valuation_stamps_page = page
-        await self._load_valuation_stamps()
-        self._repaint_valuation()
-
-    async def _on_valuation_stamps_size(self, page_size: int) -> None:
-        """The stamps paginator asks for another page size."""
-        if page_size:
-            self._valuation_stamps_size = page_size
-        self._valuation_stamps_page = 1
-        await self._load_valuation_stamps()
-        self._repaint_valuation()
 
     async def load_series(self) -> None:
         """Fetch and paint the current page of series."""
@@ -721,7 +525,7 @@ class CollectionSeriesPage(StandardPage):
         self._empty_action.visible = not filtered
         self._empty_text.visible = not rows
         self._empty_box.visible = not rows
-        self._pagination.visible = self._total > 0 and not self._valuation_open
+        self._pagination.visible = self._total > 0
         self._pagination.update_state(
             page=self._page_number,
             page_size=self._page_size,
@@ -845,19 +649,12 @@ class CollectionSeriesPage(StandardPage):
                 return
             if Dialogs.close(self.main_page):
                 return
-            if self._valuation_open:
-                self._close_valuation()
-                return
             self.main_page.run_task(
                 self.main_page.push_route, URLs.Frontend.collections
             )
             return
 
-        if (
-            self._field_focused
-            or self._valuation_open
-            or Dialogs.is_open(self.main_page)
-        ):
+        if self._field_focused or Dialogs.is_open(self.main_page):
             return
         if event.key not in self.PAGE_KEYS:
             return

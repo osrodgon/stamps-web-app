@@ -375,6 +375,16 @@ Value · Difference` from it, the collapsed bar opens the breakdown, and the car
 paginated tables (series and stamps) with their foots. V1–V6 closed; plan in
 `archive/collection-valuation-plan.md`; backend 42 valuation tests, frontend **1,154**.
 
+And the **valuation split into two screens** (2026-12-04, V7–V9): the card's two tables became
+two routes, `/collections/<id>/valuation/series` and `/valuation/stamps`, with `/valuation`
+opening series. Shared band, condition breakdown and tabs; one `CollectionValuationPage` serves
+both through `takes_route`/`open_route`, so each tab keeps its page and size. The collection's
+filters, sort, completion and page travel in the back route (`CollectionListState`). Series and
+stamp names open the series detail, which carries a `Valuation` crumb and `Esc` back. Stamp and
+series columns flex 2:3 with ellipsis on long names, and only the table scrolls (with
+`PAGE_SCROLL_GUTTER`). V9 removed `CollectionValuationCard` and its 17 tests, deleted the mockups
+and archived the plan (`archive/collection-valuation-screens-plan.md`). Frontend **1,154**.
+
 ### Platform, data and deployment (2026-11-27 → 2026-11-30)
 
 - **D5b — migrations, backups and maintenance**: `migrations/` out of `.gitignore` and into the
