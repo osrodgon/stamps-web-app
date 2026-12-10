@@ -14,6 +14,7 @@ from datadesk.views.language import set_datadesk_language
 from datadesk.views.prices import PricesView
 from datadesk.views.research import ResearchView
 from datadesk.views.research_api import ResearchOneJsonView
+from datadesk.views.transfer import TransferPageView
 from datadesk.views.lookups import (
     LookupDeleteJsonView,
     LookupIndexView,
@@ -40,6 +41,7 @@ from datadesk.views.write_api import (
     SeriesSearchJsonView,
     TransferJsonView,
     TransferPreviewJsonView,
+    TransferStampsJsonView,
 )
 
 app_name = "datadesk"
@@ -49,6 +51,7 @@ urlpatterns = [
     path("issues/", WorkbenchView.as_view(), name="issues"),
     path("issues/new/", IssueNewView.as_view(), name="issue_new"),
     path("issues/<int:pk>/", IssueWorkspaceView.as_view(), name="issue_workspace"),
+    path("transfer/", TransferPageView.as_view(), name="transfer_page"),
     path("prices/", PricesView.as_view(), name="prices_start"),
     path("prices/<int:pk>/", PricesView.as_view(), name="prices"),
     path("research/", ResearchView.as_view(), name="research"),
@@ -91,6 +94,11 @@ urlpatterns = [
     ),
     path("grid/issues", IssueGridJsonView.as_view(), name="issue_grid"),
     path("series/search", SeriesSearchJsonView.as_view(), name="series_search"),
+    path(
+        "transfer/stamps",
+        TransferStampsJsonView.as_view(),
+        name="transfer_stamps",
+    ),
     path(
         "transfer/preview",
         TransferPreviewJsonView.as_view(),

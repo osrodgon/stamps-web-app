@@ -221,6 +221,29 @@ class TransferPreviewJsonView(JsonPostView):
         return written("Preview.", {"data": preview.as_dict()})
 
 
+class TransferStampsJsonView(DataDeskAccessMixin, View):
+    """Lists the source series' stamps for the transfer table."""
+
+    def get(self, request: HttpRequest, *args, **kwargs) -> JsonResponse:
+        """Answers every stamp, optionally checked against the target."""
+        try:
+            listing = StampTransfer.stamps(
+                request.GET.get("source"),
+                request.GET.get("target") or None,
+                request.GET.get("mode") or "move",
+            )
+        except TransferError as error:
+            return failure(error)
+        return JsonResponse(
+            {
+                "success": True,
+                "message": "",
+                "errors": {},
+                "data": listing.as_dict(),
+            }
+        )
+
+
 class TransferJsonView(JsonPostView):
     """Moves or copies the selected stamps between two series, one commit."""
 

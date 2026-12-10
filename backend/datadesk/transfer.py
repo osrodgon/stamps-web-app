@@ -18,6 +18,7 @@ from typing import Any, Iterable, Optional
 from django.db.models import Count
 from collection_items_api.models import CollectionItem
 from datadesk.images import has_picture
+from datadesk.ordering import StampOrder
 from datadesk.search import IssueSearch
 from datadesk.service import issue_queryset, stamp_queryset
 from issues_api.models import Issue
@@ -104,6 +105,7 @@ class TransferCandidate:
     fesofi: str
     edifil: str
     name: str
+    updated_at: Optional[str] = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -111,6 +113,7 @@ class TransferCandidate:
             "fesofi": self.fesofi,
             "edifil": self.edifil,
             "name": self.name,
+            "updated_at": self.updated_at,
         }
 
 
@@ -129,6 +132,7 @@ class TransferRow:
     items: int = 0
     collections: int = 0
     picture: bool = False
+    target_picture: Optional[bool] = None
     updated_at: Optional[str] = None
     candidates: list[TransferCandidate] = field(default_factory=list)
 
@@ -150,6 +154,7 @@ class TransferRow:
             "items": self.items,
             "collections": self.collections,
             "picture": self.picture,
+            "target_picture": self.target_picture,
             "updated_at": self.updated_at,
             "candidates": [candidate.as_dict() for candidate in self.candidates],
         }
@@ -160,7 +165,7 @@ class TransferPreview:
     """The whole answer of the preview: both ends, the rows and the counts."""
 
     source: TransferSeries
-    target: TransferSeries
+    target: Optional[TransferSeries]
     mode: str
     rows: list[TransferRow]
     summary: dict[str, Any]
@@ -168,7 +173,7 @@ class TransferPreview:
     def as_dict(self) -> dict[str, Any]:
         return {
             "source": self.source.as_dict(),
-            "target": self.target.as_dict(),
+            "target": self.target.as_dict() if self.target else None,
             "mode": self.mode,
             "rows": [row.as_dict() for row in self.rows],
             "summary": dict(self.summary),
@@ -291,12 +296,7 @@ class StampTransfer:
                 errors={"target": ["Choose another series."]},
             )
 
-        operation = str(mode or "").strip().lower()
-        if operation not in MODES:
-            raise TransferError(
-                "The operation must be Move or Copy.",
-                errors={"mode": ["Choose Move or Copy."]},
-            )
+        operation = cls.__mode(mode)
 
         tokens = cls.__tokens(text)
         if not tokens:
@@ -308,7 +308,7 @@ class StampTransfer:
         stamps = list(stamp_queryset(source.id))
         target_codes = cls.__target_codes(target.id)
         items = cls.__items(stamps)
-        rows = cls.__rows(tokens, stamps, target, target_codes, items)
+        rows = cls.__rows(tokens, stamps, source, target, target_codes, items)
         summary = cls.__summary(source, rows, stamps, operation)
         return TransferPreview(
             source=source,
@@ -318,9 +318,103 @@ class StampTransfer:
             summary=summary,
         )
 
+    @classmethod
+    def stamps(
+        cls,
+        source_id: Any,
+        target_id: Any = None,
+        mode: Any = "move",
+    ) -> TransferPreview:
+        """List every stamp of the source, ready to be ticked.
+
+        The target is optional: without it the list shows what the source holds,
+        and choosing a target again turns the duplicates and the target-year
+        pictures on. The page uses this after a source series is selected; the
+        code-box preview above remains for the API.
+        """
+        source = cls.__series(source_id, "source")
+        operation = cls.__mode(mode)
+        target: Optional[TransferSeries] = None
+        if target_id not in (None, ""):
+            target = cls.__series(target_id, "target")
+            if source.id == target.id:
+                raise TransferError(
+                    "The source and the target must be different.",
+                    errors={"target": ["Choose another series."]},
+                )
+
+        stamps = list(stamp_queryset(source.id))
+        stamps.sort(key=StampOrder.key)
+        target_codes = (
+            StampCodes.of_series(target.id) if target is not None else set()
+        )
+        items = cls.__items(stamps)
+        rows = [
+            cls.__stamp_row(stamp, source, target, target_codes, items)
+            for stamp in stamps
+        ]
+        return TransferPreview(
+            source=source,
+            target=target,
+            mode=operation,
+            rows=rows,
+            summary=cls.__summary(source, rows, stamps, operation),
+        )
+
     # ------------------------------------------------------------------
     # Pieces
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def __mode(value: Any) -> str:
+        """Reads Move or Copy, or refuses it."""
+        operation = str(value or "").strip().lower()
+        if operation not in MODES:
+            raise TransferError(
+                "The operation must be Move or Copy.",
+                errors={"mode": ["Choose Move or Copy."]},
+            )
+        return operation
+
+    @classmethod
+    def __stamp_row(
+        cls,
+        stamp: Stamp,
+        source: TransferSeries,
+        target: Optional[TransferSeries],
+        target_codes: set[tuple[str, str]],
+        items: dict[int, dict[str, int]],
+    ) -> TransferRow:
+        """One source stamp as the selector's table shows it."""
+        counts = items.get(stamp.pk, {"items": 0, "collections": 0})
+        return TransferRow(
+            token=stamp.fesofi_code or stamp.edifil_code or "",
+            state=(
+                IGNORED
+                if target is not None
+                and StampCodes.contains(
+                    target_codes, stamp.fesofi_code, stamp.edifil_code
+                )
+                else FOUND
+            ),
+            id=stamp.pk,
+            fesofi=stamp.fesofi_code or "",
+            edifil=stamp.edifil_code or "",
+            name=stamp.name,
+            face_value=stamp.face_value or "",
+            colors=sorted(color.name for color in stamp.colors.all()),
+            items=counts["items"],
+            collections=counts["collections"],
+            picture=has_picture(source.year, stamp.fesofi_code),
+            target_picture=(
+                has_picture(target.year, stamp.fesofi_code)
+                if target is not None
+                else None
+            ),
+            updated_at=(
+                stamp.updated_at.isoformat() if stamp.updated_at else None
+            ),
+        )
 
     @staticmethod
     def __series(value: Any, field_name: str) -> TransferSeries:
@@ -387,6 +481,7 @@ class StampTransfer:
         cls,
         tokens: list[_Token],
         stamps: list[Stamp],
+        source: TransferSeries,
         target: TransferSeries,
         target_codes: set[tuple[str, str]],
         items: dict[int, dict[str, int]],
@@ -411,6 +506,11 @@ class StampTransfer:
                                 fesofi=stamp.fesofi_code or "",
                                 edifil=stamp.edifil_code or "",
                                 name=stamp.name,
+                                updated_at=(
+                                    stamp.updated_at.isoformat()
+                                    if stamp.updated_at
+                                    else None
+                                ),
                             )
                             for stamp in matches
                         ],
@@ -425,7 +525,8 @@ class StampTransfer:
             used.add(stamp.pk)
 
             counts = items.get(stamp.pk, {"items": 0, "collections": 0})
-            picture = has_picture(target.year, stamp.fesofi_code)
+            picture = has_picture(source.year, stamp.fesofi_code)
+            target_picture = has_picture(target.year, stamp.fesofi_code)
             rows.append(
                 TransferRow(
                     token=token.raw,
@@ -443,6 +544,7 @@ class StampTransfer:
                     items=counts["items"],
                     collections=counts["collections"],
                     picture=picture,
+                    target_picture=target_picture,
                     updated_at=(
                         stamp.updated_at.isoformat()
                         if stamp.updated_at
@@ -552,6 +654,9 @@ class StampTransfer:
             "items": sum(row.items for row in found),
             "collections": collections,
             "pictures": sum(1 for row in found if row.picture),
+            "target_pictures": sum(
+                1 for row in found if row.target_picture is True
+            ),
             "source_stamps": source.stamps,
             "remaining": remaining,
             "source_empty": mode == "move" and remaining <= 0,

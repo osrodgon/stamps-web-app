@@ -27,8 +27,8 @@
           <div>
             <h1 class="mock-title">Transfer stamps</h1>
             <p class="dd-hint">
-              Move or copy stamps between two series. Paste their Fesofi or Edifil
-              codes; the preview shows what was found before anything is written.
+              Choose the source series and its stamps appear here; tick the ones to
+              move or copy, then choose the target.
             </p>
           </div>
           <div class="dd-actions">
@@ -59,8 +59,8 @@
                 <input class="dd-input" type="search" placeholder="Search the target series" autocomplete="off">
               </label>
               <div class="transfer-selected">
-                <div class="transfer-selected-name">Castillos</div>
-                <div class="transfer-selected-meta">1998 · España · 7 stamps</div>
+                <div class="transfer-selected-name muted" style="color: var(--dd-soft); font-weight: 400;">No series chosen yet</div>
+                <div class="transfer-selected-meta">The stamps that will receive them.</div>
               </div>
             </div>
           </div>
@@ -89,19 +89,9 @@
           </div>
         </div>
 
-        <div class="transfer-block">
-          <div class="transfer-label">
-            <span class="dd-label">Codes</span>
-            <span class="dd-hint">One per line; commas are part of some codes. <code>F:</code> or <code>E:</code> forces a catalogue.</span>
-          </div>
-          <div class="code-row">
-            <textarea class="dd-input" rows="4" placeholder="0583&#10;0584&#10;HB2007A"></textarea>
-            <div class="dd-actions">
-              <button type="button" class="dd-btn dd-btn-dark">Find stamps</button>
-              <button type="button" class="dd-btn dd-btn-ghost">Clear</button>
-            </div>
-          </div>
-        </div>
+        <p class="dd-hint transfer-hint">
+          Choose a source series to see its stamps.
+        </p>
 
         <div class="transfer-foot">
           <span class="dd-hint">
@@ -115,9 +105,9 @@
       </section>
 
       <p class="mock-note">
-        <b>Empty state.</b> The page opens with the target pre-filled when it is
-        reached from a series; here the source is still missing. The codes box is
-        plain text, so a code can be copied from the catalogue without reformatting.
+        <b>Empty state.</b> The page opens from the workbench with both selectors
+        empty. Choosing the source series lists its stamps immediately; the target
+        can be chosen then, and turns the duplicate and picture checks on.
       </p>
     </main>
   </div>

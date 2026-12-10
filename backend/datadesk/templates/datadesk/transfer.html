@@ -1,0 +1,150 @@
+{% extends "datadesk/base.html" %}
+{% load i18n static %}
+
+{% block title %}DataDesk — {% translate "Transfer stamps" %}{% endblock %}
+
+{% block breadcrumbs %}
+  <a href="{% url 'datadesk:issues' %}">{% translate "Issues" %}</a>
+  <span class="dd-crumb-sep">/</span>
+  <b>{% translate "Transfer stamps" %}</b>
+{% endblock %}
+
+{% block content %}
+  <section class="dd-page dd-transfer-page">
+    <div class="dd-transfer-head">
+      <div>
+        <h1 class="dd-transfer-title">{% translate "Transfer stamps" %}</h1>
+        <p class="dd-hint dd-transfer-intro">
+          {% translate "Choose the source series and its stamps appear here; tick the ones to move or copy, then choose the target." %}
+        </p>
+      </div>
+      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:issues' %}">
+        {% translate "Back to the issues workbench" %}
+      </a>
+    </div>
+
+    <div class="dd-transfer-block">
+      <div class="dd-transfer-label">
+        <span class="dd-label">{% translate "The two series" %}</span>
+        <span class="dd-hint">
+          {% translate "Search by name, Edifil or Fesofi. The source and the target must be different." %}
+        </span>
+      </div>
+      <div class="dd-transfer-pair">
+        <div class="dd-transfer-pick">
+          <label class="dd-field">
+            <span class="dd-field-key">{% translate "From" %}</span>
+            <input class="dd-input" id="transfer-source-search" type="search"
+                   placeholder="{% translate 'Search the source series' %}"
+                   autocomplete="off" spellcheck="false">
+          </label>
+          <div class="dd-transfer-results" id="transfer-source-results" hidden></div>
+          <div class="dd-transfer-selected" id="transfer-source-selected" hidden>
+            <div class="dd-transfer-selected-name" id="transfer-source-name"></div>
+            <div class="dd-transfer-selected-meta" id="transfer-source-meta"></div>
+            <button type="button" class="dd-btn dd-btn-ghost dd-transfer-change"
+                    id="transfer-source-change">{% translate "Change" %}</button>
+          </div>
+          <div class="dd-transfer-placeholder" id="transfer-source-placeholder">
+            {% translate "No series chosen yet." %}
+          </div>
+        </div>
+        <div class="dd-transfer-arrow" aria-hidden="true">→</div>
+        <div class="dd-transfer-pick">
+          <label class="dd-field">
+            <span class="dd-field-key">{% translate "To" %}</span>
+            <input class="dd-input" id="transfer-target-search" type="search"
+                   placeholder="{% translate 'Search the target series' %}"
+                   autocomplete="off" spellcheck="false">
+          </label>
+          <div class="dd-transfer-results" id="transfer-target-results" hidden></div>
+          <div class="dd-transfer-selected" id="transfer-target-selected" hidden>
+            <div class="dd-transfer-selected-name" id="transfer-target-name"></div>
+            <div class="dd-transfer-selected-meta" id="transfer-target-meta"></div>
+            <button type="button" class="dd-btn dd-btn-ghost dd-transfer-change"
+                    id="transfer-target-change">{% translate "Change" %}</button>
+          </div>
+          <div class="dd-transfer-placeholder" id="transfer-target-placeholder">
+            {% translate "No series chosen yet." %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd-transfer-block">
+      <div class="dd-transfer-label">
+        <span class="dd-label">{% translate "What to do" %}</span>
+        <span class="dd-hint">
+          {% translate "Both modes keep the catalogue values; they differ in what happens to the rows and to collections." %}
+        </span>
+      </div>
+      <div class="dd-transfer-modes">
+        <button type="button" class="dd-transfer-mode is-on" data-mode="move">
+          <span class="dd-transfer-mode-head">
+            <span class="dd-transfer-dot"></span>{% translate "Move" %}
+          </span>
+          <span class="dd-hint">
+            {% translate "The same stamps change series. Their prices, colours and the collection items that hold them travel with them; the source loses them." %}
+          </span>
+        </button>
+        <button type="button" class="dd-transfer-mode" data-mode="copy">
+          <span class="dd-transfer-mode-head">
+            <span class="dd-transfer-dot"></span>{% translate "Copy" %}
+          </span>
+          <span class="dd-hint">
+            {% translate "New stamps in the target; the originals stay where they are and keep their collection items. The copy belongs to nobody yet." %}
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <p class="dd-hint dd-transfer-hint" id="transfer-hint">
+      {% translate "Choose a source series to see its stamps." %}
+    </p>
+
+    <p class="dd-alert dd-alert-error" id="transfer-error" hidden></p>
+
+    <section class="dd-transfer-block dd-transfer-preview" id="transfer-preview" hidden>
+      <div class="dd-transfer-label">
+        <span class="dd-label">{% translate "Preview" %}</span>
+        <span class="dd-hint">{% translate "The rows and their state; untick what should not travel." %}</span>
+      </div>
+      <div class="dd-transfer-summary" id="transfer-summary"></div>
+      <div class="dd-transfer-warnings" id="transfer-warnings"></div>
+      <div class="dd-transfer-table-wrap">
+        <table class="dd-transfer-table">
+          <thead>
+            <tr>
+              <th class="dd-transfer-check-col"></th>
+              <th>{% translate "Fesofi" %}</th>
+              <th>{% translate "Edifil" %}</th>
+              <th>{% translate "Stamp" %}</th>
+              <th class="dd-transfer-num dd-transfer-face">{% translate "Face value" %}</th>
+              <th class="dd-transfer-colours">{% translate "Colours" %}</th>
+              <th class="dd-transfer-num">{% translate "Items" %}</th>
+              <th class="dd-transfer-picture">{% translate "Picture" %}</th>
+              <th>{% translate "State" %}</th>
+            </tr>
+          </thead>
+          <tbody id="transfer-rows"></tbody>
+        </table>
+      </div>
+      <div class="dd-transfer-foot">
+        <span class="dd-hint">{% translate "Nothing is written until the preview is confirmed. The operation can be undone from the activity log." %}</span>
+        <span class="dd-transfer-foot-right">
+          <button type="button" class="dd-btn dd-btn-dark" id="transfer-apply" disabled>
+            {% translate "Move 0 stamps" %}
+          </button>
+        </span>
+      </div>
+    </section>
+
+    <div class="dd-transfer-result" id="transfer-result" hidden></div>
+
+    {{ config|json_script:"transfer-config" }}
+  </section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'datadesk/transfer.js' %}?v={{ datadesk_asset_version }}"></script>
+{% endblock %}

@@ -27,8 +27,8 @@
           <div>
             <h1 class="mock-title">Transfer stamps</h1>
             <p class="dd-hint">
-              Move or copy stamps between two series. Paste their Fesofi or Edifil
-              codes; the preview shows what was found before anything is written.
+              Choose the source series and its stamps appear here; tick the ones to
+              move or copy, then choose the target.
             </p>
           </div>
           <div class="dd-actions">
@@ -91,41 +91,21 @@
 
         <div class="transfer-block">
           <div class="transfer-label">
-            <span class="dd-label">Codes</span>
-            <span class="dd-hint">One per line; commas are part of some codes. <code>F:</code> or <code>E:</code> forces a catalogue.</span>
-          </div>
-          <div class="code-row">
-            <textarea class="dd-input" rows="6">0583
-0584
-0587
-3199
-9999
-HB2007A</textarea>
-            <div class="dd-actions">
-              <button type="button" class="dd-btn dd-btn-dark">Find stamps</button>
-              <button type="button" class="dd-btn dd-btn-ghost">Clear</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="transfer-block">
-          <div class="transfer-label">
             <span class="dd-label">Preview</span>
-            <span class="dd-hint">The rows and their state; untick what should not travel.</span>
+            <span class="dd-hint">The source's stamps; untick what should not travel.</span>
           </div>
 
           <div class="transfer-summary">
-            <span><b>5</b> of <b>6</b> codes found</span>
-            <span><b>3</b> selected</span>
+            <span><b>8</b> selected</span>
             <span><b>1</b> ignored</span>
             <span><b>3</b> collection items in <b>2</b> collections</span>
-            <span><b>0</b> pictures in the target</span>
+            <span><b>0</b> pictures now</span>
             <span class="dd-hint">Nothing is written yet.</span>
           </div>
 
           <p class="transfer-warning">
             <span>!</span>
-            <span>HB2007A will have no picture in 1998 — images are files and DataDesk does not move them. 0584 is ignored because the target already has it.</span>
+            <span>No picture will show for 0583, 0585, 0587, 0588, 0589, 0590, 0591 in 1922 — images are files and DataDesk does not move them. 0584 is ignored because the target already has it.</span>
           </p>
 
           <table class="transfer-table">
@@ -145,104 +125,102 @@ HB2007A</textarea>
             <tbody>
               <tr>
                 <td><input class="transfer-check" type="checkbox" checked></td>
-                <td class="code">0583</td>
-                <td class="code">583</td>
-                <td class="stamp-name">Homenaje a los héroes</td>
-                <td class="num col-face">1,00 PTA</td>
-                <td class="col-colours">Carmín</td>
-                <td class="num">0</td>
-                <td class="col-picture">No</td>
+                <td class="code">0583</td><td class="code">583</td>
+                <td class="stamp-name">Santos Dumont</td>
+                <td class="num col-face">5 cts</td><td class="col-colours">Azul negruzco</td>
+                <td class="num">0</td><td class="col-picture">No</td>
                 <td><span class="state">Found</span></td>
               </tr>
               <tr class="is-off">
                 <td class="muted">—</td>
-                <td class="code">0584</td>
-                <td class="code">584</td>
-                <td class="stamp-name">La bandera nacional</td>
-                <td class="num col-face">1,00 PTA</td>
-                <td class="col-colours">Carmín</td>
-                <td class="num">1</td>
-                <td class="col-picture">No</td>
+                <td class="code">0584</td><td class="code">584</td>
+                <td class="stamp-name">Teodoro Fels</td>
+                <td class="num col-face">10 cts</td><td class="col-colours">Verde bronce</td>
+                <td class="num">1</td><td class="col-picture">No</td>
                 <td><span class="state neutral">Ignored · target has it</span></td>
               </tr>
               <tr>
                 <td><input class="transfer-check" type="checkbox" checked></td>
-                <td class="code">0587</td>
-                <td class="code">586</td>
-                <td class="stamp-name">Alegoría de la República</td>
-                <td class="num col-face">2,00 PTA</td>
-                <td class="col-colours">Azul</td>
-                <td class="num">2</td>
-                <td class="col-picture">No</td>
+                <td class="code">0585</td><td class="code">585</td>
+                <td class="stamp-name">Dagoberto Godoy</td>
+                <td class="num col-face">25 cts</td><td class="col-colours">Azul ultramar</td>
+                <td class="num">0</td><td class="col-picture">No</td>
                 <td><span class="state">Found</span></td>
-              </tr>
-              <tr class="is-off">
-                <td><input class="transfer-check" type="checkbox"></td>
-                <td class="code">3199</td>
-                <td class="code">3199</td>
-                <td class="stamp-name muted">Sello H.B. Cristóbal Colón</td>
-                <td class="num col-face">—</td>
-                <td class="col-colours">—</td>
-                <td class="num">0</td>
-                <td class="col-picture">No</td>
-                <td>
-                  <select class="dd-input state-select" aria-label="Choose the stamp">
-                    <option>Choose…</option>
-                    <option>Sello H.B. Cristóbal Colón</option>
-                    <option>Solicitando el apoyo Real</option>
-                  </select>
-                  <span class="state warn">2 stamps share it</span>
-                </td>
-              </tr>
-              <tr class="is-off">
-                <td><input class="transfer-check" type="checkbox" disabled></td>
-                <td class="code">9999</td>
-                <td class="code muted">—</td>
-                <td class="stamp-name muted">No stamp in the source series</td>
-                <td class="num col-face">—</td>
-                <td class="col-colours">—</td>
-                <td class="num">—</td>
-                <td class="col-picture">—</td>
-                <td><span class="state bad">Not found</span></td>
               </tr>
               <tr>
                 <td><input class="transfer-check" type="checkbox" checked></td>
-                <td class="code">HB2007A</td>
-                <td class="code">—</td>
-                <td class="stamp-name">Hoja bloque: Castillos</td>
-                <td class="num col-face">5,00 PTA</td>
-                <td class="col-colours">Azul</td>
-                <td class="num">1</td>
-                <td class="col-picture">No</td>
-                <td><span class="state warn">No picture in 1998</span></td>
+                <td class="code">0587</td><td class="code">586</td>
+                <td class="stamp-name">Sidar</td>
+                <td class="num col-face">50 cts</td><td class="col-colours">Negro</td>
+                <td class="num">2</td><td class="col-picture">No</td>
+                <td><span class="state">Found</span></td>
+              </tr>
+              <tr>
+                <td><input class="transfer-check" type="checkbox" checked></td>
+                <td class="code">—</td><td class="code">587</td>
+                <td class="stamp-name">Falta nombre del sello</td>
+                <td class="num col-face">50 cts</td><td class="col-colours">Azul grisáceo</td>
+                <td class="num">0</td><td class="col-picture">No</td>
+                <td><span class="state">Found</span></td>
+              </tr>
+              <tr>
+                <td><input class="transfer-check" type="checkbox" checked></td>
+                <td class="code">0588</td><td class="code">588</td>
+                <td class="stamp-name">Lindbergh</td>
+                <td class="num col-face">1 pta</td><td class="col-colours">Verde amarillento</td>
+                <td class="num">0</td><td class="col-picture">No</td>
+                <td><span class="state">Found</span></td>
+              </tr>
+              <tr>
+                <td><input class="transfer-check" type="checkbox" checked></td>
+                <td class="code">0589</td><td class="code">589</td>
+                <td class="stamp-name">Jiménez e Iglesias</td>
+                <td class="num col-face">1 pta</td><td class="col-colours">Carmín</td>
+                <td class="num">0</td><td class="col-picture">No</td>
+                <td><span class="state">Found</span></td>
+              </tr>
+              <tr>
+                <td><input class="transfer-check" type="checkbox" checked></td>
+                <td class="code">0590</td><td class="code">590</td>
+                <td class="stamp-name">Jiménez e Iglesias</td>
+                <td class="num col-face">1 pta</td><td class="col-colours">Castaño violáceo</td>
+                <td class="num">0</td><td class="col-picture">No</td>
+                <td><span class="state">Found</span></td>
+              </tr>
+              <tr>
+                <td><input class="transfer-check" type="checkbox" checked></td>
+                <td class="code">0591</td><td class="code">591</td>
+                <td class="stamp-name">Los Reyes y Colón</td>
+                <td class="num col-face">4 pta</td><td class="col-colours">Azul</td>
+                <td class="num">0</td><td class="col-picture">No</td>
+                <td><span class="state">Found</span></td>
               </tr>
             </tbody>
           </table>
 
           <p class="transfer-warning red">
             <span>!</span>
-            <span>The source series keeps 6 of its 9 stamps. Move is reversible from the activity log, together with its collection items.</span>
+            <span>The source series keeps 1 of its 9 stamps. Move is reversible from the activity log, together with its collection items.</span>
           </p>
 
           <div class="transfer-foot">
             <span class="dd-hint">
-              3 stamps will leave <b>Pro Unión Iberoamericana</b> and join
-              <b>Castillos</b>; their 3 collection items in 2 collections move with them.
+              8 stamps will leave <b>Pro Unión Iberoamericana</b> and join
+              <b>Colón y el Descubrimiento</b>; their 3 collection items in 2
+              collections move with them.
             </span>
             <span class="dd-right">
-              <button type="button" class="dd-btn dd-btn-ghost">Find stamps again</button>
-              <button type="button" class="dd-btn dd-btn-dark">Move 3 stamps</button>
+              <button type="button" class="dd-btn dd-btn-dark">Move 8 stamps</button>
             </span>
           </div>
         </div>
       </section>
 
       <p class="mock-note">
-        <b>Preview state.</b> A code that matches two source stamps is not guessed:
-        it expands and asks for a choice. A stamp already in the target is ignored:
-        it is shown grey, without a checkbox, and never written. The summary counts
-        collection items because Move keeps them and Copy does not; the button says
-        the mode so the two cannot be confused.
+        <b>Preview state.</b> The source's stamps are listed as soon as it is
+        chosen. A stamp already in the target is ignored: grey, without a checkbox,
+        never written. The summary counts collection items because Move keeps them
+        and Copy does not; the button says the mode so the two cannot be confused.
       </p>
     </main>
   </div>
