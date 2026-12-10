@@ -34,6 +34,7 @@ from datadesk.dependencies import (
 from datadesk.mixins import DataDeskAccessMixin
 from datadesk.palette import tone_for
 from datadesk.service import issue_queryset, search_lookups
+from datadesk.transfer import SeriesSearch, StampTransfer, TransferError
 from datadesk.views.envelope import JsonPostView, failure, written
 from datadesk.write import (
     ApplyResult,
@@ -182,6 +183,40 @@ class StampDeleteJsonView(JsonPostView):
             "The stamp was deleted.", result.as_dict(), commit_id=result.commit_id
         )
 
+
+class SeriesSearchJsonView(DataDeskAccessMixin, View):
+    """Returns the series the transfer selectors offer for a typed query."""
+
+    def get(self, request: HttpRequest, *args, **kwargs) -> JsonResponse:
+        """Searches by name, Edifil, Fesofi or stamp name; at most ten rows."""
+        results = SeriesSearch.find(request.GET.get("q", ""))
+        return JsonResponse(
+            {
+                "success": True,
+                "message": "",
+                "errors": {},
+                "data": {"results": [row.as_dict() for row in results]},
+            }
+        )
+
+
+class TransferPreviewJsonView(JsonPostView):
+    """Resolves the codes of a transfer and answers what it would touch."""
+
+    def handle(
+        self, payload: dict[str, Any], request: HttpRequest, *args, **kwargs
+    ) -> JsonResponse:
+        """Builds the preview; the writes are a separate T3 endpoint."""
+        try:
+            preview = StampTransfer.preview(
+                payload.get("source"),
+                payload.get("target"),
+                payload.get("text"),
+                payload.get("mode"),
+            )
+        except TransferError as error:
+            return failure(error)
+        return written("Preview.", {"data": preview.as_dict()})
 
 class ApplyJsonView(JsonPostView):
     """Applies a batch of edits to existing rows, one savepoint each."""
