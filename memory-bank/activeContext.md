@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-03)
 
-- Suites: **backend 2.178 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.193 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
 - **New in the tree**: the **collection valuation** (the band on the condition-aware value, the
   collapsed bar and the card with its two paginated tables), **adding a series with its copies**
   (condition, location, quantity and the face-value price chosen once in the add dialog, times the
@@ -34,8 +34,8 @@ maintaining the catalogue by hand.
 Pick from `progress.md`. In the order that costs least for what it gives:
 
 1. **Settings and profile** (E0–E6) — the two drawer entries that do nothing today.
-2. **Transfer stamps between series** (T1–T6) — T1 decided and **T2 done** (2026-12-04): resolver,
-   series search and preview endpoint. **T3** is the write layer.
+2. **Transfer stamps between series** (T1–T6) — T1 decided and **T2/T3 done** (2026-12-04):
+   resolver, search, preview and the audited write. **T4** is the page.
 3. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
 4. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
    *issues*.

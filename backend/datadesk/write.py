@@ -48,6 +48,8 @@ from datadesk.dependencies import (
 from datadesk.registry import Lookup, get_lookup
 from datadesk.rules import series_year_bounds
 from datadesk.service import issue_queryset
+from datadesk.transfer import StampCodes
+from collection_items_api.models import CollectionItem
 from issues_api.api.serializers.issue_request_serializer import IssueRequestSerializer
 from issues_api.models import Issue
 from stamps_api.api.serializers.stamp_request_serializer import StampRequestSerializer
@@ -57,6 +59,9 @@ from years_api.models import Year
 
 MAX_CHANGES = 500
 """A request larger than this is a bug in the client, not a batch of fixes."""
+
+MAX_TRANSFER = 200
+"""How many stamps one move or copy may carry."""
 
 MODEL_ALIASES: dict[str, type[models.Model]] = {"issue": Issue, "stamp": Stamp}
 """The models a change set may touch, by the short name the client sends."""
@@ -247,6 +252,45 @@ class DeletedStamp:
                 "name": self.name,
                 "code": self.code,
                 **self.dependencies.as_dict(),
+            },
+        }
+
+
+@dataclass(frozen=True)
+class TransferredStamps:
+    """What a move or copy between series wrote.
+
+    Attributes:
+        commit_id: Id shared by the audit rows, or None when every selected
+            stamp was already in the target and nothing was written.
+        mode: ``move`` or ``copy``.
+        written: Stamps actually moved or copied.
+        ignored: Stamps already present in the target, left alone.
+        items: Collection items that travelled with a move; zero for a copy.
+        source: The series the stamps came from.
+        target: The series they went to.
+    """
+
+    commit_id: uuid.UUID | None
+    mode: str
+    written: int
+    ignored: int
+    items: int
+    source: Issue
+    target: Issue
+
+    def as_dict(self) -> dict[str, Any]:
+        """Returns the counts and the two series the result bar shows."""
+        return {
+            "applied": self.written,
+            "rejected": [],
+            "data": {
+                "mode": self.mode,
+                "written": self.written,
+                "ignored": self.ignored,
+                "items": self.items,
+                "source": {"id": self.source.pk, "name": self.source.name},
+                "target": {"id": self.target.pk, "name": self.target.name},
             },
         }
 
@@ -474,6 +518,180 @@ def apply_changes(changes: Any, user) -> ApplyResult:
     return ApplyResult(
         commit_id=commit_id, applied=applied, rejected=rejected, rows=written
     )
+
+
+def transfer_stamps(
+    source_id: Any,
+    target_id: Any,
+    selection: Any,
+    mode: Any,
+    user,
+) -> TransferredStamps:
+    """Moves or copies stamps of one series into another, all or nothing.
+
+    The browser sends the ids it saw in the preview together with the
+    ``updated_at`` of each row. Everything is checked again inside the
+    transaction: the stamps must belong to the source, a row changed since the
+    preview aborts the request, and a stamp whose code is already in the target
+    is ignored instead of written twice. A move keeps the rows and their
+    collection items; a copy creates new rows and leaves the originals alone.
+
+    Args:
+        source_id: The series the stamps come from.
+        target_id: The series they go to.
+        selection: ``[{"id": ..., "updated_at": ...}, ...]`` from the preview.
+        mode: ``move`` or ``copy``.
+        user: Actor, stored in the audit trail.
+
+    Returns:
+        The counts, both series and the commit id (None when nothing was written).
+
+    Raises:
+        WriteError: If the request is unusable, a stamp is foreign or stale, or
+            the mode is unknown. Nothing is written in that case.
+    """
+    operation = str(mode or "").strip().lower()
+    if operation not in {"move", "copy"}:
+        raise WriteError(
+            "The operation must be Move or Copy.",
+            errors={"mode": ["Choose Move or Copy."]},
+        )
+
+    ids, expected = _transfer_selection(selection)
+    if not ids:
+        raise WriteError(
+            "Choose at least one stamp.",
+            errors={"stamps": ["This list cannot be empty."]},
+        )
+    if len(ids) > MAX_TRANSFER:
+        raise WriteError(
+            f"At most {MAX_TRANSFER} stamps per transfer.",
+            errors={"stamps": [f"At most {MAX_TRANSFER} stamps."]},
+        )
+
+    commit_id = new_commit_id()
+    written = 0
+    ignored = 0
+    moved: list[int] = []
+
+    with transaction.atomic():
+        source = _issue_for_transfer(source_id, "source")
+        target = _issue_for_transfer(target_id, "target")
+        if source.pk == target.pk:
+            raise WriteError(
+                "The source and the target must be different.",
+                errors={"target": ["Choose another series."]},
+            )
+
+        stamps = list(
+            Stamp.objects.select_for_update()
+            .filter(pk__in=ids, issue=source)
+            .prefetch_related("colors")
+        )
+        by_id = {stamp.pk: stamp for stamp in stamps}
+        if len(by_id) != len(ids):
+            raise WriteError(
+                "Some stamps are not in the source series.",
+                errors={"stamps": ["Every stamp must belong to the source."]},
+            )
+
+        target_codes = StampCodes.of_series(target.pk)
+        for stamp_id in ids:
+            stamp = by_id[stamp_id]
+            conflict = _conflict(stamp, expected.get(stamp_id))
+            if conflict is not None:
+                raise WriteError(
+                    conflict,
+                    status=409,
+                    errors={"stamps": [conflict]},
+                )
+
+            if StampCodes.contains(
+                target_codes, stamp.fesofi_code, stamp.edifil_code
+            ):
+                ignored += 1
+                continue
+
+            if operation == "move":
+                before = snapshot(stamp)
+                stamp.issue = target
+                stamp.save()
+                record(commit_id, user, stamp, "update", before, snapshot(stamp))
+                moved.append(stamp.pk)
+            else:
+                _copy_stamp(stamp, target, commit_id, user)
+            StampCodes.add(
+                target_codes, stamp.fesofi_code, stamp.edifil_code
+            )
+            written += 1
+
+        items = (
+            CollectionItem.objects.filter(stamp_id__in=moved).count()
+            if operation == "move" and moved
+            else 0
+        )
+
+    return TransferredStamps(
+        commit_id=commit_id if written else None,
+        mode=operation,
+        written=written,
+        ignored=ignored,
+        items=items,
+        source=source,
+        target=target,
+    )
+
+
+def _transfer_selection(selection: Any) -> tuple[list[int], dict[int, Any]]:
+    """Reads the ids and timestamps of a transfer, rejecting a broken list."""
+    if not isinstance(selection, list):
+        raise WriteError(
+            "The stamps are missing.",
+            errors={"stamps": ["Expected a list."]},
+        )
+    if not selection:
+        return [], {}
+
+    ids: list[int] = []
+    expected: dict[int, Any] = {}
+    for row in selection:
+        if not isinstance(row, dict):
+            raise WriteError(
+                "Every stamp must be an object.",
+                errors={"stamps": ["Expected a list of objects."]},
+            )
+        try:
+            stamp_id = int(row.get("id"))
+        except (TypeError, ValueError) as error:
+            raise WriteError(
+                "A stamp id is not a number.",
+                errors={"stamps": ["Every stamp needs an id."]},
+            ) from error
+        if stamp_id in expected:
+            continue
+        ids.append(stamp_id)
+        expected[stamp_id] = row.get("updated_at")
+    return ids, expected
+
+
+def _issue_for_transfer(value: Any, field_name: str) -> Issue:
+    """Reads and locks one end of a transfer."""
+    try:
+        pk = int(value)
+    except (TypeError, ValueError) as error:
+        raise WriteError(
+            "The series is missing.",
+            errors={field_name: ["This field is required."]},
+        ) from error
+
+    issue = Issue.objects.select_for_update().filter(pk=pk).first()
+    if issue is None:
+        raise WriteError(
+            "The series does not exist.",
+            status=404,
+            errors={field_name: ["No series with that id."]},
+        )
+    return issue
 
 
 def delete_series(pk: int, confirmation: Any, user) -> DeletedSeries:

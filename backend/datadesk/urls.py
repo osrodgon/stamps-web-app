@@ -38,6 +38,7 @@ from datadesk.views.write_api import (
     StampDeleteJsonView,
     StampDependenciesJsonView,
     SeriesSearchJsonView,
+    TransferJsonView,
     TransferPreviewJsonView,
 )
 
@@ -95,6 +96,7 @@ urlpatterns = [
         TransferPreviewJsonView.as_view(),
         name="transfer_preview",
     ),
+    path("transfer", TransferJsonView.as_view(), name="transfer_apply"),
     path("issues/create", IssueCreateJsonView.as_view(), name="issue_create"),
     path("issues/<int:pk>/clone", IssueCloneJsonView.as_view(), name="issue_clone"),
     path(

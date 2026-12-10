@@ -184,6 +184,65 @@ class _Token:
     field: Optional[str] = None
 
 
+class StampCodes:
+    """The catalogue-code comparison shared by the preview and the writer."""
+
+    @staticmethod
+    def canonical(value: str) -> str:
+        """A code ready to compare: numbers by value, text case-insensitively."""
+        text = value.strip()
+        return str(int(text)) if text.isdigit() else text.casefold()
+
+    @classmethod
+    def same(cls, code: Any, token: str) -> bool:
+        """Compare a stored code with a token, numerically when both are digits."""
+        text = (code or "").strip()
+        if not text:
+            return False
+        if text.isdigit() and token.isdigit():
+            return int(text) == int(token)
+        return text.casefold() == token.casefold()
+
+    @classmethod
+    def of_series(cls, issue_id: int) -> set[tuple[str, str]]:
+        """Every non-empty code a series already carries."""
+        codes: set[tuple[str, str]] = set()
+        for fesofi, edifil in Stamp.objects.filter(issue_id=issue_id).values_list(
+            "fesofi_code", "edifil_code"
+        ):
+            cls.add(codes, fesofi, edifil)
+        return codes
+
+    @classmethod
+    def add(
+        cls,
+        codes: set[tuple[str, str]],
+        fesofi: Any,
+        edifil: Any,
+    ) -> None:
+        """Add the non-empty codes of one stamp to a comparison set."""
+        for field_name, value in ((FESOFI, fesofi), (EDIFIL, edifil)):
+            if value and value.strip():
+                codes.add((field_name, cls.canonical(value)))
+
+    @classmethod
+    def contains(
+        cls,
+        codes: set[tuple[str, str]],
+        fesofi: Any,
+        edifil: Any,
+    ) -> bool:
+        """Whether either code of a stamp is already in the set."""
+        for field_name, value in ((FESOFI, fesofi), (EDIFIL, edifil)):
+            if (
+                value
+                and value.strip()
+                and (field_name, cls.canonical(value)) in codes
+            ):
+                return True
+        return False
+
+
 class SeriesSearch:
     """Finds the series a selector shows, by name, Edifil, Fesofi or stamp."""
 
@@ -419,51 +478,25 @@ class StampTransfer:
             stamp for stamp in rows if cls.__same(stamp.edifil_code, token.value)
         ]
 
-    @classmethod
-    def __same(cls, code: Any, token: str) -> bool:
+    @staticmethod
+    def __same(code: Any, token: str) -> bool:
         """Compare a stored code with a token, numerically when both are digits."""
-        text = (code or "").strip()
-        if not text:
-            return False
-        if text.isdigit() and token.isdigit():
-            return int(text) == int(token)
-        return text.casefold() == token.casefold()
+        return StampCodes.same(code, token)
 
-    @classmethod
-    def __canonical(cls, value: str) -> str:
+    @staticmethod
+    def __canonical(value: str) -> str:
         """The key used to collapse repeated tokens."""
-        text = value.strip()
-        return str(int(text)) if text.isdigit() else text.casefold()
+        return StampCodes.canonical(value)
 
-    @classmethod
-    def __target_codes(cls, target_id: int) -> set[tuple[str, str]]:
+    @staticmethod
+    def __target_codes(target_id: int) -> set[tuple[str, str]]:
         """Every non-empty Edifil and Fesofi code the target already carries."""
-        codes: set[tuple[str, str]] = set()
-        for fesofi, edifil in Stamp.objects.filter(issue_id=target_id).values_list(
-            "fesofi_code", "edifil_code"
-        ):
-            if fesofi and fesofi.strip():
-                codes.add((FESOFI, cls.__canonical(fesofi)))
-            if edifil and edifil.strip():
-                codes.add((EDIFIL, cls.__canonical(edifil)))
-        return codes
+        return StampCodes.of_series(target_id)
 
-    @classmethod
-    def __in_target(
-        cls, stamp: Stamp, codes: set[tuple[str, str]]
-    ) -> bool:
+    @staticmethod
+    def __in_target(stamp: Stamp, codes: set[tuple[str, str]]) -> bool:
         """Whether either code of the stamp is already in the target."""
-        for field_name, value in (
-            (FESOFI, stamp.fesofi_code),
-            (EDIFIL, stamp.edifil_code),
-        ):
-            if (
-                value
-                and value.strip()
-                and (field_name, cls.__canonical(value)) in codes
-            ):
-                return True
-        return False
+        return StampCodes.contains(codes, stamp.fesofi_code, stamp.edifil_code)
 
     @staticmethod
     def __items(stamps: Iterable[Stamp]) -> dict[int, dict[str, int]]:

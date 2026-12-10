@@ -42,6 +42,7 @@ from datadesk.write import (
     DeletedSeries,
     DeletedStamp,
     LookupResult,
+    TransferredStamps,
     WriteError,
     apply_changes,
     clone_series,
@@ -49,6 +50,7 @@ from datadesk.write import (
     create_series,
     delete_series,
     delete_stamp,
+    transfer_stamps,
 )
 from stamps_api.models import Stamp
 
@@ -217,6 +219,37 @@ class TransferPreviewJsonView(JsonPostView):
         except TransferError as error:
             return failure(error)
         return written("Preview.", {"data": preview.as_dict()})
+
+
+class TransferJsonView(JsonPostView):
+    """Moves or copies the selected stamps between two series, one commit."""
+
+    def handle(
+        self, payload: dict[str, Any], request: HttpRequest, *args, **kwargs
+    ) -> JsonResponse:
+        """Writes the transfer and answers what was moved or copied."""
+        result: TransferredStamps = transfer_stamps(
+            payload.get("source"),
+            payload.get("target"),
+            payload.get("stamps"),
+            payload.get("mode"),
+            request.user,
+        )
+        verb = "moved" if result.mode == "move" else "copied"
+        noun = "stamp" if result.written == 1 else "stamps"
+        message = (
+            f"{result.written} {noun} {verb}."
+            if result.written
+            else "Nothing to transfer."
+        )
+        if result.ignored:
+            message += f" {result.ignored} ignored."
+        return written(
+            message,
+            result.as_dict(),
+            commit_id=result.commit_id,
+        )
+
 
 class ApplyJsonView(JsonPostView):
     """Applies a batch of edits to existing rows, one savepoint each."""
