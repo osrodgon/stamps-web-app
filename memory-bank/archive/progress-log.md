@@ -1471,6 +1471,28 @@ reproduced in a throwaway database, then implemented; the checklist entry is D5b
 
 ## Completed
 
+### Stamps transfer between series — T1–T6 (2026-12-04)
+
+A stamp filed under the wrong series had to be edited by hand. The transfer page moves or copies
+the stamps of one series into another in one audited commit, with the source's stamps listed and
+ticked one by one.
+
+- **The rule**: Move changes `issue_id` of the same rows (ids, prices, colours and collection items
+  travel); Copy creates new rows and leaves the originals and their collection items alone. A code
+  already present in the target is ignored. Images never move — they belong to a year.
+- **T1** decisions: standalone page, Move by default, target duplicates ignored, all-or-nothing,
+  generic activity summary, copy keeps both codes. The first screen was reached from a series
+  detail and typed codes; **revised the same day**: the button lives in the workbench and choosing
+  the source lists its stamps.
+- **T2** `datadesk/transfer.py` + `series/search` and `transfer/preview` (code resolver, ambiguous
+  codes, collection/picture counts); 26 tests. **T3** `transfer_stamps()` + `/transfer` (one
+  transaction, stale-row 409, target duplicates ignored, audit and undo); 15 tests. **T4** the page
+  `/transfer/`, `transfer/stamps` listing, workbench entry, English/Spanish catalogs; 8 page tests.
+  **T5** the real-data pass: the picture column is the current picture, `target_picture` carries the
+  target year; rows start unticked; 1024 footer and Spanish `Origen`/`Destino`; 46 transfer tests.
+- **T6** removed the mockups and `stamp-transfer-mock.css`, archived this plan and updated the live
+  memory bank. Backend **2,206**, frontend **1,154**; no migration.
+
 ### Collection valuation — V1–V6 (2026-12-03)
 
 The collection screens could say how complete a collection was but not what it was worth, because

@@ -14,12 +14,6 @@ Suites at the last run (2026-12-03): **backend 2.206 · frontend 1.154**. The tr
 DataDesk is finished and in use except for the items below. Plan and its implementation log:
 `archive/datadesk-implementation-plan.md`.
 
-- [ ] **Transfer stamps between series** (T1–T5 done 2026-12-04; T6 next): move or copy stamps from
-      one series to another by Fesofi/Edifil code, with a preview of matches, collection items and
-      pictures, one audited commit and undo. The plan is `memory-bank/stamp-transfer-plan.md`; the
-      mockups are `memory-bank/mockups/stamp-transfer-*`. T1 decided, **T2–T4 done** (2026-12-04):
-      resolver, search, preview, audited write and the page, 54 tests. T5 fixed the current vs
-      target picture and polished 1440/1024 in both languages; **T6** is the close-out.
 - [ ] **S31 — Backups screen** (planned 2026-11-20): `POST /datadesk/backup` already runs
       `stamps_db_backup` in `stamps` mode. What is missing is the place: list what is in
       `backups/`, run one with a mode, download it. The dumps live inside the container
@@ -159,10 +153,12 @@ type scale, stamp delete, new reference row, moving between series, polishing) �
 pane, "see affected series", the window fitting again, adding a stamp to a series, formats,
 colours in the pane, the order inside a date, one control look, our own calendar). And the search
 (2026-12-04): the workbench, the prices finder and the research box find a series by a stamp's name
-too, and ignore accents (`IssueSearch`; 12 tests). And the stamps of a series go in catalogue
-order (2026-12-04): `StampOrder` sorts naturally by **Fesofi**, falling back to **Edifil**, and
-understands alphanumeric codes such as `HB1234A`/`HB1234B`; the workspace, the prices screen and
-the research tables use it (9 tests, backend **2,206**).
+too, and ignore accents (`IssueSearch`; 12 tests). And **Transfer stamps** (2026-12-04): move or
+copy the stamps of one series into another from a workbench page, with the source's stamps listed,
+target duplicates ignored, one audited commit and undo; 54 tests. And the stamps of a series go in
+catalogue order (2026-12-04): `StampOrder` sorts naturally by **Fesofi**, falling back to
+**Edifil**, and understands alphanumeric codes such as `HB1234A`/`HB1234B`; the workspace, the
+prices screen and the research tables use it (9 tests). Backend **2,206**.
 
 ### Buttons and air on the two new screens (2026-12-01, step C)
 
