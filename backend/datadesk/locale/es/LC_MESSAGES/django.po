@@ -1584,3 +1584,279 @@ msgstr "Ninguna serie coincide con «%(query)s»."
 #, python-format
 msgid "No series from %(year)s on."
 msgstr "No hay series desde %(year)s."
+
+msgid "Transfer stamps"
+msgstr "Transferir sellos"
+
+msgid "Move or copy stamps between two series. Paste their Fesofi or Edifil codes; the preview shows what was found before anything is written."
+msgstr "Mueve o copia sellos entre dos series. Pega sus códigos Fesofi o Edifil; la previsualización muestra lo encontrado antes de escribir nada."
+
+msgid "The two series"
+msgstr "Las dos series"
+
+msgid "Search by name, Edifil or Fesofi. The source and the target must be different."
+msgstr "Busca por nombre, Edifil o Fesofi. La serie de origen y la de destino deben ser distintas."
+
+msgid "Search the source series"
+msgstr "Busca la serie de origen"
+
+msgid "Search the target series"
+msgstr "Busca la serie de destino"
+
+msgid "Change"
+msgstr "Cambiar"
+
+msgid "No series chosen yet."
+msgstr "Ninguna serie elegida todavía."
+
+msgid "What to do"
+msgstr "Qué hacer"
+
+msgid "Both modes keep the catalogue values; they differ in what happens to the rows and to collections."
+msgstr "Ambos modos conservan los valores del catálogo; cambian las filas y las colecciones."
+
+msgid "Move"
+msgstr "Mover"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "The same stamps change series. Their prices, colours and the collection items that hold them travel with them; the source loses them."
+msgstr "Los mismos sellos cambian de serie. Sus precios, colores y los elementos de colección que los contienen viajan con ellos; la serie de origen los pierde."
+
+msgid "New stamps in the target; the originals stay where they are and keep their collection items. The copy belongs to nobody yet."
+msgstr "Sellos nuevos en el destino; los originales se quedan donde están y conservan sus elementos de colección. La copia todavía no pertenece a nadie."
+
+msgid "Codes"
+msgstr "Códigos"
+
+msgid "One code per line; commas are part of some codes."
+msgstr "Un código por línea; las comas forman parte de algunos códigos."
+
+msgid "forces a catalogue."
+msgstr "fuerza el catálogo."
+
+msgid "Find stamps"
+msgstr "Buscar sellos"
+
+msgid "Clear"
+msgstr "Limpiar"
+
+msgid "Preview"
+msgstr "Previsualización"
+
+msgid "The rows and their state; untick what should not travel."
+msgstr "Las filas y su estado; desmarca lo que no deba viajar."
+
+msgid "Colours"
+msgstr "Colores"
+
+msgid "Items"
+msgstr "Elementos"
+
+msgid "State"
+msgstr "Estado"
+
+msgid "Nothing is written until the preview is confirmed. The operation can be undone from the activity log."
+msgstr "No se escribe nada hasta confirmar la previsualización. La operación se puede deshacer desde el registro de actividad."
+
+msgid "Find stamps again"
+msgstr "Buscar sellos otra vez"
+
+msgid "Move 0 stamps"
+msgstr "Mover 0 sellos"
+
+msgid "Searching…"
+msgstr "Buscando…"
+
+msgid "No series matches."
+msgstr "Ninguna serie coincide."
+
+msgid "The series could not be searched."
+msgstr "No se pudieron buscar las series."
+
+msgid "Choose the source and the target series."
+msgstr "Elige la serie de origen y la de destino."
+
+msgid "Write at least one code."
+msgstr "Escribe al menos un código."
+
+msgid "Tick at least one stamp."
+msgstr "Marca al menos un sello."
+
+msgid "The preview could not be built."
+msgstr "No se pudo construir la previsualización."
+
+msgid "The transfer could not be written."
+msgstr "No se pudo escribir el traspaso."
+
+msgid "Found"
+msgstr "Encontrado"
+
+msgid "Ignored · target has it"
+msgstr "Ignorado · ya está en el destino"
+
+#, python-format
+msgid "%(count)s stamps share it"
+msgstr "%(count)s sellos lo comparten"
+
+msgid "Not found"
+msgstr "No encontrado"
+
+msgid "Choose…"
+msgstr "Elegir…"
+
+msgid "Yes"
+msgstr "Sí"
+
+msgid "No"
+msgstr "No"
+
+#, python-format
+msgid "%(count)s stamps"
+msgstr "%(count)s sellos"
+
+#, python-format
+msgid "No picture in %(year)s"
+msgstr "Sin imagen en %(year)s"
+
+#, python-format
+msgid "%(located)s of %(codes)s codes found"
+msgstr "%(located)s de %(codes)s códigos encontrados"
+
+#, python-format
+msgid "%(count)s selected"
+msgstr "%(count)s seleccionados"
+
+#, python-format
+msgid "%(count)s ignored"
+msgstr "%(count)s ignorados"
+
+#, python-format
+msgid "%(count)s collection items in %(collections)s collections"
+msgstr "%(count)s elementos de colección en %(collections)s colecciones"
+
+#, python-format
+msgid "%(count)s pictures in the target"
+msgstr "%(count)s imágenes en el destino"
+
+msgid "Nothing is written yet."
+msgstr "Todavía no se ha escrito nada."
+
+#, python-format
+msgid "The source keeps %(count)s stamps."
+msgstr "La serie de origen conserva %(count)s sellos."
+
+msgid "The source would be left with no stamps."
+msgstr "La serie de origen se quedaría sin sellos."
+
+#, python-format
+msgid "%(count)s codes are already in the target and will be ignored."
+msgstr "%(count)s códigos ya están en el destino y se ignorarán."
+
+#, python-format
+msgid "%(count)s codes match more than one stamp; choose one."
+msgstr "%(count)s códigos coinciden con más de un sello; elige uno."
+
+#, python-format
+msgid "%(count)s codes were not found."
+msgstr "No se encontraron %(count)s códigos."
+
+#, python-format
+msgid "No picture will show for %(codes)s in %(year)s — images are files and DataDesk does not move them."
+msgstr "No se verá imagen para %(codes)s en %(year)s — las imágenes son archivos y DataDesk no las mueve."
+
+#, python-format
+msgid "Move %(count)s stamps"
+msgstr "Mover %(count)s sellos"
+
+#, python-format
+msgid "Copy %(count)s stamps"
+msgstr "Copiar %(count)s sellos"
+
+msgid "1 stamp moved."
+msgstr "1 sello movido."
+
+#, python-format
+msgid "%(count)s stamps moved."
+msgstr "%(count)s sellos movidos."
+
+msgid "1 stamp copied."
+msgstr "1 sello copiado."
+
+#, python-format
+msgid "%(count)s stamps copied."
+msgstr "%(count)s sellos copiados."
+
+msgid "Nothing to transfer."
+msgstr "No hay nada que transferir."
+
+#, python-format
+msgid "%(count)s ignored."
+msgstr "%(count)s ignorados."
+
+msgid "Open the source series"
+msgstr "Abrir la serie de origen"
+
+msgid "Open the target series"
+msgstr "Abrir la serie de destino"
+
+msgid "See the activity log"
+msgstr "Ver el registro de actividad"
+
+msgid "Working…"
+msgstr "Trabajando…"
+
+msgid "The source keeps 1 stamp."
+msgstr "La serie de origen conserva 1 sello."
+
+msgid "1 code is already in the target and will be ignored."
+msgstr "1 código ya está en el destino y se ignorará."
+
+msgid "1 code was not found."
+msgstr "No se encontró 1 código."
+
+msgid "1 collection item in %(collections)s collections"
+msgstr "1 elemento de colección en %(collections)s colecciones"
+
+msgid "1 picture in the target"
+msgstr "1 imagen en el destino"
+
+msgid "1 code matches more than one stamp; choose one."
+msgstr "1 código coincide con más de un sello; elige uno."
+
+msgid "1 of 1 code found"
+msgstr "1 de 1 código encontrado"
+
+msgid "Move 1 stamp"
+msgstr "Mover 1 sello"
+
+msgid "Copy 1 stamp"
+msgstr "Copiar 1 sello"
+
+msgid "%(count)s collection items stay with the originals"
+msgstr "%(count)s elementos de colección se quedan con los originales"
+
+msgid "1 collection item stays with the originals"
+msgstr "1 elemento de colección se queda con los originales"
+
+msgid "Choose the source series and its stamps appear here; tick the ones to move or copy, then choose the target."
+msgstr "Elige la serie de origen y sus sellos aparecerán aquí; marca los que se van a mover o copiar y después elige el destino."
+
+msgid "Choose a source series to see its stamps."
+msgstr "Elige una serie de origen para ver sus sellos."
+
+msgid "The source's stamps; untick what should not travel."
+msgstr "Los sellos de la serie de origen; desmarca los que no deban viajar."
+
+msgid "Choose the target series."
+msgstr "Elige la serie de destino."
+
+msgid "The stamps could not be loaded."
+msgstr "No se pudieron cargar los sellos."
+
+msgid "%(count)s pictures now"
+msgstr "%(count)s imágenes ahora"
+
+msgid "1 picture now"
+msgstr "1 imagen ahora"

@@ -84,6 +84,9 @@
 
     <div class="dd-workbench-toolbar">
       <span class="dd-hint" id="workbench-count"></span>
+      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:transfer_page' %}">
+        {% translate "Transfer stamps" %}
+      </a>
       <a class="dd-btn dd-btn-dark dd-new-issue" href="{% url 'datadesk:issue_new' %}">
         + {% translate "New series" %}
       </a>

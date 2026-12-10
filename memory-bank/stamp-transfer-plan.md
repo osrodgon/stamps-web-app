@@ -1,15 +1,16 @@
 # Moving and copying stamps between series — plan (T1–T6)
 
-**T1 decided, T2 and T3 done, 2026-12-04.** DataDesk can create, edit, clone and delete a
+**T1 decided, T2–T4 done, 2026-12-04.** DataDesk can create, edit, clone and delete a
 series, and add one stamp to the open series, but there is no way to take a stamp
 that belongs to one series and put it in another. This plan adds a **Transfer
-stamps** screen: choose a source and a target series, paste Fesofi/Edifil codes,
-preview what was found, and move or copy the ticked ones in one audited commit.
+stamps** screen: choose a source and a target series, tick the source's stamps,
+and move or copy them in one audited commit. The code-resolving preview remains as
+the smaller T2 API, but the screen lists the stamps directly.
 
 Mockups (in `mockups/`):
 
 - `mockups/stamp-transfer-initial.html` / `stamp-transfer-initial-1440.png` — the
-  screen before anything is chosen, with the target pre-filled from a series.
+  screen before anything is chosen, reached from the workbench.
 - `mockups/stamp-transfer-preview.html` / `stamp-transfer-preview-1440.png` /
   `stamp-transfer-preview-1024.png` — matches, the amber/red states, the summary
   and the confirmation bar.
@@ -28,7 +29,7 @@ the app paints them.
 | Source series | Loses the stamps; may be left empty (allowed, it appears in the "no stamps" queue) | Unchanged |
 | Already in the target | Ignored: the stamp is not moved | Ignored: no second row is created |
 | Undo (activity) | Restores `issue_id` | Deletes the rows it created |
-| Picture | Resolved by the target's year + Fesofi code: it shows only if that file exists | Same |
+| Picture | The stamp keeps its current picture; in the target it shows only if the target year + Fesofi file exists | Same |
 
 Images are read from `assets/stamps/<year>/<fesofi>.webp`; the year is the
 folder, so a picture belongs to a year, not to a series. DataDesk does not write
@@ -38,10 +39,10 @@ manual job. The preview says so.
 
 ## Screen
 
-**Route:** `/datadesk/transfer/`; the workspace gains a ghost **Transfer stamps**
-button next to Clone/Delete, which opens the page pre-filled with that series as
-the target (`?to=<pk>`). The page is a better fit than a modal: the preview table
-needs the width of the page, and the operation is a small task of its own.
+**Route:** `/datadesk/transfer/`, reached from a ghost **Transfer stamps** button
+in the workbench toolbar. No button in a series detail: both ends are chosen on
+the page, so opening it from one series would only preselect half the decision.
+The page is a better fit than a modal: the table needs the width of the page.
 
 **Layout** (see mockups):
 
@@ -51,20 +52,22 @@ needs the width of the page, and the operation is a small task of its own.
 2. **Mode: Move or Copy**, two cards with the consequence written on them, not
    just the word. Default: **Move** (the common correction), with the summary
    sentence making it explicit before applying.
-3. **Codes.** A textarea: **one Fesofi or Edifil code per line**. A comma is part
-   of some codes (`29-enero-2016, 5518`), so it is never a separator. Optional
-   `F:`/`E:` prefix forces the catalogue when a number exists in both. `Find
-   stamps` (and `Ctrl+Enter`) builds the preview.
-4. **Preview table.** One row per stamp found, ticked by default:
+3. **The source's stamps.** As soon as the source series is chosen, every stamp
+   of the series is listed — no code box, no Find button. The list uses
+   `transfer/stamps` and arrives in catalogue order; the target is optional while
+   reading and turns the duplicate/picture checks on when chosen.
+4. **Table.** One row per stamp, ticked by default:
    checkbox · Fesofi · Edifil · stamp name · face value · colours · collection
-   items · picture in the target · state.
-   States: found · already in the target (grey, **ignored**: no checkbox) ·
-   ambiguous (two source stamps share the code; the row expands to choose) · not
-   found (red, disabled) · no picture in the target year (amber, still ticked).
-5. **Summary and confirmation.** `5 of 6 codes found · 3 selected · 1 ignored ·
-   3 collection items in 2 collections · 0 pictures in the target`, then the
-   warnings and `Move 3 stamps` / `Copy 3 stamps`. After applying: a result bar with the two
-   series and a link to the activity entry, where the existing undo works.
+   items · **current picture** · state.
+   States: found · already in the target (grey, **ignored**: no checkbox).
+   The target duplicate is the only reason a row cannot travel; the source
+   listing has no ambiguity. The picture column says whether the stamp has a
+   picture **now**; a separate warning says which ones will lose it in the target
+   year, because images are files and do not move.
+5. **Summary and confirmation.** `8 selected · 1 ignored · 3 collection items in 2
+   collections · 0 pictures in the target`, the warnings and `Move 8 stamps` /
+   `Copy 8 stamps`. After applying: a result bar with the two series and a link to
+   the activity entry, where the existing undo works.
 6. **Empty source warning.** Moving the last stamps leaves the source with no
    stamps; it is allowed and said, not blocked.
 
@@ -73,10 +76,13 @@ table drops the face-value/colours columns before it scrolls horizontally.
 
 ## Matching rules
 
-- Fetch the source series' stamps once (one query) and resolve the tokens in
-  Python; a series has tens of stamps, not thousands. Tokens are separated by
-  line breaks and stripped; a comma stays part of the code (`29-enero-2016,
-  5518` is a real one). The code box is the only way to choose in T2.
+- The page lists the source's stamps directly (`stamps()`), so there is no code
+  to resolve there. The code rules below belong to the T2 `preview()` endpoint,
+  which stays as the smaller API.
+- The T2 resolver fetches the source series' stamps once (one query) and resolves
+  the tokens in Python; a series has tens of stamps, not thousands. Tokens are
+  separated by line breaks and stripped; a comma stays part of the code
+  (`29-enero-2016, 5518` is a real one).
 - A token matches a stamp when it equals its Fesofi **or** its Edifil code,
   case-insensitively. Precedence when both catalogues could answer: Fesofi first,
   then Edifil; an explicit `F:`/`E:` skips the guess.
@@ -101,6 +107,9 @@ records `update` and `create`.
 - `preview(source, target, text, mode)` → matched rows, per-row state, totals
   (stamps, collection items, collections, pictures in target), warnings, and the
   `updated_at` of each stamp.
+- `stamps(source, target=None, mode)` → every stamp of the source in catalogue
+  order, with `picture` (current year) and, when a target is chosen,
+  `target_picture` and the ignored state; this is what the page calls.
 - Reuses `IssueSearch` for the series selectors and `stamp_dependencies`-style
   aggregate for the collection counts, in constant queries.
 
@@ -121,6 +130,8 @@ records `update` and `create`.
   stamps}` for the two selectors.
 - `POST /datadesk/transfer/preview` → `{source, target, text, mode}`; JSON
   envelope, CSRF, staff gate.
+- `GET /datadesk/transfer/stamps?source=&target=&mode=` → the source's stamps for
+  the page; target is optional.
 - `POST /datadesk/transfer` → `{source, target, mode, stamps: [{id,
   updated_at}]}`; recomputes every check inside the transaction.
 - `GET /datadesk/transfer/` → the page, with optional `?to=`.
@@ -142,7 +153,7 @@ links the result to it.
   undo both modes; all-or-nothing; a stamp from another series refused; max size;
   401/403.
 - Page: template pins for the two selectors, mode cards, table states, summary,
-  Spanish strings; the workspace button and its `?to=` prefill.
+  Spanish strings; the workbench button; the source listing endpoint.
 - Real data: one transfer on a copy of the development database, at 1440 and
   1024, English and Spanish.
 
@@ -169,31 +180,46 @@ links the result to it.
   returns written/ignored/items and both series; undo is the existing revert.
   **15 new tests** (move, copy, colours, items, duplicates, stale, foreign,
   audit, undo, endpoint); backend **2,193**. No migration.
-- **T4 — screen.** Template, CSS, JS (selectors, preview, ticks, apply), workspace
-  button; translations; template tests.
+- **T4 — done 2026-12-04 (revised the same day).** `/datadesk/transfer/`
+  (`TransferPageView`), the **Transfer stamps** button in the workbench, the
+  template, layout CSS and `transfer.js` (debounced series search, mode cards,
+  the source's stamps listed by `transfer/stamps`, found/ignored rows,
+  target-picture warning, apply and result links). The page carries its URLs and
+  texts as JSON; `en`/`es` catalogs and `.mo`. **8 page tests**; checked in
+  Chromium: empty page, a real 86→849 list, Copy mode, and one temporary move
+  applied and reverted (the temporary series and audit rows were removed).
+  Backend **2,206**; no migration.
+  The code-box preview (`transfer/preview`) remains as the API for T2, but the
+  page no longer uses it.
 - **T5 — real data and polish.** Check both modes and the warning states in
-  Chromium, 1440/1024, English/Spanish; fix the shape.
+  Chromium, 1440/1024, English/Spanish; fix the shape. The listing starts with the
+  source chosen and the target optional; check that choosing the target refreshes
+  the ignored/picture states.
 - **T6 — close-out.** Suites, `check`, `spectacular`, no migration; memory bank.
 
 ## Decisions taken (2026-12-04)
 
 1. **Entry:** a standalone page, reached from a **Transfer stamps** button in the
-   workspace (pre-filled target), not a modal.
+   workbench, not a modal and not from a series detail.
 2. **Default mode:** Move.
 3. **Copy:** a new stamp with no collection items; the originals keep theirs.
 4. **Already in the target:** ignore it — shown grey, no checkbox, never written.
-5. **Codes:** one per line; a comma is part of the code, never a separator.
-6. **Ambiguous code:** expand the matches and choose; nothing is guessed.
+5. **Input:** the page lists the source's stamps; the code box is only the T2 API
+   preview and is not on the screen.
+6. **Ambiguous code:** only the T2 code API can see one; the page lists stamps,
+   so every row is one stamp.
 7. **Images:** files never move — they are classified per year; a stamp that
    changes year uses that year's picture if it exists, otherwise none. Manual fix
    if needed.
 8. **Atomicity:** all-or-nothing for the rows actually written.
 9. **Activity:** the generic commit summary; no schema change and no custom label.
 10. **Copy codes:** the copy keeps both Fesofi and Edifil identical to the source.
-11. **Input:** codes only in T2; no list of the source's stamps to tick.
+11. **T4 revision (2026-12-04):** list all the source's stamps after choosing it;
+    no code box, no Find/Clear; the target is optional while reading and required
+    to apply.
 
-## Still open (implementation details)
+## Still open (T5 polish)
 
-- The exact page title/button wording in English and Spanish (T4).
-- Whether preview lives in the same page state or its own URL (T4).
-- Any extra keyboard shortcut beyond `Ctrl+Enter` to find and apply (T4).
+- The exact wording of the empty and no-picture states in English and Spanish.
+- Whether selecting the target should preserve the current ticks or start again.
+- How much of the source list to show when the series is very long.

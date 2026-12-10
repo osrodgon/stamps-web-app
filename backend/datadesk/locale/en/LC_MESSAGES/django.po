@@ -1587,3 +1587,279 @@ msgstr "No series matches “%(query)s”."
 #, python-format
 msgid "No series from %(year)s on."
 msgstr "No series from %(year)s on."
+
+msgid "Transfer stamps"
+msgstr "Transfer stamps"
+
+msgid "Move or copy stamps between two series. Paste their Fesofi or Edifil codes; the preview shows what was found before anything is written."
+msgstr "Move or copy stamps between two series. Paste their Fesofi or Edifil codes; the preview shows what was found before anything is written."
+
+msgid "The two series"
+msgstr "The two series"
+
+msgid "Search by name, Edifil or Fesofi. The source and the target must be different."
+msgstr "Search by name, Edifil or Fesofi. The source and the target must be different."
+
+msgid "Search the source series"
+msgstr "Search the source series"
+
+msgid "Search the target series"
+msgstr "Search the target series"
+
+msgid "Change"
+msgstr "Change"
+
+msgid "No series chosen yet."
+msgstr "No series chosen yet."
+
+msgid "What to do"
+msgstr "What to do"
+
+msgid "Both modes keep the catalogue values; they differ in what happens to the rows and to collections."
+msgstr "Both modes keep the catalogue values; they differ in what happens to the rows and to collections."
+
+msgid "Move"
+msgstr "Move"
+
+msgid "Copy"
+msgstr "Copy"
+
+msgid "The same stamps change series. Their prices, colours and the collection items that hold them travel with them; the source loses them."
+msgstr "The same stamps change series. Their prices, colours and the collection items that hold them travel with them; the source loses them."
+
+msgid "New stamps in the target; the originals stay where they are and keep their collection items. The copy belongs to nobody yet."
+msgstr "New stamps in the target; the originals stay where they are and keep their collection items. The copy belongs to nobody yet."
+
+msgid "Codes"
+msgstr "Codes"
+
+msgid "One code per line; commas are part of some codes."
+msgstr "One code per line; commas are part of some codes."
+
+msgid "forces a catalogue."
+msgstr "forces a catalogue."
+
+msgid "Find stamps"
+msgstr "Find stamps"
+
+msgid "Clear"
+msgstr "Clear"
+
+msgid "Preview"
+msgstr "Preview"
+
+msgid "The rows and their state; untick what should not travel."
+msgstr "The rows and their state; untick what should not travel."
+
+msgid "Colours"
+msgstr "Colours"
+
+msgid "Items"
+msgstr "Items"
+
+msgid "State"
+msgstr "State"
+
+msgid "Nothing is written until the preview is confirmed. The operation can be undone from the activity log."
+msgstr "Nothing is written until the preview is confirmed. The operation can be undone from the activity log."
+
+msgid "Find stamps again"
+msgstr "Find stamps again"
+
+msgid "Move 0 stamps"
+msgstr "Move 0 stamps"
+
+msgid "Searching…"
+msgstr "Searching…"
+
+msgid "No series matches."
+msgstr "No series matches."
+
+msgid "The series could not be searched."
+msgstr "The series could not be searched."
+
+msgid "Choose the source and the target series."
+msgstr "Choose the source and the target series."
+
+msgid "Write at least one code."
+msgstr "Write at least one code."
+
+msgid "Tick at least one stamp."
+msgstr "Tick at least one stamp."
+
+msgid "The preview could not be built."
+msgstr "The preview could not be built."
+
+msgid "The transfer could not be written."
+msgstr "The transfer could not be written."
+
+msgid "Found"
+msgstr "Found"
+
+msgid "Ignored · target has it"
+msgstr "Ignored · target has it"
+
+#, python-format
+msgid "%(count)s stamps share it"
+msgstr "%(count)s stamps share it"
+
+msgid "Not found"
+msgstr "Not found"
+
+msgid "Choose…"
+msgstr "Choose…"
+
+msgid "Yes"
+msgstr "Yes"
+
+msgid "No"
+msgstr "No"
+
+#, python-format
+msgid "%(count)s stamps"
+msgstr "%(count)s stamps"
+
+#, python-format
+msgid "No picture in %(year)s"
+msgstr "No picture in %(year)s"
+
+#, python-format
+msgid "%(located)s of %(codes)s codes found"
+msgstr "%(located)s of %(codes)s codes found"
+
+#, python-format
+msgid "%(count)s selected"
+msgstr "%(count)s selected"
+
+#, python-format
+msgid "%(count)s ignored"
+msgstr "%(count)s ignored"
+
+#, python-format
+msgid "%(count)s collection items in %(collections)s collections"
+msgstr "%(count)s collection items in %(collections)s collections"
+
+#, python-format
+msgid "%(count)s pictures in the target"
+msgstr "%(count)s pictures in the target"
+
+msgid "Nothing is written yet."
+msgstr "Nothing is written yet."
+
+#, python-format
+msgid "The source keeps %(count)s stamps."
+msgstr "The source keeps %(count)s stamps."
+
+msgid "The source would be left with no stamps."
+msgstr "The source would be left with no stamps."
+
+#, python-format
+msgid "%(count)s codes are already in the target and will be ignored."
+msgstr "%(count)s codes are already in the target and will be ignored."
+
+#, python-format
+msgid "%(count)s codes match more than one stamp; choose one."
+msgstr "%(count)s codes match more than one stamp; choose one."
+
+#, python-format
+msgid "%(count)s codes were not found."
+msgstr "%(count)s codes were not found."
+
+#, python-format
+msgid "No picture will show for %(codes)s in %(year)s — images are files and DataDesk does not move them."
+msgstr "No picture will show for %(codes)s in %(year)s — images are files and DataDesk does not move them."
+
+#, python-format
+msgid "Move %(count)s stamps"
+msgstr "Move %(count)s stamps"
+
+#, python-format
+msgid "Copy %(count)s stamps"
+msgstr "Copy %(count)s stamps"
+
+msgid "1 stamp moved."
+msgstr "1 stamp moved."
+
+#, python-format
+msgid "%(count)s stamps moved."
+msgstr "%(count)s stamps moved."
+
+msgid "1 stamp copied."
+msgstr "1 stamp copied."
+
+#, python-format
+msgid "%(count)s stamps copied."
+msgstr "%(count)s stamps copied."
+
+msgid "Nothing to transfer."
+msgstr "Nothing to transfer."
+
+#, python-format
+msgid "%(count)s ignored."
+msgstr "%(count)s ignored."
+
+msgid "Open the source series"
+msgstr "Open the source series"
+
+msgid "Open the target series"
+msgstr "Open the target series"
+
+msgid "See the activity log"
+msgstr "See the activity log"
+
+msgid "Working…"
+msgstr "Working…"
+
+msgid "The source keeps 1 stamp."
+msgstr "The source keeps 1 stamp."
+
+msgid "1 code is already in the target and will be ignored."
+msgstr "1 code is already in the target and will be ignored."
+
+msgid "1 code was not found."
+msgstr "1 code was not found."
+
+msgid "1 collection item in %(collections)s collections"
+msgstr "1 collection item in %(collections)s collections"
+
+msgid "1 picture in the target"
+msgstr "1 picture in the target"
+
+msgid "1 code matches more than one stamp; choose one."
+msgstr "1 code matches more than one stamp; choose one."
+
+msgid "1 of 1 code found"
+msgstr "1 of 1 code found"
+
+msgid "Move 1 stamp"
+msgstr "Move 1 stamp"
+
+msgid "Copy 1 stamp"
+msgstr "Copy 1 stamp"
+
+msgid "%(count)s collection items stay with the originals"
+msgstr "%(count)s collection items stay with the originals"
+
+msgid "1 collection item stays with the originals"
+msgstr "1 collection item stays with the originals"
+
+msgid "Choose the source series and its stamps appear here; tick the ones to move or copy, then choose the target."
+msgstr "Choose the source series and its stamps appear here; tick the ones to move or copy, then choose the target."
+
+msgid "Choose a source series to see its stamps."
+msgstr "Choose a source series to see its stamps."
+
+msgid "The source's stamps; untick what should not travel."
+msgstr "The source's stamps; untick what should not travel."
+
+msgid "Choose the target series."
+msgstr "Choose the target series."
+
+msgid "The stamps could not be loaded."
+msgstr "The stamps could not be loaded."
+
+msgid "%(count)s pictures now"
+msgstr "%(count)s pictures now"
+
+msgid "1 picture now"
+msgstr "1 picture now"

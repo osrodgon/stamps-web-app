@@ -39,7 +39,9 @@ PREVIEW_URL = "/datadesk/transfer/preview"
 def transfer_data(db, tmp_path, settings) -> dict:
     """Two series whose codes cover found, ignored, ambiguous and missing."""
     pictures = tmp_path / "stamps"
+    (pictures / "1987").mkdir(parents=True)
     (pictures / "1998").mkdir(parents=True)
+    (pictures / "1987" / "0587.webp").write_bytes(b"RIFF\x00\x00\x00\x00WEBPVP8 ")
     (pictures / "1998" / "0583.webp").write_bytes(b"RIFF\x00\x00\x00\x00WEBPVP8 ")
     settings.DATADESK_STAMP_IMAGES = pictures
     cache.clear()
@@ -203,6 +205,58 @@ class TestTheCodes:
 
 
 @pytest.mark.django_db
+class TestTheStampList:
+    def test_it_lists_every_stamp_of_the_source(self, transfer_data) -> None:
+        listing = StampTransfer.stamps(
+            transfer_data["source"].pk,
+            transfer_data["target"].pk,
+            "move",
+        )
+
+        assert len(listing.rows) == 7
+        assert listing.summary["selected"] == 5
+        assert listing.summary["ignored"] == 2
+
+    def test_without_a_target_every_stamp_is_available(self, transfer_data) -> None:
+        listing = StampTransfer.stamps(transfer_data["source"].pk)
+
+        assert listing.target is None
+        assert len(listing.rows) == 7
+        assert all(row.state == FOUND for row in listing.rows)
+        assert listing.summary["selected"] == 7
+
+    def test_a_target_duplicate_is_ignored(self, transfer_data) -> None:
+        listing = StampTransfer.stamps(
+            transfer_data["source"].pk,
+            transfer_data["target"].pk,
+            "move",
+        )
+        ignored = [row for row in listing.rows if row.state == IGNORED]
+
+        assert {row.id for row in ignored} == {
+            transfer_data["second"].pk,
+            transfer_data["by_edifil"].pk,
+        }
+
+    def test_the_listing_endpoint_answers_the_rows(
+        self, staff_client, transfer_data
+    ) -> None:
+        response = staff_client.get(
+            "/datadesk/transfer/stamps",
+            {
+                "source": transfer_data["source"].pk,
+                "target": transfer_data["target"].pk,
+                "mode": "move",
+            },
+        )
+
+        payload = response.json()
+        assert response.status_code == 200
+        assert len(payload["data"]["rows"]) == 7
+        assert payload["data"]["summary"]["ignored"] == 2
+
+
+@pytest.mark.django_db
 class TestTheTarget:
     def test_a_code_already_in_the_target_is_ignored_by_fesofi(
         self, transfer_data
@@ -244,6 +298,20 @@ class TestTheSummary:
         assert result.summary["items"] == 3
         assert result.summary["collections"] == 2
         assert result.summary["pictures"] == 1
+        assert result.summary["target_pictures"] == 1
+
+    def test_the_current_picture_is_not_the_target_picture(
+        self, transfer_data
+    ) -> None:
+        rows = {
+            row.id: row
+            for row in preview(transfer_data, "0583\n0587").rows
+        }
+
+        assert rows[transfer_data["first"].pk].picture is False
+        assert rows[transfer_data["first"].pk].target_picture is True
+        assert rows[transfer_data["third"].pk].picture is True
+        assert rows[transfer_data["third"].pk].target_picture is False
 
     def test_a_copy_leaves_the_source_whole(self, transfer_data) -> None:
         result = preview(transfer_data, "0583", mode="copy")
