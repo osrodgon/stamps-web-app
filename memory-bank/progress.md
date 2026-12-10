@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-03): **backend 2.178 · frontend 1.154**. The tree is uncommitted.
+Suites at the last run (2026-12-03): **backend 2.193 · frontend 1.154**. The tree is uncommitted.
 
 ---
 
@@ -14,12 +14,11 @@ Suites at the last run (2026-12-03): **backend 2.178 · frontend 1.154**. The tr
 DataDesk is finished and in use except for the items below. Plan and its implementation log:
 `archive/datadesk-implementation-plan.md`.
 
-- [ ] **Transfer stamps between series** (T1 done, T2 done 2026-12-04; T3 next): move or copy stamps from
+- [ ] **Transfer stamps between series** (T1, T2 and T3 done 2026-12-04; T4 next): move or copy stamps from
       one series to another by Fesofi/Edifil code, with a preview of matches, collection items and
       pictures, one audited commit and undo. The plan is `memory-bank/stamp-transfer-plan.md`; the
-      mockups are `memory-bank/mockups/stamp-transfer-*`. T1 was decided and **T2 done**
-      (2026-12-04): resolver, series search and preview endpoint, 26 tests; **T3** is the write
-      layer.
+      mockups are `memory-bank/mockups/stamp-transfer-*`. T1 decided, **T2 and T3 done**
+      (2026-12-04): resolver, search, preview and the audited write, 41 tests; **T4** is the screen.
 - [ ] **S31 — Backups screen** (planned 2026-11-20): `POST /datadesk/backup` already runs
       `stamps_db_backup` in `stamps` mode. What is missing is the place: list what is in
       `backups/`, run one with a mode, download it. The dumps live inside the container
@@ -162,7 +161,7 @@ colours in the pane, the order inside a date, one control look, our own calendar
 too, and ignore accents (`IssueSearch`; 12 tests). And the stamps of a series go in catalogue
 order (2026-12-04): `StampOrder` sorts naturally by **Fesofi**, falling back to **Edifil**, and
 understands alphanumeric codes such as `HB1234A`/`HB1234B`; the workspace, the prices screen and
-the research tables use it (9 tests, backend **2,178**).
+the research tables use it (9 tests, backend **2,193**).
 
 ### Buttons and air on the two new screens (2026-12-01, step C)
 

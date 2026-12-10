@@ -1,6 +1,6 @@
 # Moving and copying stamps between series — plan (T1–T6)
 
-**T1 decided and T2 done, 2026-12-04.** DataDesk can create, edit, clone and delete a
+**T1 decided, T2 and T3 done, 2026-12-04.** DataDesk can create, edit, clone and delete a
 series, and add one stamp to the open series, but there is no way to take a stamp
 that belongs to one series and put it in another. This plan adds a **Transfer
 stamps** screen: choose a source and a target series, paste Fesofi/Edifil codes,
@@ -161,7 +161,14 @@ links the result to it.
   (staff gate, JSON envelope); 26 tests. Checked against the real catalogue:
   `Escudo de Espana` finds 10 series and a preview from 86 to 849 resolves
   0583/0584/0587 and misses 9999; backend **2,178**.
-- **T3 — write.** `transfer_stamps()` in `write.py`, endpoint, audit/undo; tests.
+- **T3 — done 2026-12-04.** `transfer_stamps()` in `write.py` and
+  `POST /datadesk/transfer`; move updates `issue_id`, copy uses `_copy_stamp()`,
+  both in one transaction and one `commit_id`. Target duplicates are ignored and
+  reported; a stale `updated_at` aborts the whole request (409); a foreign id,
+  empty selection, same series or unknown mode is refused. `TransferredStamps`
+  returns written/ignored/items and both series; undo is the existing revert.
+  **15 new tests** (move, copy, colours, items, duplicates, stale, foreign,
+  audit, undo, endpoint); backend **2,193**. No migration.
 - **T4 — screen.** Template, CSS, JS (selectors, preview, ticks, apply), workspace
   button; translations; template tests.
 - **T5 — real data and polish.** Check both modes and the warning states in

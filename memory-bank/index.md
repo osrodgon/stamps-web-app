@@ -26,7 +26,7 @@ you need to choose a task.
 ### Plans
 Two are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
 drawer) and **`stamp-transfer-plan.md`** (T1–T6, moving or copying stamps between series; T1
-decided and T2 done 2026-12-04, T3 next). A new piece of work gets its plan here while it is being
+decided, T2 and T3 done 2026-12-04, T4 next). A new piece of work gets its plan here while it is being
 built; when it closes, the plan moves to `archive/` (the collection valuation closed on
 2026-12-03).
 

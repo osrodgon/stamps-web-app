@@ -15,6 +15,8 @@ from collections_api.models import Collection
 from collection_items_api.models import CollectionItem
 from colors_api.models import Color
 from countries_api.models import Country
+from datadesk.activity import revert_commit
+from datadesk.models import DataDeskChange
 from datadesk.transfer import (
     AMBIGUOUS,
     FOUND,
@@ -24,6 +26,7 @@ from datadesk.transfer import (
     StampTransfer,
     TransferError,
 )
+from datadesk.write import WriteError, transfer_stamps
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 from years_api.models import Year
@@ -389,3 +392,278 @@ class TestTheEndpoints:
         )
 
         assert response.json()["data"]["rows"][0]["state"] == "missing"
+
+
+@pytest.fixture
+def curator(db, django_user_model):
+    """An actor for the write paths."""
+    return django_user_model.objects.create_user(
+        username="curator", password="s3cret-pass", is_staff=True
+    )
+
+
+def payload(*stamps) -> list[dict]:
+    """The selection the preview hands to the writer."""
+    return [
+        {"id": stamp.pk, "updated_at": stamp.updated_at.isoformat()}
+        for stamp in stamps
+    ]
+
+
+@pytest.mark.django_db
+class TestMove:
+    def test_it_changes_the_series_and_keeps_the_rows(
+        self, transfer_data, curator
+    ) -> None:
+        first = transfer_data["first"]
+        third = transfer_data["third"]
+
+        result = transfer_stamps(
+            transfer_data["source"].pk,
+            transfer_data["target"].pk,
+            payload(first, third),
+            "move",
+            curator,
+        )
+
+        first.refresh_from_db()
+        third.refresh_from_db()
+        assert first.issue_id == transfer_data["target"].pk
+        assert third.issue_id == transfer_data["target"].pk
+        assert first.pk == transfer_data["first"].pk
+        assert result.mode == "move"
+        assert result.written == 2
+        assert result.ignored == 0
+        assert result.items == 3
+        assert result.commit_id is not None
+
+    def test_colours_and_collection_items_travel(self, transfer_data, curator) -> None:
+        first = transfer_data["first"]
+
+        transfer_stamps(
+            transfer_data["source"].pk,
+            transfer_data["target"].pk,
+            payload(first),
+            "move",
+            curator,
+        )
+
+        first.refresh_from_db()
+        assert [color.name for color in first.colors.all()] == ["Carmín"]
+        assert first.collected_by.count() == 2
+
+    def test_one_commit_holds_every_moved_stamp(
+        self, transfer_data, curator
+    ) -> None:
+        first = transfer_data["first"]
+        third = transfer_data["third"]
+
+        result = transfer_stamps(
+            transfer_data["source"].pk,
+            transfer_data["target"].pk,
+            payload(first, third),
+            "move",
+            curator,
+        )
+
+        changes = DataDeskChange.objects.filter(commit_id=result.commit_id)
+        assert changes.count() == 2
+        assert set(changes.values_list("operation", flat=True)) == {"update"}
+
+    def test_a_move_can_be_undone(self, transfer_data, curator) -> None:
+        first = transfer_data["first"]
+
+        result = transfer_stamps(
+            transfer_data["source"].pk,
+            transfer_data["target"].pk,
+            payload(first),
+            "move",
+            curator,
+        )
+        revert_commit(result.commit_id, curator)
+
+        first.refresh_from_db()
+        assert first.issue_id == transfer_data["source"].pk
+
+
+@pytest.mark.django_db
+class TestCopy:
+    def test_it_creates_new_rows_and_leaves_the_originals(
+        self, transfer_data, curator
+    ) -> None:
+        source = transfer_data["source"]
+        target = transfer_data["target"]
+        first = transfer_data["first"]
+        before_target = target.stamps.count()
+
+        result = transfer_stamps(
+            source.pk, target.pk, payload(first), "copy", curator
+        )
+
+        first.refresh_from_db()
+        assert first.issue_id == source.pk
+        assert target.stamps.count() == before_target + 1
+        assert result.mode == "copy"
+        assert result.written == 1
+        assert result.items == 0
+        copy = target.stamps.exclude(pk=first.pk).order_by("-pk").first()
+        assert copy.fesofi_code == "0583"
+        assert copy.edifil_code == "583"
+        assert [color.name for color in copy.colors.all()] == ["Carmín"]
+        assert copy.collected_by.count() == 0
+
+    def test_a_copy_can_be_undone(self, transfer_data, curator) -> None:
+        source = transfer_data["source"]
+        target = transfer_data["target"]
+        first = transfer_data["first"]
+        before_target = target.stamps.count()
+
+        result = transfer_stamps(
+            source.pk, target.pk, payload(first), "copy", curator
+        )
+        revert_commit(result.commit_id, curator)
+
+        assert target.stamps.count() == before_target
+
+
+@pytest.mark.django_db
+class TestIgnoredAndRefused:
+    def test_a_target_duplicate_is_ignored(self, transfer_data, curator) -> None:
+        second = transfer_data["second"]
+
+        result = transfer_stamps(
+            transfer_data["source"].pk,
+            transfer_data["target"].pk,
+            payload(second),
+            "move",
+            curator,
+        )
+
+        second.refresh_from_db()
+        assert second.issue_id == transfer_data["source"].pk
+        assert result.written == 0
+        assert result.ignored == 1
+        assert result.commit_id is None
+
+    def test_a_duplicate_inside_the_same_request_is_ignored(
+        self, transfer_data, curator
+    ) -> None:
+        fourth = transfer_data["fourth"]
+        fifth = transfer_data["fifth"]
+
+        result = transfer_stamps(
+            transfer_data["source"].pk,
+            transfer_data["target"].pk,
+            payload(fourth, fifth),
+            "move",
+            curator,
+        )
+
+        assert result.written == 1
+        assert result.ignored == 1
+
+    def test_a_stale_row_aborts_the_whole_request(
+        self, transfer_data, curator
+    ) -> None:
+        first = transfer_data["first"]
+        third = transfer_data["third"]
+        stale = payload(first, third)
+        third.name = "Cambiado en otra pestaña"
+        third.save()
+
+        with pytest.raises(WriteError) as error:
+            transfer_stamps(
+                transfer_data["source"].pk,
+                transfer_data["target"].pk,
+                stale,
+                "move",
+                curator,
+            )
+
+        first.refresh_from_db()
+        third.refresh_from_db()
+        assert error.value.status == 409
+        assert first.issue_id == transfer_data["source"].pk
+        assert third.issue_id == transfer_data["source"].pk
+
+    def test_a_stamp_from_another_series_aborts_everything(
+        self, transfer_data, curator
+    ) -> None:
+        first = transfer_data["first"]
+        foreign = transfer_data["target"].stamps.first()
+
+        with pytest.raises(WriteError):
+            transfer_stamps(
+                transfer_data["source"].pk,
+                transfer_data["target"].pk,
+                payload(first, foreign),
+                "move",
+                curator,
+            )
+
+        first.refresh_from_db()
+        assert first.issue_id == transfer_data["source"].pk
+
+    def test_the_same_series_twice_is_refused(self, transfer_data, curator) -> None:
+        with pytest.raises(WriteError):
+            transfer_stamps(
+                transfer_data["source"].pk,
+                transfer_data["source"].pk,
+                payload(transfer_data["first"]),
+                "move",
+                curator,
+            )
+
+    def test_an_unknown_mode_is_refused(self, transfer_data, curator) -> None:
+        with pytest.raises(WriteError):
+            transfer_stamps(
+                transfer_data["source"].pk,
+                transfer_data["target"].pk,
+                payload(transfer_data["first"]),
+                "delete",
+                curator,
+            )
+
+    def test_an_empty_selection_is_refused(self, transfer_data, curator) -> None:
+        with pytest.raises(WriteError):
+            transfer_stamps(
+                transfer_data["source"].pk,
+                transfer_data["target"].pk,
+                [],
+                "move",
+                curator,
+            )
+
+
+@pytest.mark.django_db
+class TestTheWriteEndpoint:
+    def test_it_writes_a_move(self, staff_client, transfer_data) -> None:
+        first = transfer_data["first"]
+        response = staff_client.post(
+            "/datadesk/transfer",
+            data=json.dumps(
+                {
+                    "source": transfer_data["source"].pk,
+                    "target": transfer_data["target"].pk,
+                    "mode": "move",
+                    "stamps": payload(first),
+                }
+            ),
+            content_type="application/json",
+        )
+
+        payload_json = response.json()
+        assert response.status_code == 200
+        assert payload_json["data"]["written"] == 1
+        assert payload_json["data"]["mode"] == "move"
+        assert "commit_id" in payload_json
+
+    def test_it_is_staff_only(self, mounted, transfer_data) -> None:
+        response = Client().post(
+            "/datadesk/transfer",
+            data=json.dumps({}),
+            content_type="application/json",
+            HTTP_ACCEPT="application/json",
+        )
+
+        assert response.status_code == 401
