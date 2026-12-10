@@ -24,11 +24,10 @@ read this before writing anything.
 you need to choose a task.
 
 ### Plans
-Two are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
-drawer) and **`stamp-transfer-plan.md`** (T1–T6, moving or copying stamps between series; T1
-decided, T2–T5 done 2026-12-04, T6 next). A new piece of work gets its plan here while it is being
-built; when it closes, the plan moves to `archive/` (the collection valuation closed on
-2026-12-03).
+One is open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
+drawer). A new piece of work gets its plan here while it is being built; when it closes, the plan
+moves to `archive/` (the collection valuation closed on 2026-12-03 and the stamps transfer on
+2026-12-04).
 
 ### `frontend-testing-patterns.md`
 How the frontend suite is written: mocking, fixtures, what can and cannot be built without a page.

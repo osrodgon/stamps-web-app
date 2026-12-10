@@ -1,6 +1,6 @@
 # Moving and copying stamps between series — plan (T1–T6)
 
-**T1 decided, T2–T5 done, 2026-12-04.** DataDesk can create, edit, clone and delete a
+**Closed 2026-12-04. T1 decided; T2–T6 done.** DataDesk can create, edit, clone and delete a
 series, and add one stamp to the open series, but there is no way to take a stamp
 that belongs to one series and put it in another. This plan adds a **Transfer
 stamps** screen: choose a source and a target series, tick the source's stamps,
@@ -201,7 +201,12 @@ links the result to it.
   - at 1024 the action sits at the right, and Spanish says **Origen/Destino**;
   - `From`/`To`, the empty state, no-picture and source-left warnings checked.
   Tests: 46 transfer + 8 page; backend **2,206**; no migration.
-- **T6 — close-out.** Suites, `check`, `spectacular`, no migration; memory bank.
+- **T6 — done 2026-12-04.** The mockups and their CSS removed, the plan moved
+  to `archive/`, its row added to `archive/README.md`, the live index updated, the
+  implementation summary appended to `archive/progress-log.md`, and
+  `progress.md` / `activeContext.md` closed. Suites: backend **2,206**, frontend
+  **1,154**; `check`, `spectacular`, `datadesk_make_messages --check` and
+  `makemigrations --check` clean; no migration.
 
 ## Decisions taken (2026-12-04)
 

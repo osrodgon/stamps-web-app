@@ -26,22 +26,20 @@ maintaining the catalogue by hand.
   maintenance commands) and the fixes of the last two days.
 - Before committing: `git add` the **19 `backend/*/migrations/` folders** (they are untracked).
   In production, run `manage.py migrate --fake` **once** before the first deploy with migrations.
-- Two plans are open: `user-settings-plan.md` (E0–E6) and `stamp-transfer-plan.md` (T1–T6, T1
-  decided). Everything else that is pending is listed in `progress.md`.
+- The only plan still open is `user-settings-plan.md` (E0–E6). Everything else that is pending is
+  listed in `progress.md`.
 
 ## Next
 
 Pick from `progress.md`. In the order that costs least for what it gives:
 
 1. **Settings and profile** (E0–E6) — the two drawer entries that do nothing today.
-2. **Transfer stamps between series** (T1–T6) — **T2–T5 done** (2026-12-04): resolver, search,
-   preview, audited write, the page and the real-data polish. **T6** is the close-out.
-3. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
-4. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
+2. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
+3. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
    *issues*.
-5. **Decide the fate of the Flet admin** (`/stamps`) — the recommendation is to remove it once
+4. **Decide the fate of the Flet admin** (`/stamps`) — the recommendation is to remove it once
    DataDesk runs in the deployment.
-6. **The AI API inside DataDesk** — a `Research` action that shows the evidence and applies what it
+5. **The AI API inside DataDesk** — a `Research` action that shows the evidence and applies what it
    supports through the change set (`progress.md`, section "AI API inside DataDesk"). Larger: it
    needs the pipeline out of the view first.
 
