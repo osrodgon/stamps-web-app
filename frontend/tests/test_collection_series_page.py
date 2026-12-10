@@ -6,13 +6,13 @@ the API is checked through the service tests and by hand.
 """
 
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import urlencode
 
 import flet as ft
 import pytest
 
 from components.buttons.icon_button import IconButton
 from components.collection.collection_summary_band import CollectionSummaryBand
-from components.collection.collection_valuation_card import CollectionValuationCard
 from components.constants import FONT_FAMILY_SMALL_CAPS, PAGE_SCROLL_GUTTER
 from core.collection_names import CollectionNames
 from components.form.dropdown import Dropdown as HouseDropdown
@@ -66,6 +66,27 @@ class TestConstruction(PageTest):
     def test_it_builds_for_the_collection(self, view):
         assert view._collection_id == 7
         assert view._sort_key == CollectionSeriesPage.DEFAULT_SORT
+    def test_it_restores_the_filters_from_the_route(self, page) -> None:
+        page.route = (
+            "/collections/7?name=Isabel&year=1975-1980&sort=name"
+            "&completion=open&page=2&size=30"
+        )
+
+        view = CollectionSeriesPage(
+            page,
+            7,
+            collection_service=MagicMock(),
+            item_service=MagicMock(),
+        )
+
+        assert view._name_field.value == "Isabel"
+        assert view._from_year.value == "1975"
+        assert view._to_year.value == "1980"
+        assert view._sort.value == "name"
+        assert view._completion == "open"
+        assert view._page_number == 2
+        assert view._page_size == 30
+
 
     def test_the_header_carries_the_menu_and_the_path(self, view):
         assert len(view.header.left_area.controls) == 1
@@ -398,16 +419,14 @@ class TestScroll(PageTest):
         assert column.scroll is None
         assert column.expand is True
 
-    def test_the_rows_and_the_valuation_scroll_one_at_a_time(self, view) -> None:
+    def test_the_rows_are_the_only_scrolling_list(self, view) -> None:
         column = view.content_area.content
         rows = view._rows_list
 
         assert isinstance(rows, ft.ListView)
         assert rows.expand is True
         assert rows.padding.right == PAGE_SCROLL_GUTTER
-        assert rows is column.controls[3]
-        assert view._valuation_list is column.controls[2]
-        assert view._valuation_list.visible is False
+        assert rows is column.controls[2]
 
     def test_the_states_live_inside_the_list(self, view) -> None:
         controls = view._rows_list.controls
@@ -421,7 +440,7 @@ class TestScroll(PageTest):
         column = view.content_area.content
 
         assert view._pagination not in view._rows_list.controls
-        assert column.controls[4] is view._pagination
+        assert column.controls[3] is view._pagination
         assert view._pagination.margin == 0
 
 
@@ -666,82 +685,8 @@ class TestCompletion(PageTest):
         )
 
 
-class TestValuation(PageTest):
-    """V4: the collapsed bar opens the valuation and hides the series list."""
-
-    SUMMARY = {
-        "value": "1830.00",
-        "paid": "1245.50",
-        "difference": "584.50",
-        "valued": 72,
-        "physical_copies": 84,
-        "unvalued": 12,
-        "without_condition": 3,
-        "without_price": 9,
-        "by_condition": {
-            "new": {"copies": 52, "value": "1350.00"},
-            "used": {"copies": 20, "value": "480.00"},
-        },
-    }
-
-    def with_valuation(self, view) -> CollectionSeriesPage:
-        """A page with the summary, a band and the bar already built."""
-        view._valuation_summary = dict(self.SUMMARY)
-        view._summary_band = CollectionSummaryBand(
-            {"series": 1, "stamps": 1, "total": 1, "complete": 0, "open": 1},
-            "en",
-            valuation=view._valuation_summary,
-            filters=view._filters,
-        )
-        view._column.controls[0] = view._summary_band
-        view._build_valuation()
-        view._total = 3
-        view._pagination.visible = True
-        return view
-
-    def test_the_bar_is_built_from_the_summary(self, view) -> None:
-        self.with_valuation(view)
-
-        assert view._valuation_bar.visible is True
-        assert view._column.controls[1] is view._valuation_bar
-
-    def test_opening_hides_the_series_its_filters_and_its_pager(self, view) -> None:
-        self.with_valuation(view)
-
-        view._open_valuation()
-
-        assert view._valuation_open is True
-        assert view._valuation_list.visible is True
-        assert view._valuation_bar.visible is False
-        assert view._rows_list.visible is False
-        assert view._pagination.visible is False
-        assert view._filters.visible is False
-
-    def test_closing_brings_them_back(self, view) -> None:
-        self.with_valuation(view)
-        view._open_valuation()
-
-        view._close_valuation()
-
-        assert view._valuation_open is False
-        assert view._valuation_list.visible is False
-        assert view._valuation_bar.visible is True
-        assert view._rows_list.visible is True
-        assert view._pagination.visible is True
-        assert view._filters.visible is True
-
-    def test_an_empty_valuation_does_not_open(self, view) -> None:
-        view._valuation_summary = dict(self.SUMMARY, physical_copies=0)
-        view._valuation_open = False
-
-        view._open_valuation()
-
-        assert view._valuation_open is False
-        assert view._valuation_list.visible is False
-
-
-class TestValuationLists(PageTest):
-    """V5: the two lists are lazy, paginate and paint the card."""
+class TestValuationEntry(PageTest):
+    """The collapsed bar is the door to the series valuation screen."""
 
     SUMMARY = {
         "value": "1830.00",
@@ -757,130 +702,50 @@ class TestValuationLists(PageTest):
         "without_price": 9,
     }
 
-    @staticmethod
-    def response(data: dict) -> MagicMock:
-        response = MagicMock()
-        response.status_code = 200
-        response.json.return_value = {"data": data}
-        return response
-
-    def with_service(self, view) -> CollectionSeriesPage:
-        """A page with a summary, an open card and a service to answer."""
+    def test_the_bar_is_built_from_the_summary(self, view) -> None:
         view._valuation_summary = dict(self.SUMMARY)
         view._summary_band = MagicMock()
-        view._valuation_service = MagicMock()
-        view._valuation_service.series_page = AsyncMock(
-            return_value=self.response(
-                {
-                    "series": [{"id": 1, "name": "Isabel II"}],
-                    "pagination": {
-                        "page": 1,
-                        "page_size": 10,
-                        "total": 12,
-                    },
-                }
-            )
-        )
-        view._valuation_service.stamps_page = AsyncMock(
-            return_value=self.response(
-                {
-                    "stamps": [{"stamp": 3, "name": "50 ptas"}],
-                    "pagination": {
-                        "page": 1,
-                        "page_size": 25,
-                        "total": 84,
-                    },
-                }
-            )
-        )
+
+        view._build_valuation()
+
+        assert view._valuation_bar.visible is True
+        assert view._column.controls[1] is view._valuation_bar
+
+    def test_opening_pushes_the_series_valuation_with_the_list_state(
+        self, view
+    ) -> None:
+        view._valuation_summary = dict(self.SUMMARY)
+        view._name_filter = "Isabel"
+        view._year_filter = "1975-1980"
+        view._sort_key = "name"
+        view._completion = "open"
+        view._page_number = 2
+        view._page_size = 30
+        view.main_page.run_task.reset_mock()
+
         view._open_valuation()
-        return view
 
-    def test_the_first_open_asks_for_the_lists(self, view) -> None:
-        view = self.with_service(view)
+        expected = (
+            "/collections/7/valuation/series?"
+            + urlencode(
+                {
+                    "name": "Isabel",
+                    "year": "1975-1980",
+                    "sort": "name",
+                    "completion": "open",
+                    "page": 2,
+                    "size": 30,
+                }
+            )
+        )
+        view.main_page.run_task.assert_called_once_with(
+            view.main_page.push_route, expected
+        )
 
-        assert view._valuation_open is True
-        view.main_page.run_task.assert_any_call(view._load_valuation_lists)
-
-    def test_a_cached_list_is_not_read_again(self, view) -> None:
-        view._valuation_series = []
-        view._valuation_stamps = []
-        view._valuation_summary = dict(self.SUMMARY)
-        view._summary_band = MagicMock()
+    def test_an_empty_valuation_does_not_navigate(self, view) -> None:
+        view._valuation_summary = dict(self.SUMMARY, physical_copies=0)
         view.main_page.run_task.reset_mock()
 
         view._open_valuation()
 
         view.main_page.run_task.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_both_lists_fill_the_card(self, view) -> None:
-        view = self.with_service(view)
-
-        await view._load_valuation_lists()
-
-        assert view._valuation_series[0]["name"] == "Isabel II"
-        assert view._valuation_series_total == 12
-        assert view._valuation_stamps[0]["name"] == "50 ptas"
-        assert view._valuation_stamps_total == 84
-        assert isinstance(
-            view._valuation_list.controls[0], CollectionValuationCard
-        )
-
-    @pytest.mark.asyncio
-    async def test_a_series_page_change_asks_for_that_page(self, view) -> None:
-        view = self.with_service(view)
-
-        await view._on_valuation_series_page(2)
-
-        view._valuation_service.series_page.assert_awaited_once_with(
-            7, page=2, page_size=10
-        )
-
-    @pytest.mark.asyncio
-    async def test_a_size_change_goes_back_to_the_first_page(self, view) -> None:
-        view = self.with_service(view)
-        view._valuation_stamps_page = 3
-        view._valuation_service.stamps_page = AsyncMock(
-            return_value=self.response(
-                {
-                    "stamps": [{"stamp": 3, "name": "50 ptas"}],
-                    "pagination": {
-                        "page": 1,
-                        "page_size": 50,
-                        "total": 84,
-                    },
-                }
-            )
-        )
-
-        await view._on_valuation_stamps_size(50)
-
-        assert view._valuation_stamps_size == 50
-        assert view._valuation_stamps_page == 1
-        view._valuation_service.stamps_page.assert_awaited_once_with(
-            7, page=1, page_size=50
-        )
-
-    @pytest.mark.asyncio
-    async def test_a_failed_list_is_marked_as_such(self, view) -> None:
-        view = self.with_service(view)
-        view._valuation_service.series_page = AsyncMock(return_value=None)
-        view._valuation_service.stamps_page = AsyncMock(return_value=None)
-
-        await view._load_valuation_lists()
-
-        assert view._valuation_lists_error is True
-        assert view._valuation_card._lists_error is True
-
-    @pytest.mark.asyncio
-    async def test_a_403_expires_the_session(self, view) -> None:
-        view = self.with_service(view)
-        forbidden = MagicMock()
-        forbidden.status_code = 403
-        view._valuation_service.series_page = AsyncMock(return_value=forbidden)
-        view._expire_session = AsyncMock()
-
-        await view._load_valuation_series()
-
-        view._expire_session.assert_awaited_once()

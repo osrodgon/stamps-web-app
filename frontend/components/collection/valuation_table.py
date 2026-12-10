@@ -23,13 +23,16 @@ class ValuationColumn:
 
     Attributes:
         label: the header, already translated.
-        width: fixed width in pixels; None lets the column fill the rest.
+        width: fixed width in pixels; None lets the column grow.
         align: how the header and the cells are aligned.
+        flex: the share of the remaining width when the column grows. With two
+            columns, 2 and 3 give them 40% and 60%; None means an equal share.
     """
 
     label: str
     width: Optional[int] = None
     align: ft.TextAlign = ft.TextAlign.LEFT
+    flex: Optional[int] = None
 
 
 class ValuationTable(ft.Container):
@@ -94,10 +97,15 @@ class ValuationTable(ft.Container):
 
     def __cell(self, control: ft.Control, column: ValuationColumn) -> ft.Container:
         """One cell in its column, wide or growing, aligned as the column says."""
+        growing = column.width is None
         return ft.Container(
             content=control,
             width=column.width,
-            expand=column.width is None,
+            expand=(
+                column.flex
+                if growing and column.flex is not None
+                else growing
+            ),
             alignment=self.__alignment(column.align),
             padding=ft.Padding.symmetric(horizontal=self.CELL_PADDING),
         )

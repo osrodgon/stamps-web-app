@@ -225,6 +225,8 @@
         "valuation_empty_series": "No hay series con copias.",
         "valuation_empty_stamps": "No hay sellos con copias.",
         "valuation_stamps_hint": "cada sello, con su estado y su cantidad",
+        "back_to_collection": "Volver a la colección",
+        "valuation_stamps_hint_short": "Valorados de mayor a menor",
         "valuation_highest": "Sellos de más valor",
         "valuation_footnote": "Copias = el mínimo de la serie; las copias sueltas se valoran una a una.",
         "valuation_unpriced_footnote": "Las copias sin estado nuevo/usado o sin precio de catálogo no suman.",

@@ -12,6 +12,7 @@ and a refused save leaves the card showing what the server answered.
 from __future__ import annotations
 
 from typing import Optional
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import flet as ft
 
@@ -42,6 +43,7 @@ from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
+from core.collection_state import CollectionListState
 from core.dialogs import Dialogs
 from core.routing import RouteResolver
 from components.table.column_def import fmt_currency, fmt_number
@@ -87,6 +89,10 @@ class CollectionIssuePage(StandardPage):
         self._collection_service: Optional[CollectionService] = collection_service
         self._item_service: Optional[CollectionItemService] = item_service
         self._collection_name: Optional[str] = None
+        self._back_route: Optional[str] = self._read_back_route(
+            page, collection_id
+        )
+        self._series_crumb: int = 3 if self._back_route else 2
         self._condition_types: list = []
         self._locations: list = []
         self._cards: list[CollectionStampCard] = []
@@ -100,16 +106,17 @@ class CollectionIssuePage(StandardPage):
             on_click=self.menu_clicked,
         )
         #: The path lives in the header (plan D1); the last step is the series.
-        self._crumbs: HeaderCrumbs = HeaderCrumbs(
-            [
-                (_("collections.title"), self._go_collections),
-                (
-                    CollectionNames.get(collection_id) or "",
-                    self._go_collections_parent,
-                ),
-                ("", None),
-            ]
-        )
+        crumb_parts: list[tuple[str, Optional[object]]] = [
+            (_("collections.title"), self._go_collections),
+            (
+                CollectionNames.get(collection_id) or "",
+                self._go_collections_parent,
+            ),
+        ]
+        if self._back_route:
+            crumb_parts.append((_("collections.valuation"), self._go_back_to_valuation))
+        crumb_parts.append(("", None))
+        self._crumbs: HeaderCrumbs = HeaderCrumbs(crumb_parts)
         self.header.add_left(menu)
         # The path takes the middle, which is the space that stretches, so the
         # long names truncate instead of growing the bar.
@@ -409,7 +416,7 @@ class CollectionIssuePage(StandardPage):
         summary = detail.get("summary") or {}
         self._lang = get_language()
 
-        self._crumbs.set_text(2, issue.get("name") or "")
+        self._crumbs.set_text(self._series_crumb, issue.get("name") or "")
         self._owned_copies = int(summary.get("owned") or 0)
         self._neighbours = detail.get("neighbours") or {}
         self.__paint_neighbours()
@@ -545,21 +552,30 @@ class CollectionIssuePage(StandardPage):
             self._go_previous()
 
     def _back_to_series(self) -> None:
-        """Leave for the collection's series, the screen that opened this one."""
-        self.main_page.run_task(
-            self.main_page.push_route,
-            f"{URLs.Frontend.collections}/{self._collection_id}",
+        """Leave for the valuation screen that opened this series, if it did."""
+        target = (
+            self._back_route
+            or f"{URLs.Frontend.collections}/{self._collection_id}"
         )
+        self.main_page.run_task(self.main_page.push_route, target)
 
     async def __push_series(self, issue_id: int) -> None:
         """Navigate to another series of the same collection."""
         await self.main_page.push_route(self.series_route(issue_id))
 
     def series_route(self, issue_id: int) -> str:
-        """The path of one series of this collection."""
-        return (
+        """The path of one series of this collection, keeping the way back."""
+        route = (
             f"{URLs.Frontend.collections}/{self._collection_id}/issues/{issue_id}"
         )
+        if self._back_route:
+            route += "?" + urlencode({"back": self._back_route})
+        return route
+
+    async def _go_back_to_valuation(self, event: ft.ControlEvent) -> None:
+        """Return to the valuation screen that opened this series."""
+        if self._back_route:
+            await self.main_page.push_route(self._back_route)
 
     def takes_route(self, route: str) -> bool:
         """Whether this screen can show `route` without being rebuilt.
@@ -629,7 +645,7 @@ class CollectionIssuePage(StandardPage):
             self._item_service,
             self._collection_id,
             self._issue_id,
-            name=self._crumbs.text(2),
+            name=self._crumbs.text(self._series_crumb),
             count=self._owned_copies,
             on_removed=self._after_remove,
             on_forbidden=self._session_expired,
@@ -722,6 +738,15 @@ class CollectionIssuePage(StandardPage):
     # ------------------------------------------------------------------
     # Navigation
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _read_back_route(page: ft.Page, collection_id: int) -> Optional[str]:
+        """The valuation route that opened this detail, when it is ours."""
+        query = parse_qs(urlsplit(getattr(page, "route", "") or "").query)
+        token = (query.get("back") or [""])[0]
+        route = CollectionListState.decode_route(token) if token else ""
+        prefix = f"{URLs.Frontend.collections}/{collection_id}/valuation/"
+        return route if route.startswith(prefix) else None
 
     async def _go_collections(self, event: ft.ControlEvent) -> None:
         """Back to the overview."""

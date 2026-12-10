@@ -8,6 +8,7 @@ import pytest
 from core.routing import RouteResolver
 from pages.collection.collection_issue_page import CollectionIssuePage
 from pages.collection.collection_series_page import CollectionSeriesPage
+from pages.collection.collection_valuation_page import CollectionValuationPage
 
 
 class TestRouteResolver:
@@ -41,6 +42,33 @@ class TestRouteResolver:
         assert isinstance(view, CollectionIssuePage)
         assert view._collection_id == 7
         assert view._issue_id == 3
+
+    def test_the_valuation_series_route_builds_the_page(self, page):
+        view = RouteResolver.view("/collections/7/valuation/series", page)
+
+        assert isinstance(view, CollectionValuationPage)
+        assert view._collection_id == 7
+        assert view._mode == "series"
+
+    def test_the_valuation_stamps_route_builds_the_page(self, page):
+        view = RouteResolver.view("/collections/7/valuation/stamps", page)
+
+        assert isinstance(view, CollectionValuationPage)
+        assert view._mode == "stamps"
+
+    def test_the_valuation_root_opens_series(self, page):
+        view = RouteResolver.view("/collections/7/valuation", page)
+
+        assert isinstance(view, CollectionValuationPage)
+        assert view._mode == "series"
+
+    def test_the_valuation_ids_are_read_without_a_view(self):
+        assert RouteResolver.valuation_ids(
+            "/collections/7/valuation/stamps"
+        ) == (7, "stamps")
+        assert RouteResolver.valuation_root_id(
+            "/collections/7/valuation"
+        ) == 7
 
     def test_an_unknown_route_is_not_resolved(self, page):
         assert RouteResolver.view("/somewhere", page) is None
