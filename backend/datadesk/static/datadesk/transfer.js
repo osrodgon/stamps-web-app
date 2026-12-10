@@ -230,7 +230,7 @@
     box.className = "dd-transfer-check";
     box.checked = checked;
     box.addEventListener("change", () => {
-      if (box.checked) state.selected.set(row.id, row.updated_at || null);
+      if (box.checked) state.selected.set(row.id, row);
       else state.selected.delete(row.id);
       updateApply();
       renderSummary();
@@ -245,8 +245,7 @@
     const checkCell = document.createElement("td");
     checkCell.className = "dd-transfer-check-col";
     if (row.state === "found") {
-      checkCell.appendChild(checkbox(row, true));
-      state.selected.set(row.id, row.updated_at || null);
+      checkCell.appendChild(checkbox(row, false));
     } else {
       checkCell.textContent = "—";
     }
@@ -276,26 +275,27 @@
     summaryBox.replaceChildren();
     if (!state.preview) return;
     const summary = state.preview.summary;
-    const selected = state.selected.size;
+    const chosen = Array.from(state.selected.values());
+    const selected = chosen.length;
+    const items = chosen.reduce((count, row) => count + (row.items || 0), 0);
+    const pictures = chosen.reduce(
+      (count, row) => count + (row.picture ? 1 : 0),
+      0
+    );
+    const collections = items ? summary.collections : 0;
     const parts = [
       fill("selected", { count: selected }),
       fill("ignoredCount", { count: summary.ignored }),
       state.mode === "copy"
-        ? summary.items === 1
+        ? items === 1
           ? text("itemsStayOne")
-          : fill("itemsStay", { count: summary.items })
-        : summary.items === 1
-          ? fill("itemsOne", {
-              count: summary.items,
-              collections: summary.collections,
-            })
-          : fill("items", {
-              count: summary.items,
-              collections: summary.collections,
-            }),
-      summary.pictures === 1
+          : fill("itemsStay", { count: items })
+        : items === 1
+          ? fill("itemsOne", { count: items, collections })
+          : fill("items", { count: items, collections }),
+      pictures === 1
         ? text("picturesOne")
-        : fill("pictures", { count: summary.pictures }),
+        : fill("pictures", { count: pictures }),
       text("nothingWritten"),
     ];
     parts.forEach((part) => {
@@ -327,7 +327,8 @@
     if (state.target) {
       const noPicture = state.preview.rows
         .filter(
-          (row) => row.state === "found" && row.target_picture === false
+          (row) =>
+            state.selected.has(row.id) && row.target_picture === false
         )
         .map((row) => row.fesofi || row.edifil || row.token);
       if (noPicture.length) {
@@ -340,7 +341,7 @@
         });
       }
     }
-    if (state.mode === "move") {
+    if (state.mode === "move" && state.selected.size) {
       const remaining = summary.source_stamps - state.selected.size;
       messages.push({
         key: remaining <= 0 ? "bad" : "warn",
@@ -477,9 +478,9 @@
     applyButton.disabled = true;
     const current = applyButton.textContent;
     applyButton.textContent = text("working");
-    const stamps = Array.from(state.selected.entries()).map(([id, updatedAt]) => ({
-      id,
-      updated_at: updatedAt,
+    const stamps = Array.from(state.selected.values()).map((row) => ({
+      id: row.id,
+      updated_at: row.updated_at,
     }));
     const response = await fetch(config.applyUrl, {
       method: "POST",

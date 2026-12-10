@@ -3916,6 +3916,8 @@ textarea.dd-input {
   }
 
   .dd-transfer-foot-right {
+    width: 100%;
     margin-left: 0;
+    justify-content: flex-end;
   }
 }

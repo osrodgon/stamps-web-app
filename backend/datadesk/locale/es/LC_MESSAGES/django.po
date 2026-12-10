@@ -1372,10 +1372,10 @@ msgstr ""
 "ni se pisa nada."
 
 msgid "From"
-msgstr "Desde"
+msgstr "Origen"
 
 msgid "To"
-msgstr "Hasta"
+msgstr "Destino"
 
 msgid "Walk the range"
 msgstr "Recorrer el rango"
