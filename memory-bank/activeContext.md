@@ -34,9 +34,8 @@ maintaining the catalogue by hand.
 Pick from `progress.md`. In the order that costs least for what it gives:
 
 1. **Settings and profile** (E0–E6) — the two drawer entries that do nothing today.
-2. **Transfer stamps between series** (T1–T6) — T1 decided and **T2–T4 done** (2026-12-04):
-   resolver, search, preview, audited write and the page (source stamps listed; entry in the
-   workbench). **T5** is the real-data polish.
+2. **Transfer stamps between series** (T1–T6) — **T2–T5 done** (2026-12-04): resolver, search,
+   preview, audited write, the page and the real-data polish. **T6** is the close-out.
 3. **B3b-2** — the numbered paginator and the sizes the series screen still owes its drawing.
 4. **DataDesk S34b** — the workbench footer's total, its pager in Spanish, and *series* instead of
    *issues*.

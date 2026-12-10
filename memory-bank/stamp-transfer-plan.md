@@ -1,6 +1,6 @@
 # Moving and copying stamps between series — plan (T1–T6)
 
-**T1 decided, T2–T4 done, 2026-12-04.** DataDesk can create, edit, clone and delete a
+**T1 decided, T2–T5 done, 2026-12-04.** DataDesk can create, edit, clone and delete a
 series, and add one stamp to the open series, but there is no way to take a stamp
 that belongs to one series and put it in another. This plan adds a **Transfer
 stamps** screen: choose a source and a target series, tick the source's stamps,
@@ -56,7 +56,7 @@ The page is a better fit than a modal: the table needs the width of the page.
    of the series is listed — no code box, no Find button. The list uses
    `transfer/stamps` and arrives in catalogue order; the target is optional while
    reading and turns the duplicate/picture checks on when chosen.
-4. **Table.** One row per stamp, ticked by default:
+4. **Table.** One row per stamp, **unticked** by default; tick what travels:
    checkbox · Fesofi · Edifil · stamp name · face value · colours · collection
    items · **current picture** · state.
    States: found · already in the target (grey, **ignored**: no checkbox).
@@ -191,10 +191,16 @@ links the result to it.
   Backend **2,206**; no migration.
   The code-box preview (`transfer/preview`) remains as the API for T2, but the
   page no longer uses it.
-- **T5 — real data and polish.** Check both modes and the warning states in
-  Chromium, 1440/1024, English/Spanish; fix the shape. The listing starts with the
-  source chosen and the target optional; check that choosing the target refreshes
-  the ignored/picture states.
+- **T5 — done 2026-12-04.** Real-data pass at 1440 and 1024 in English and
+  Spanish: source-only then target, Mode Move/Copy, source left empty, current vs
+  target picture, and a temporary move applied and reverted (cleaned). Fixes:
+  - the **picture column is the current picture**; `target_picture` is separate,
+    and the warning only says the stamp will lose it in the target year;
+  - rows start **unticked**, so the transfer is a choice; warnings and the summary
+    follow the ticks;
+  - at 1024 the action sits at the right, and Spanish says **Origen/Destino**;
+  - `From`/`To`, the empty state, no-picture and source-left warnings checked.
+  Tests: 46 transfer + 8 page; backend **2,206**; no migration.
 - **T6 — close-out.** Suites, `check`, `spectacular`, no migration; memory bank.
 
 ## Decisions taken (2026-12-04)
