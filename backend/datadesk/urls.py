@@ -37,6 +37,8 @@ from datadesk.views.write_api import (
     LookupSearchJsonView,
     StampDeleteJsonView,
     StampDependenciesJsonView,
+    SeriesSearchJsonView,
+    TransferPreviewJsonView,
 )
 
 app_name = "datadesk"
@@ -87,6 +89,12 @@ urlpatterns = [
         name="lookup_delete",
     ),
     path("grid/issues", IssueGridJsonView.as_view(), name="issue_grid"),
+    path("series/search", SeriesSearchJsonView.as_view(), name="series_search"),
+    path(
+        "transfer/preview",
+        TransferPreviewJsonView.as_view(),
+        name="transfer_preview",
+    ),
     path("issues/create", IssueCreateJsonView.as_view(), name="issue_create"),
     path("issues/<int:pk>/clone", IssueCloneJsonView.as_view(), name="issue_clone"),
     path(
