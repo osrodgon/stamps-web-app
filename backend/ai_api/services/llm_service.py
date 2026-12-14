@@ -25,6 +25,7 @@ from common.api.messages import Messages
 from common.log.logger import Logger
 from ai_api.services.provider_factory import ProviderFactory
 from ai_api.services.base_llm_provider import BaseLLMProvider
+from ai_api.sources.errors import SourceError
 
 
 class LLMService(Logger):
@@ -63,6 +64,16 @@ class LLMService(Logger):
         
         self.log.debug(f"LLMService initialized with provider: {type(self.provider).__name__}")
     
+    def set_timeout(self, seconds: float) -> None:
+        """Cap the next model call, when the caller keeps a budget of its own.
+
+        The provider is the one place that knows how to talk to the API and what
+        its default timeout is; this only lowers it for this request, so a slow
+        model cannot hold the caller past the time it was given.
+        """
+        if hasattr(self.provider, "timeout"):
+            self.provider.timeout = seconds
+
     def series_extract(
         self,
         name: str,
@@ -119,6 +130,10 @@ class LLMService(Logger):
         except ValueError:
             # Same reason as the provider: an unusable answer is a 422, not a 500.
             self.log.error(f"AI extraction returned something unusable for {name}")
+            raise
+        except SourceError:
+            # A timeout says which and for how long; do not wrap it away.
+            self.log.error(f"AI extraction failed for series {name}")
             raise
         except Exception as e:
             self.log.error(f"AI extraction failed for series {name}: {str(e)}")

@@ -2495,8 +2495,14 @@
           texts.deleteFailed;
         return;
       }
-      /* The row this page was showing does not exist anymore. */
-      window.location.assign(config.issuesUrl);
+      /* The row this page was showing does not exist anymore. Walk to the next
+       * series of the list it came from, or to the previous one when it was the
+       * last; the nav links carry the filters. */
+      const next = document.getElementById("nav-next");
+      const previous = document.getElementById("nav-previous");
+      window.location.assign(
+        (next && next.href) || (previous && previous.href) || config.issuesUrl
+      );
     };
 
     deleteButton.addEventListener("click", openDelete);

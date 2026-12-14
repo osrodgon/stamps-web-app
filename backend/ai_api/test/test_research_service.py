@@ -93,6 +93,17 @@ class TestTheService:
 
         assert "sources" in answer
 
+    def test_the_model_gets_the_budget_and_not_its_own_120s(
+        self, collaborators
+    ) -> None:
+        """The one call that carries the answer is bounded by the request (A8)."""
+        from django.conf import settings
+
+        SeriesResearch().research("castillos 2007", "2007")
+
+        timeout = collaborators["model"].set_timeout.call_args.args[0]
+        assert 0 < timeout <= settings.AI_MODEL_TIMEOUT
+
     def test_a_code_identifies_the_series_instead_of_the_name(
         self, collaborators
     ) -> None:

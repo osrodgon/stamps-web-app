@@ -40,10 +40,11 @@
           <input class="dd-input" name="date" value="{{ date|default:'' }}"
                  inputmode="numeric" autocomplete="off">
         </label>
-        <button class="dd-btn dd-btn-dark" type="submit">{% translate "Research" %}</button>
+        <button class="dd-btn dd-btn-dark" type="submit"
+                data-busy="{% translate 'Researching…' %}">{% translate "Research" %}</button>
       </div>
       <p class="dd-hint">
-        {% translate "A request takes 10 to 25 s and spends one or more model calls; if the budget runs out the answer arrives marked as partial." %}
+        {% translate "A request can take up to a minute and a half and spends one or more model calls; if the budget runs out the answer arrives marked as partial." %}
       </p>
     </form>
 
@@ -105,7 +106,8 @@
             <input class="dd-input" name="to" value="{{ range_to|default:'' }}"
                    inputmode="numeric" autocomplete="off" placeholder="4610">
           </label>
-          <button class="dd-btn dd-btn-dark" type="submit">
+          <button class="dd-btn dd-btn-dark" type="submit"
+                  data-busy="{% translate 'Building the walk…' %}">
             {% translate "Walk the range" %}
           </button>
         </div>
@@ -142,6 +144,29 @@
 
     {% if stage == "proposal" %}
 
+      {% if emissions %}
+        {% comment %}
+          The source's title holds more than one emission, each a series of its
+          own: the panel says so and each one has its own code button (2026-12-14).
+        {% endcomment %}
+        <div class="dd-card dd-research-empty">
+          <p class="dd-empty">
+            {% translate "This title holds more than one emission; each is a series:" %}
+          </p>
+          <ul class="dd-research-candidates">
+            {% for emission in emissions %}
+              <li>
+                <span class="dd-mono">{{ emission.code }}</span>
+                <span class="dd-hint">
+                  {{ emission.date }} · {{ emission.stamps }} {% translate "stamps" %}
+                </span>
+                {% include "datadesk/partials/research_code_form.html" with code=emission.code date=date %}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
       {% if creation %}
         {% comment %}
           Nothing matched, so the answer can become a series (R3). The same tables as
@@ -171,7 +196,8 @@
             {% if creation.missing %}
               <span class="dd-hint">{{ creation.missing }}</span>
             {% else %}
-              <button class="dd-btn dd-btn-dark" type="submit">
+              <button class="dd-btn dd-btn-dark" type="submit"
+                      data-busy="{% translate 'Creating the series…' %}">
                 {% translate "Create the series" %} (<span id="tick-count">{{ count }}</span>)
               </button>
             {% endif %}
@@ -226,7 +252,8 @@
 
           <div class="dd-research-foot">
             <p class="dd-hint">{% translate "It writes one commit: the activity screen shows it and can revert it." %}</p>
-            <button class="dd-btn dd-btn-dark" type="submit">
+            <button class="dd-btn dd-btn-dark" type="submit"
+                    data-busy="{% translate 'Applying what is ticked…' %}">
               {% translate "Apply what is ticked" %} (<span id="tick-count">{{ count }}</span>)
             </button>
           </div>
@@ -240,15 +267,23 @@
         {% endcomment %}
         <div class="dd-card dd-research-empty">
           <p class="dd-empty">
-            {% translate "More than one series could be the one: open the right one and research it from there." %}
+            {% translate "More than one series could be the one: research the one you want with its Fesofi code." %}
           </p>
           <ul class="dd-research-candidates">
-            {% for candidate in candidates %}
+            {% for candidate in candidate_rows %}
               <li>
-                <a href="{% url 'datadesk:issue_workspace' candidate.pk %}">
-                  {{ candidate.name }}
+                <a href="{% url 'datadesk:issue_workspace' candidate.issue.pk %}">
+                  {{ candidate.issue.name }}
                 </a>
-                <span class="dd-hint">{{ candidate.year.year }} · {{ candidate.stamps.count }} {% translate "stamps" %}</span>
+                <span class="dd-hint">
+                  {{ candidate.issue.year.year }}
+                  {% if candidate.issue.date %}· {{ candidate.issue.date|date:"j M Y" }}{% endif %}
+                  · {{ candidate.count }} {% translate "stamps" %}
+                  {% if candidate.code %}· {% translate "Code" %} {{ candidate.code }}{% endif %}
+                </span>
+                {% if candidate.code %}
+                  {% include "datadesk/partials/research_code_form.html" with code=candidate.code date=candidate.issue.year.year %}
+                {% endif %}
               </li>
             {% endfor %}
           </ul>

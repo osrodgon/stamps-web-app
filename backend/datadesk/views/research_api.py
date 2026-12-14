@@ -10,14 +10,16 @@ never overwritten.
 """
 
 from typing import Any, Dict, List
+import re
 
 from django.http import HttpRequest, JsonResponse
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from common.log.logger import Logger
-from datadesk.research import LookupResolver, Proposal, SeriesMatch
+from datadesk.research import LookupResolver, Proposal, SeriesCode, SeriesMatch
 from datadesk.search import IssueSearch
+from datadesk.service import Issue
 from datadesk.views.envelope import JsonPostView, WriteError, written
 from datadesk.write import apply_changes
 from ai_api.services.research import SeriesResearch
@@ -41,13 +43,58 @@ class ResearchOneJsonView(JsonPostView, Logger):
         # A line of digits is a code: a name search for "4604" would match the
         # first title that happens to contain those digits. A stamp's name is
         # resolved to its series before the pipeline is asked (2026-12-04).
+        research = SeriesResearch()
         code = query if query.isdigit() else ""
         if not code:
             target = IssueSearch.series_for(query)
             if target is not None:
                 query = target.name
+            duplicates = self.__same_name(query)
+            if len(duplicates) > 1:
+                # One line is one series: a title and year that name two must not
+                # pick the first and leave the other unspoken (2026-12-14).
+                labels = "; ".join(
+                    self.__candidate_label(issue) for issue in duplicates
+                )
+                reason = _("More than one series could be the one: %(series)s.") % {
+                    "series": labels
+                }
+                return written(
+                    str(reason),
+                    {
+                        "status": "skipped",
+                        "label": str(_("Two candidates")),
+                        "reason": str(reason),
+                        "codes": [SeriesCode.of(issue) for issue in duplicates],
+                        "series": "",
+                        "url": "",
+                    },
+                )
+
+            # A store title can hold two emissions — and two series in the
+            # catalogue. The catalogue is asked without the model, and the browser
+            # then researches each emission by its own code (2026-12-14).
+            name, year = self.__split_year(query)
+            emissions = research.emissions(name, str(year or ""))
+            if not isinstance(emissions, list):
+                emissions = []
+            if len(emissions) > 1:
+                return written(
+                    str(_("More than one series")),
+                    {
+                        "status": "expand",
+                        "label": str(_("More than one series")),
+                        "reason": "; ".join(
+                            f"{row['code']} ({row['date']})" for row in emissions
+                        ),
+                        "candidates": emissions,
+                        "codes": [row["code"] for row in emissions],
+                        "series": "",
+                        "url": "",
+                    },
+                )
         try:
-            answer = SeriesResearch().research("" if code else query, "", code)
+            answer = research.research("" if code else query, "", code)
         except SourceNotFound as error:
             return self.__skipped(_("Not in the catalogue"), str(error))
         except SourceError as error:
@@ -60,7 +107,7 @@ class ResearchOneJsonView(JsonPostView, Logger):
                 _("The model answer could not be used."),
             )
 
-        match = SeriesMatch(answer)
+        match = SeriesMatch(answer, allow_name=not code)
         candidates = match.candidates()
         if not candidates:
             # The catalogue did identify a series, so its codes are known even
@@ -72,9 +119,13 @@ class ResearchOneJsonView(JsonPostView, Logger):
                 codes=self.__codes(answer),
             )
         if len(candidates) > 1:
+            labels = "; ".join(
+                self.__candidate_label(issue) for issue in candidates
+            )
             return self.__skipped(
                 _("Two candidates"),
-                _("More than one series could be the one; research it on its own."),
+                _("More than one series could be the one: %(series)s.")
+                % {"series": labels},
                 codes=self.__codes(answer),
             )
 
@@ -109,6 +160,36 @@ class ResearchOneJsonView(JsonPostView, Logger):
             },
             commit_id=result.commit_id,
         )
+
+    @staticmethod
+    def __candidate_label(issue) -> str:
+        """`Name (year) [code]`: what tells two same-name series apart in a line."""
+        code = SeriesCode.of(issue)
+        year = issue.year.year if issue.year_id else ""
+        label = f"{issue.name} ({year})"
+        return f"{label} [{code}]" if code else label
+
+    @classmethod
+    def __same_name(cls, query: str) -> List[Any]:
+        """The series in the database a line names, with its trailing year.
+
+        One line is one series: two with the same name and year must be named and
+        skipped, not silently reduced to the first (2026-12-14).
+        """
+        name, year = cls.__split_year(query)
+        found = Issue.objects.filter(name__iexact=name)
+        if year is not None:
+            found = found.filter(year__year=year)
+        return list(found.order_by("pk")[:10])
+
+    @staticmethod
+    def __split_year(query: str) -> tuple:
+        """`uniformes militares 1975` → its name and the year it ends with."""
+        match = re.search(r"\b(1[89]\d{2}|20\d{2})\b\s*$", query)
+        if match is None:
+            return query.strip(), None
+        name = query[: match.start()].strip(" ,.-")
+        return (name or query.strip()), int(match.group(1))
 
     @staticmethod
     def __codes(answer: Dict[str, Any], issue=None) -> List[str]:

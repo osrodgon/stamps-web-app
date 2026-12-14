@@ -1,0 +1,17 @@
+{% load i18n %}
+{% comment %}
+  The one-button form that researches one series by its code. It is the same on
+  the candidate list and on the emissions note: a code identifies a series where
+  a title does not (2026-12-14).
+{% endcomment %}
+<form class="dd-research-candidate-form" method="post"
+      action="{% url 'datadesk:research' %}">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="research">
+  <input type="hidden" name="code" value="{{ code }}">
+  <input type="hidden" name="date" value="{{ date }}">
+  <button class="dd-btn dd-btn-ghost" type="submit"
+          data-busy="{% translate 'Researching…' %}">
+    {% translate "Research this one" %}
+  </button>
+</form>

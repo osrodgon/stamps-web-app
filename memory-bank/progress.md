@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-14): **backend 2.226 · frontend 1.192**. The tree is uncommitted.
+Suites at the last run (2026-12-14): **backend 2.259 · frontend 1.192**. The tree is uncommitted.
 
 ---
 
@@ -416,6 +416,31 @@ the two valuation tabs and the admin's table. It now listens to `on_select` and 
 `event.data`; and since Flet's Material 3 dropdown clipped the value at the old 50px (the page only
 widened it after a choice, so the size looked blank until changed), the field starts at its full
 width. Frontend **1.192**.
+
+And **deleting a series keeps the place** (2026-12-14): the workbench reloads the page it was on
+(`setPage`, not `setData`, which resets remote pagination) and steps back only when that page is
+left empty; the series workspace walks to the next series of the list it came from (its nav links,
+filters included), or to the previous one when it was the last. Backend **2.228**.
+
+And **research series works on what it finds** (2026-12-14): the panel offers the stamps the answer
+has and the series lacks, and applying a ticked one creates it with the answer's data (the batch
+never creates); the date is read from `issue_date`, and `country` (Spain by default) and
+`stamp_type` are facts. The model call is bounded by the remaining budget (90 s, model 70 s) instead
+of 120, a timeout says how long the model had, and the forms say they are working and drop the
+previous error. Production gunicorn runs with `--timeout 120`. The model's reasoning counts against
+`OPENCODE_MAX_TOKENS`, raised to 16384 (at 8192 a ten-stamp series answered empty), and the support
+checker reads `17-jul-75` / `17/07/1975`. A store term that mixes two emissions under one title
+("Uniformes militares" 1975: 2236–2240 and 2277–2281) now keeps only the first code's date group, so
+the answer cannot match the wrong series by code. Two series of one year with one name are listed
+with their date and first code, each with a "Research this one" button, and the batch names them
+with their codes. A syntax error in `research.js` made the batch form submit natively, reload the
+page and wipe the list, with no feedback; fixed, and `test_layout` now runs `node --check` on every
+script. A batch line that names two series of one year and name is skipped before spending, naming
+both with their codes. A store title with more than one emission expands: the batch researches
+each emission by its first code, and the single page lists them with a code button each.
+A research asked by code never falls back to the name (a code no series carries offers creation),
+and the creation's duplicate check uses the date, so two emissions of one year are two series.
+Backend **2.259**.
 
 ### Platform, data and deployment (2026-11-27 → 2026-11-30)
 

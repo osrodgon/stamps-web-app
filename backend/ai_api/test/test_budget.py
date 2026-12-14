@@ -73,3 +73,25 @@ class TestCallTimeout:
 
         with pytest.raises(BudgetExpired):
             budget.timeout_for(8)
+
+
+class TestTheModelDeadline:
+    """The model call carries the answer: it gets the rest, not a source's cap."""
+
+    def test_it_is_not_capped_at_the_per_call_timeout(self, clock):
+        budget = Budget(total=25, per_call=8)
+
+        assert budget.deadline_for(20) == 20
+
+    def test_the_remaining_time_still_caps_it(self, clock):
+        budget = Budget(total=25, per_call=8)
+        clock.advance(15)
+
+        assert budget.deadline_for(20) == 10
+
+    def test_an_expired_budget_raises(self, clock):
+        budget = Budget(total=5)
+        clock.advance(5)
+
+        with pytest.raises(BudgetExpired):
+            budget.deadline_for(20)

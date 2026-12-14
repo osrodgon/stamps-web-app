@@ -233,6 +233,18 @@ class FesofiCatalogue(StoreCatalogue):
 
         year_term = self._year_term(year) if year else None
         series = self._whole_series(products, year_term, None)
+        # A title can be shared by two emissions (two series in the catalogue): the
+        # code names one of them, so only the products of its own emission date
+        # travel with it (2026-12-14).
+        date_key = self._normalise("Fecha De Emisión")
+        date = attributes.get(date_key)
+        if date:
+            same_date = [
+                product
+                for product in series
+                if self._attributes(product).get(date_key) in (None, "", date)
+            ]
+            series = same_date or series
         self.log.debug(
             f"code {wanted} -> series '{title}' ({len(products)} -> {len(series)} products)"
         )
@@ -276,6 +288,55 @@ class FesofiCatalogue(StoreCatalogue):
 
         return products
 
+    def emissions(self, products: List[dict]) -> List[dict]:
+        """The emissions of one title, one per date, each with its first code.
+
+        A store term can hold two series under one title ("Uniformes militares"
+        1975: 2236–2240 and 2277–2281). The single research takes the first group;
+        the batch asks for every group so a line can fill both (2026-12-14).
+
+        Args:
+            products: The products the catalogue returned for the term.
+
+        Returns:
+            One dict per emission date with `date`, `code` (the lowest catalogue
+            code of the group) and `stamps`, ordered by code.
+        """
+        grouped: Dict[str, List[dict]] = {}
+        for product in products:
+            attributes = self._attributes(product)
+            date = attributes.get(self._normalise("Fecha De Emisión")) or ""
+            grouped.setdefault(date, []).append(product)
+
+        rows = []
+        for date, items in grouped.items():
+            codes = [
+                self.__code(self._attributes(product)) for product in items
+            ]
+            codes = [code for code in codes if code]
+            code = min(
+                codes,
+                key=lambda value: self._order(
+                    {"edifil_code": value, "fesofi_code": value}
+                ),
+                default="",
+            )
+            rows.append({"date": date, "code": code, "stamps": len(items)})
+        rows.sort(
+            key=lambda row: self._order(
+                {"edifil_code": row["code"], "fesofi_code": row["code"]}
+            )
+        )
+        return rows
+
+    def __code(self, attributes: Dict[str, Any]) -> str:
+        """The catalogue code of one product, Edifil first and Fesofi after."""
+        return str(
+            attributes.get(self._normalise("Número EDIFIL"))
+            or attributes.get(self._normalise("Número Fesofi"))
+            or ""
+        )
+
     def facts(self, products: List[dict]) -> Dict[str, Any]:
         """Turn the products into the shape the rest of the pipeline speaks.
 
@@ -283,17 +344,17 @@ class FesofiCatalogue(StoreCatalogue):
         produces, so the model sees the same input whether the data came from the
         API or from a scraped page — but read from the attributes, not guessed from
         a HTML table.
+
+        A store term can carry a later emission under the same title — "Uniformes
+        militares" 1975 holds 2236–2240 and 2277–2281 — and those codes belong to
+        another series in the catalogue. The series is the group of its **first
+        code's emission date**: the other emission does not travel with it, so a
+        match by code cannot land on the wrong series (2026-12-14).
         """
         if not products:
             return {}
 
-        first = self._attributes(products[0])
-        serie_info = {
-            key: first.get(self._normalise(attribute))
-            for key, attribute in SERIES_FROM_ATTRIBUTES.items()
-        }
-
-        stamps = []
+        rows = []
         for product in products:
             attributes = self._attributes(product)
             stamp = {
@@ -303,10 +364,25 @@ class FesofiCatalogue(StoreCatalogue):
             stamp["desc_snippet"] = snippet(
                 strip_html(product.get("description") or "")
             )
-            stamps.append(stamp)
+            rows.append((attributes, stamp))
+        rows.sort(key=lambda pair: self._order(pair[1]))
 
-        stamps.sort(key=self._order)
-        return {"serie_info": serie_info, "stamps": stamps}
+        first = rows[0][0]
+        date_key = self._normalise("Fecha De Emisión")
+        series_date = first.get(date_key)
+        if series_date:
+            dated = [
+                pair
+                for pair in rows
+                if pair[0].get(date_key) in (None, "", series_date)
+            ]
+            rows = dated or rows
+
+        serie_info = {
+            key: first.get(self._normalise(attribute))
+            for key, attribute in SERIES_FROM_ATTRIBUTES.items()
+        }
+        return {"serie_info": serie_info, "stamps": [stamp for _, stamp in rows]}
 
     # ------------------------------------------------------------------
     # Terms

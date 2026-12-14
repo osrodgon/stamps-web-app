@@ -55,3 +55,19 @@ class Budget:
         if remaining <= 0:
             raise BudgetExpired(f"No time left in the {self.total:g}s budget.")
         return max(0.5, min(call_timeout, self.per_call, remaining))
+
+    def deadline_for(self, call_timeout: float) -> float:
+        """The timeout for the one call that carries the answer (the model).
+
+        Unlike `timeout_for`, it does not cap the call at `per_call`: writing the
+        answer is one call, not one of a chain, and capping it at a source's
+        timeout made it fail before it could answer. It still never exceeds what
+        is left of the budget.
+
+        Raises:
+            BudgetExpired: when there is no time left at all.
+        """
+        remaining = self.remaining
+        if remaining <= 0:
+            raise BudgetExpired(f"No time left in the {self.total:g}s budget.")
+        return max(0.5, min(call_timeout, remaining))

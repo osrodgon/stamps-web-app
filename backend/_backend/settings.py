@@ -47,7 +47,7 @@ OPENCODE_BASE_URL = os.getenv(
     'OPENCODE_BASE_URL', 'https://opencode.ai/inference/openai/v1'
 )
 OPENCODE_TIMEOUT = int(os.getenv('OPENCODE_TIMEOUT', '120'))
-OPENCODE_MAX_TOKENS = int(os.getenv('OPENCODE_MAX_TOKENS', '8192'))
+OPENCODE_MAX_TOKENS = int(os.getenv('OPENCODE_MAX_TOKENS', '16384'))
 
 # LLM Batch Processing
 # Number of stamps to process per LLM call when batch processing is needed
@@ -82,8 +82,11 @@ AI_PRICE_STAMPS = int(os.getenv('AI_PRICE_STAMPS', '5'))
 
 # Execution budget for one extraction: the whole request, and the most one call
 # may take of it. A partial answer beats a request that never returns (A8).
-AI_BUDGET_SECONDS = float(os.getenv('AI_BUDGET_SECONDS', '25'))
+AI_BUDGET_SECONDS = float(os.getenv('AI_BUDGET_SECONDS', '90'))
 AI_BUDGET_PER_CALL = float(os.getenv('AI_BUDGET_PER_CALL', '8'))
+#: The model writes the whole answer in one call, so it gets more time than a
+#: source; never more than what is left of the request's budget.
+AI_MODEL_TIMEOUT = float(os.getenv('AI_MODEL_TIMEOUT', '70'))
 
 AI_SOURCE_USER_AGENT = os.getenv(
     'AI_SOURCE_USER_AGENT',

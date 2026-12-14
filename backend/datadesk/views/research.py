@@ -20,7 +20,14 @@ from django.views.generic import TemplateView
 
 from common.log.logger import Logger
 from datadesk.mixins import DataDeskAccessMixin
-from datadesk.research import CodeRange, Creation, LookupResolver, Proposal, SeriesMatch
+from datadesk.research import (
+    CodeRange,
+    Creation,
+    LookupResolver,
+    Proposal,
+    SeriesCode,
+    SeriesMatch,
+)
 from datadesk.search import IssueSearch
 from datadesk.service import Issue
 from datadesk.write import WriteError, apply_changes, create_series
@@ -93,6 +100,19 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
                     "error": str(error),
                 }
             )
+        except ValueError as error:
+            # The model wrote nothing usable or the page held no catalogue data:
+            # say which instead of the generic "could not be completed".
+            self.log.warning(f"Research failed for {name}: {error}")
+            return self.render_to_response(
+                {
+                    "stage": "ask",
+                    "name": name,
+                    "date": date,
+                    "code": code,
+                    "error": str(error),
+                }
+            )
         except Exception as error:  # noqa: BLE001 — the pipeline raises its own errors
             self.log.error(f"Research failed for {name}: {error}")
             return self.render_to_response(
@@ -104,7 +124,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
                 }
             )
 
-        match = SeriesMatch(answer)
+        match = SeriesMatch(answer, allow_name=not code)
         candidates: List[Issue] = match.candidates()
         context: Dict[str, Any] = {
             "stage": "proposal",
@@ -112,6 +132,8 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             "date": date,
             "answer": answer,
             "candidates": candidates,
+            "candidate_rows": self.__candidate_rows(candidates),
+            "emissions": self.__emissions(code, name, date),
             "reason": match.reason(),
             "sources": Proposal(answer, candidates[0]).sources()
             if candidates
@@ -158,7 +180,10 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
         proposal = Proposal(answer, issue, self.__resolve)
         facts = set(request.POST.getlist("fact"))
         stamps = {self.__int(value) for value in request.POST.getlist("stamp")}
-        changes = proposal.changes(facts, stamps)
+        stamps.discard(None)
+        new_stamps = {self.__int(value) for value in request.POST.getlist("new_stamp")}
+        new_stamps.discard(None)
+        changes = proposal.changes(facts, stamps, new_stamps)
 
         if not changes:
             return self.__researched(
@@ -298,6 +323,39 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
     def __resolve(self, key: str, name: str) -> int:
         """Turns a name from the sources into the id of a reference row."""
         return LookupResolver(self.request.user)(key, name)
+
+    def __emissions(self, code: str, name: str, date: str) -> List[dict]:
+        """The title's emissions, when the sources hold more than one.
+
+        The store labels two series with one title (Uniformes militares 1975); the
+        panel says so and offers a code button for each (2026-12-14). A code
+        search already identifies one, so nothing is added then.
+        """
+        if code or not name:
+            return []
+        try:
+            found = SeriesResearch().emissions(name, date)
+        except SourceError:
+            return []
+        if not isinstance(found, list) or len(found) < 2:
+            return []
+        return found
+
+    def __candidate_rows(self, candidates: List[Issue]) -> List[dict]:
+        """The series a research could be, with what tells them apart.
+
+        Two series of one year can share a name; the date and the first catalogue
+        code are what the panel shows so a person can pick one, and the code is
+        what the "Research this one" form sends back (2026-12-14).
+        """
+        return [
+            {
+                "issue": issue,
+                "code": SeriesCode.of(issue),
+                "count": issue.stamps.count(),
+            }
+            for issue in candidates
+        ]
 
     def __researched(
         self, request: HttpRequest, issue: Issue, error: Any

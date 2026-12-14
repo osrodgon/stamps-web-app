@@ -505,7 +505,17 @@
     closeDelete();
     banner.textContent = texts.deleted;
     banner.hidden = false;
-    table.setData();
+
+    /* Deleting must not send the grid back to the first page: `setData()` resets
+     * remote pagination. Reload the page and the filters in place, so the next
+     * series takes the deleted row's place; if the deleted row was the last one
+     * on the last page, step back one page. */
+    const page = table.getPage();
+    table.setPage(page).then(() => {
+      if (table.getRows().length === 0 && page > 1) {
+        table.setPage(Math.min(page - 1, table.getPageMax()));
+      }
+    });
   };
 
   confirmButton.addEventListener("click", sendDelete);

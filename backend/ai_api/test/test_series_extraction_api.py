@@ -641,6 +641,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         exhausted.total = 25
         exhausted.expired = True
         exhausted.timeout_for.side_effect = BudgetExpired("no time")
+        exhausted.deadline_for.return_value = 20
 
         llm = Mock()
         llm.series_extract.return_value = series_extraction_response_data

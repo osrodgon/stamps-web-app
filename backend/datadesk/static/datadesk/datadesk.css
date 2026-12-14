@@ -2769,6 +2769,15 @@ textarea.dd-input {
 
 .dd-research-candidates li {
   margin-bottom: var(--dd-s1);
+  display: flex;
+  align-items: center;
+  gap: var(--dd-s2);
+  flex-wrap: wrap;
+}
+
+/* The candidate's "Research this one": a small form on the row's line. */
+.dd-research-candidate-form {
+  margin: 0;
 }
 
 /* The proposal */

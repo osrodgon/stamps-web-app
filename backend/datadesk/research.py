@@ -30,6 +30,9 @@ from stamps_api.models import Stamp
 #: What a source means by "nothing". Never offered, never written.
 EMPTY_VALUES = frozenset({"", "n/a", "na", "none", "null", "-", "—"})
 
+#: The catalogue is Spanish: a series with no country from the sources is Spain's.
+DEFAULT_COUNTRY = "España"
+
 
 def offered(value: Any) -> Optional[str]:
     """The value as text, or None when the sources have nothing to say."""
@@ -37,6 +40,29 @@ def offered(value: Any) -> Optional[str]:
         return None
     text = str(value).strip()
     return None if text.lower() in EMPTY_VALUES else text
+
+
+class AnswerFields:
+    """Reads one field of a research answer, under the names the pipeline uses.
+
+    The answer calls the date `issue_date` and the notes `notes`, while the series
+    fields are `date` and `note`; the mapping lives here once so the proposal and
+    the creation cannot disagree (2026-12-14).
+    """
+
+    @staticmethod
+    def incoming(answer: Dict[str, Any], key: str) -> Optional[str]:
+        """The value the sources bring for one field of the series."""
+        if key == "description":
+            return offered(answer.get("description"))
+        if key == "note":
+            return offered(answer.get("notes"))
+        if key == "date":
+            return offered(answer.get("issue_date"))
+        if key == "country":
+            # The sources are Spanish; a series with no country is Spain's.
+            return offered(answer.get("country")) or DEFAULT_COUNTRY
+        return offered(answer.get(key))
 
 
 @dataclass(frozen=True)
@@ -64,6 +90,8 @@ class Fact:
 FACT_FIELDS: Sequence[tuple[str, Any, Optional[str]]] = (
     ("name", _("Name"), None),
     ("date", _("Date"), None),
+    ("country", _("Country"), "country"),
+    ("stamp_type", _("Stamp type"), "stamp_type"),
     ("printer", _("Printer"), "printer"),
     ("print_type", _("Print type"), "print_type"),
     ("paper_type", _("Paper"), "paper_type"),
@@ -150,15 +178,43 @@ class LookupResolver:
         return create_lookup(key, name, self.user).row.pk
 
 
+class SeriesCode:
+    """The first catalogue code of a series, Fesofi first and Edifil after.
+
+    A code identifies a series where a name does not: it is what a research can be
+    asked by and what tells two series of one title apart (2026-12-14).
+    """
+
+    @staticmethod
+    def of(issue: Issue) -> str:
+        """The series' first Fesofi code, or its Edifil code when it has none."""
+        for field in ("fesofi_code", "edifil_code"):
+            code = (
+                issue.stamps.exclude(**{f"{field}__isnull": True})
+                .exclude(**{field: ""})
+                .order_by("id")
+                .values_list(field, flat=True)
+                .first()
+            )
+            if code:
+                return str(code)
+        return ""
+
+
 class SeriesMatch:
     """Which series of the database a research answer belongs to.
 
     Args:
         answer: The research response, as `SeriesResearch.research()` returns it.
+        allow_name: `False` when the research was asked by a code. A code that no
+            series carries is not "the series of that name": falling back to the
+            name would land the answer on a different series of the same title
+            (2026-12-14).
     """
 
-    def __init__(self, answer: Dict[str, Any]) -> None:
+    def __init__(self, answer: Dict[str, Any], allow_name: bool = True) -> None:
         self.answer = answer
+        self.allow_name = allow_name
 
     def codes(self) -> List[str]:
         """The Fesofi codes the answer carries, in order and without repeats."""
@@ -174,12 +230,14 @@ class SeriesMatch:
 
         The code is what a stamp carries and a name is not: so when a code matches
         something, the name is not consulted at all and the answer cannot be
-        dragged into a different series that happens to share the title.
+        dragged into a different series that happens to share the title. A code
+        that matches nothing is a series the database does not have yet, not the
+        one its name happens to hit.
         """
         by_code = self.__by_code()
         if by_code:
             return by_code
-        return self.__by_name()
+        return self.__by_name() if self.allow_name else []
 
     def issue(self) -> Optional[Issue]:
         """The series, when there is exactly one; two candidates are not a match."""
@@ -190,7 +248,7 @@ class SeriesMatch:
         """`code`, `name` or empty — what decided the match, for the panel."""
         if self.__by_code():
             return "code"
-        if self.__by_name():
+        if self.allow_name and self.__by_name():
             return "name"
         return ""
 
@@ -292,17 +350,22 @@ class Creation:
         )
 
     def duplicate(self) -> Optional[Issue]:
-        """The series that already has that name and year, if any.
+        """The series that already has that name and date, if any.
 
-        A creation is only offered when nothing matched, but the database can gain
-        a series in between and two series with one name and one year is exactly
-        what the name match exists to avoid.
+        Two series of one year can share a name when they are two emissions of one
+        title ("Uniformes militares" 1975, January and July): the **day** is what
+        tells them apart, so the check uses the answer's date and only falls back
+        to the year when there is none (2026-12-14).
         """
-        if not self.name or self.year is None:
+        if not self.name:
             return None
-        return Issue.objects.filter(
-            name__iexact=self.name, year__year=self.year
-        ).first()
+        found = Issue.objects.filter(name__iexact=self.name)
+        date = offered(self.answer.get("issue_date"))
+        if date:
+            return found.filter(date=date).first()
+        if self.year is None:
+            return None
+        return found.filter(year__year=self.year).first()
 
     def missing(self) -> Optional[str]:
         """What stops a creation, when something does: a name and a year."""
@@ -355,11 +418,7 @@ class Creation:
 
     def __incoming(self, key: str) -> Optional[str]:
         """The value the sources bring for one field, already as text."""
-        if key == "description":
-            return offered(self.answer.get("description"))
-        if key == "note":
-            return offered(self.answer.get("notes"))
-        return offered(self.answer.get(key))
+        return AnswerFields.incoming(self.answer, key)
 
     def __value(self, fact: Fact) -> Any:
         """The value as the writer takes it: an id for a lookup, the value otherwise."""
@@ -421,12 +480,12 @@ class Proposal:
     def stamps(self) -> List[Dict[str, Any]]:
         """The stamps of the answer, matched to the series' rows by their codes.
 
-        A stamp that is not in the series yet is shown and **not** offered: creating
-        it is R3, and a screen that creates some rows and updates others without
-        saying so is how a catalogue doubles itself.
+        A stamp the series does not have yet is shown with a box of its own and
+        **not ticked**: applying it creates the row with the answer's data, while
+        the batch keeps its rule of never creating (it only reads `ticks()`).
         """
         rows = []
-        for stamp in self.answer.get("stamps") or []:
+        for index, stamp in enumerate(self.answer.get("stamps") or []):
             codes = [
                 offered(stamp.get("edifil_code")),
                 offered(stamp.get("fesofi_code")),
@@ -434,6 +493,7 @@ class Proposal:
             match = self.__stamp(codes)
             rows.append(
                 {
+                    "index": index,
                     "row": match,
                     "edifil": codes[0] or "",
                     "fesofi": codes[1] or "",
@@ -492,12 +552,25 @@ class Proposal:
     # What gets written
     # ------------------------------------------------------------------
 
-    def changes(self, facts: Set[str], stamps: Set[int]) -> List[Dict[str, Any]]:
+    def changes(
+        self,
+        facts: Set[str],
+        stamps: Set[int],
+        new_stamps: Optional[Set[int]] = None,
+    ) -> List[Dict[str, Any]]:
         """The change set for `/apply`, one entry per ticked row.
 
-        Empty when nothing is ticked: a request with no changes is a request that
-        should not reach the writer at all.
+        Args:
+            facts: The series fields whose box was ticked.
+            stamps: The ids of the series' stamps whose box was ticked.
+            new_stamps: The positions in the answer of the stamps the series does
+                not have and whose box was ticked; each one is created.
+
+        Returns:
+            The rows of the change set; empty when nothing was ticked, which is a
+            request that should not reach the writer at all.
         """
+        new_stamps = set(new_stamps or ())
         patch: Dict[str, Any] = {}
         for fact in self.facts():
             if fact.key not in facts or fact.incoming is None:
@@ -524,7 +597,17 @@ class Proposal:
 
         for row in self.stamps():
             stamp = row["row"]
-            if stamp is None or stamp.pk not in stamps:
+            if stamp is None:
+                if row["index"] in new_stamps:
+                    changes.append(
+                        {
+                            "model": "stamp",
+                            "op": "create",
+                            "patch": self.__new_stamp(row),
+                        }
+                    )
+                continue
+            if stamp.pk not in stamps:
                 continue
             stamp_patch = {}
             if row["mnh"] is not None:
@@ -551,17 +634,39 @@ class Proposal:
                 )
         return changes
 
+    def __new_stamp(self, row: Dict[str, Any]) -> Dict[str, Any]:
+        """The row of a stamp the series does not have, as `create` takes it.
+
+        It follows the creation of a whole series: the stamp takes the series'
+        name (the answer carries long descriptions and no short name) and keeps
+        its own face value, codes, description, colour and prices.
+        """
+        patch: Dict[str, Any] = {
+            "issue": self.issue.pk,
+            "name": self.issue.name,
+            "face_value": row["face_value"] or "",
+        }
+        if row["edifil"]:
+            patch["edifil_code"] = row["edifil"]
+        if row["fesofi"]:
+            patch["fesofi_code"] = row["fesofi"]
+        if row["description"]:
+            patch["description"] = row["description"]
+        if row["mnh"] is not None:
+            patch["market_value_mnh"] = f"{float(row['mnh']):.2f}"
+        if row["used"] is not None:
+            patch["market_value_used"] = f"{float(row['used']):.2f}"
+        if row["color"] and self.resolve:
+            patch["colors"] = [self.resolve("color", row["color"])]
+        return patch
+
     # ------------------------------------------------------------------
     # Pieces
     # ------------------------------------------------------------------
 
     def __incoming(self, key: str) -> Optional[str]:
         """The value the sources bring for one field, already as text."""
-        if key == "description":
-            return offered(self.answer.get("description"))
-        if key == "note":
-            return offered(self.answer.get("notes"))
-        return offered(self.answer.get(key))
+        return AnswerFields.incoming(self.answer, key)
 
     def __current(self, key: str) -> str:
         """What the series has today, as the panel shows it."""
@@ -572,14 +677,8 @@ class Proposal:
             # The house format (`1 dic 1853`), and never a crash on a value that is
             # not a date yet.
             return date_text(value) if hasattr(value, "month") else str(value)
-        if key == "printer":
-            return value.name if self.issue.printer else ""
-        if key == "print_type":
-            return value.name if self.issue.print_type else ""
-        if key == "paper_type":
-            return value.name if self.issue.paper_type else ""
-        if key == "artist":
-            return value.name if self.issue.artist else ""
+        if key in ("country", "stamp_type", "printer", "print_type", "paper_type", "artist"):
+            return getattr(value, "name", "") or ""
         return str(value)
 
     def __patch_value(self, fact: Fact) -> Any:

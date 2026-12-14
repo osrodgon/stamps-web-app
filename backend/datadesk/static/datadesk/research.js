@@ -118,6 +118,20 @@
       progress.textContent = `${index + 1} / ${queries.length}`;
       const item = row(queries[index]);
       const answer = await ask(queries[index]);
+      if (answer.status === "expand" && Array.isArray(answer.candidates)) {
+        /* A title with two emissions: one line becomes one research per code. */
+        item.remove();
+        for (const candidate of answer.candidates) {
+          if (stopping) {
+            break;
+          }
+          const sub = row(candidate.code);
+          const subAnswer = await ask(candidate.code);
+          fill(sub, subAnswer);
+          done[subAnswer.status] = (done[subAnswer.status] || 0) + 1;
+        }
+        continue;
+      }
       fill(item, answer);
       done[answer.status] = (done[answer.status] || 0) + 1;
     }
@@ -230,4 +244,26 @@
     start.disabled = false;
     stop.hidden = true;
   }
+})();
+
+/* The research takes seconds. When a form is sent, the old error goes away and
+ * the button says it is working, so the page does not look stuck while the
+ * pipeline runs (2026-12-14). */
+(() => {
+  const forms = document.querySelectorAll(
+    "form.dd-research-ask, form.dd-research-proposal, " +
+      "form.dd-research-candidate-form, #batch-range"
+  );
+  forms.forEach((form) => {
+    form.addEventListener("submit", () => {
+      document.querySelectorAll(".dd-alert").forEach((alert) => {
+        alert.hidden = true;
+      });
+      const button = form.querySelector('button[type="submit"]');
+      if (button && button.dataset.busy) {
+        button.disabled = true;
+        button.textContent = button.dataset.busy;
+      }
+    });
+  });
 })();
