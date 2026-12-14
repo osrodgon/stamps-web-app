@@ -42,13 +42,18 @@ def provider(settings_patch) -> OpenCodeProvider:
     return OpenCodeProvider()
 
 
-def response(content: str, status_code: int = 200, usage=None) -> Mock:
+def response(content: str, status_code: int = 200, usage=None, finish_reason=None) -> Mock:
     """Build a fake `requests.Response` carrying one chat completion."""
     reply = Mock()
     reply.status_code = status_code
     reply.text = content
     reply.json.return_value = {
-        "choices": [{"message": {"content": content}}],
+        "choices": [
+            {
+                "message": {"content": content},
+                "finish_reason": finish_reason,
+            }
+        ],
         "usage": usage or {"prompt_tokens": 10, "completion_tokens": 5, "cost": 0.001},
     }
     return reply
@@ -145,6 +150,14 @@ class TestAnswer:
         post.return_value = empty
 
         with pytest.raises(ValueError, match=Messages.AI.empty_response()):
+            provider._single_extract('{"serie_info": {}}')
+
+    @patch("ai_api.services.opencode_provider.requests.post")
+    def test_an_answer_cut_off_by_the_token_limit_says_so(self, post, provider):
+        """The model spent its budget thinking and stopped mid-JSON."""
+        post.return_value = response('{"stamps": [{"edifil_code": "2643"', finish_reason="length")
+
+        with pytest.raises(ValueError, match="ran out of tokens"):
             provider._single_extract('{"serie_info": {}}')
 
 

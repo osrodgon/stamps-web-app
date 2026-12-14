@@ -273,3 +273,81 @@ class TestTheTwoScreens(PageTest):
         view.main_page.run_task.assert_called_once()
         route = view.main_page.run_task.call_args.args[1]
         assert route.startswith("/collections/7/valuation/series")
+
+
+class TestLoading(PageTest):
+    """A page change does not jump: no bar over a table that is already there."""
+
+    async def test_the_bar_shows_only_on_a_blank_screen(self, view) -> None:
+        """The first load may show the bar: there is nothing to move."""
+        seen = {}
+
+        async def answer(*args, **kwargs):
+            seen["bar"] = view._loading.visible
+            seen["opacity"] = view._table_view.opacity
+            return PageTest.response(
+                {
+                    "series": [],
+                    "pagination": {"page": 1, "page_size": 15, "total": 0},
+                }
+            )
+
+        view._valuation_service.series_page = answer
+
+        await view._load_mode("series")
+
+        assert seen["bar"] is True
+        assert seen["opacity"] == 1.0
+        assert view._loading.visible is False
+
+    async def test_a_page_change_fades_the_table_without_the_bar(self, view) -> None:
+        await self.load(view)
+        seen = {}
+
+        async def answer(*args, **kwargs):
+            seen["bar"] = view._loading.visible
+            seen["opacity"] = view._table_view.opacity
+            return PageTest.response(
+                {
+                    "series": [],
+                    "pagination": {"page": 2, "page_size": 10, "total": 12},
+                }
+            )
+
+        view._valuation_service.series_page = answer
+
+        await view._on_series_page(2)
+
+        assert seen["bar"] is False
+        assert seen["opacity"] == CollectionValuationPage.LOADING_DIM
+        assert view._loading.visible is False
+        assert view._table_view.opacity == 1.0
+
+    async def test_a_stamps_page_change_fades_it_too(self, view) -> None:
+        stamps = CollectionValuationPage(
+            view.main_page,
+            7,
+            "stamps",
+            collection_service=view._collection_service,
+            valuation_service=view._valuation_service,
+        )
+        await self.load(stamps)
+        seen = {}
+
+        async def answer(*args, **kwargs):
+            seen["bar"] = stamps._loading.visible
+            seen["opacity"] = stamps._table_view.opacity
+            return PageTest.response(
+                {
+                    "stamps": [],
+                    "pagination": {"page": 2, "page_size": 25, "total": 84},
+                }
+            )
+
+        stamps._valuation_service.stamps_page = answer
+
+        await stamps._on_stamps_page(2)
+
+        assert seen["bar"] is False
+        assert seen["opacity"] == CollectionValuationPage.LOADING_DIM
+        assert stamps._table_view.opacity == 1.0

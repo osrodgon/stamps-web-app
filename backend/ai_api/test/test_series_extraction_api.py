@@ -37,6 +37,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         stub = Mock()
         stub.identify.return_value = Match(gap="not in the catalogue")
         stub.facts.return_value = {}
+        stub.covers.return_value = []
 
         shop = Mock()
         shop.prices.return_value = []
@@ -401,6 +402,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         }
 
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(
             products=[{"name": "2883"}],
             term={"name": "Navidad"},
@@ -446,6 +448,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         self.permission(granted=True)
 
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(gap="Ambiguous: Navidad, Navidad 2004.")
 
         search = Mock()
@@ -487,6 +490,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         self.permission(granted=True)
 
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(gap="No series contains navidad.")
 
         search = Mock()
@@ -519,6 +523,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [{"edifil_code": "4349", "face_value": "2,49"}],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 
@@ -578,6 +583,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [{"edifil_code": "4349"}],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 
@@ -634,6 +640,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [{"edifil_code": "4349"}],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 
@@ -680,6 +687,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [{"edifil_code": "4349"}],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 
@@ -725,6 +733,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [{"edifil_code": "4349"}],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 
@@ -773,6 +782,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [{"edifil_code": "4349"}],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 
@@ -823,6 +833,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [{"edifil_code": ""}],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 
@@ -867,6 +878,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [{"edifil_code": "4349", "face_value": "2,49", "desc_snippet": "Papel estucado."}],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 
@@ -909,6 +921,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             "stamps": [],
         }
         catalogue = Mock()
+        catalogue.covers.return_value = []
         catalogue.identify.return_value = Match(products=[{"name": "4604"}], score=1.0)
         catalogue.facts.return_value = facts
 

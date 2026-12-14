@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-14): **backend 2.259 · frontend 1.192**. The tree is uncommitted.
+Suites at the last run (2026-12-14): **backend 2.284 · frontend 1.195**. The tree is uncommitted.
 
 ---
 
@@ -159,6 +159,25 @@ target duplicates ignored, one audited commit and undo; 54 tests. And the stamps
 catalogue order (2026-12-04): `StampOrder` sorts naturally by **Fesofi**, falling back to
 **Edifil**, and understands alphanumeric codes such as `HB1234A`/`HB1234B`; the workspace, the
 prices screen and the research tables use it (9 tests). Backend **2,206**.
+
+And **first-day covers in research** (2026-12-14): the Fesofi store lists them as products
+named `1080/1079SPD` with a format and nothing else, so `FesofiCatalogue.covers(codes)` asks
+one search per Edifil code of the series, keeps the names ending in `SPD`, dedupes by sku and
+returns `SPD` + the first code (`SPD1080`) — also the picture's name,
+`<year>/SPDxxxx.webp`. The pipeline adds `covers` to the answer after the model, and the
+panel gives them a third table after *Stamps and prices*: unticked in an existing series,
+ticked in a creation, never created by the batch. Each ticked cover is created with
+`create_series` as **a series of its own** that takes the covered series' **name and date**,
+with one stamp named after the stamp it refers to (`fesofi_code` `SPDxxxx` — the code and the
+picture, not the name — `face_value` `Falta valor facial`, description empty, type
+`Sobre primer día de circulación`), in its own audited commit; a cover already in the
+catalogue is a stamp carrying `SPDxxxx`. The same change
+drops the date group from `facts` (Navidad 1986 keeps 2867 **and** 2868), restricts the
+answer to the matched series' codes (`AnswerScope`) and merges the emission groups the
+database knows as one series (`SeriesEmissions`). A term reused by several years is the
+**first emission's year** ("Centenarios": 84 products, 1978–2013; the whole term cut the
+model's answer at the token limit, and the provider now says it ran out of tokens instead of
+"Invalid JSON response"). 25 tests, backend **2.284**.
 
 ### Buttons and air on the two new screens (2026-12-01, step C)
 
@@ -441,6 +460,10 @@ each emission by its first code, and the single page lists them with a code butt
 A research asked by code never falls back to the name (a code no series carries offers creation),
 and the creation's duplicate check uses the date, so two emissions of one year are two series.
 Backend **2.259**.
+
+And the **valuation screens load without jumping** (2026-12-14): a page change in the series or
+stamps breakdown fades the table (`show_loading`) instead of showing the progress bar above the
+card, which pushed everything down and back. 3 tests, frontend **1.195**.
 
 ### Platform, data and deployment (2026-11-27 → 2026-11-30)
 

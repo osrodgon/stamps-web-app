@@ -17,7 +17,13 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from common.log.logger import Logger
-from datadesk.research import LookupResolver, Proposal, SeriesCode, SeriesMatch
+from datadesk.research import (
+    LookupResolver,
+    Proposal,
+    SeriesCode,
+    SeriesEmissions,
+    SeriesMatch,
+)
 from datadesk.search import IssueSearch
 from datadesk.service import Issue
 from datadesk.views.envelope import JsonPostView, WriteError, written
@@ -78,6 +84,9 @@ class ResearchOneJsonView(JsonPostView, Logger):
             emissions = research.emissions(name, str(year or ""))
             if not isinstance(emissions, list):
                 emissions = []
+            # Two dates under one title are two series only if the database says
+            # so: Navidad 1986 went out on two days and is one series.
+            emissions = SeriesEmissions.collapse(emissions)
             if len(emissions) > 1:
                 return written(
                     str(_("More than one series")),

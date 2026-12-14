@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-04)
 
-- Suites: **backend 2.259 · frontend 1.192**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.284 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
 - Page sizes changed by the user (2026-12-13): the series screen defaults to **5** per page with
   `5 · 10 · 15 · 30 · 50` in the selector (`CollectionListState.size` follows), and the two
   valuation tabs default to **15** with `10 · 15 · 25 · 50`. The three tests that pinned the old
@@ -77,6 +77,10 @@ maintaining the catalogue by hand.
   name** (`SeriesMatch(allow_name=False)`): a code no series carries is a series to create, not the
   one the title happens to hit; and a creation's duplicate check uses the **date**, so two emissions
   of one year are two series. Backend **2.259**.
+- **The valuation screens load without jumping** (2026-12-14): a page change in the series or
+  stamps breakdown no longer shows the progress bar (it was `visible = True` above the card and
+  pushed everything down and back); it follows `show_loading` — bar only on a blank screen, the
+  table fades (`LOADING_DIM`) when it already has rows. 3 tests, frontend **1.195**.
 - **New in the tree**: the **collection valuation** (the band on the condition-aware value, the
   collapsed bar and the two screens for the series and the stamps), **adding a series with its copies**
   (condition, location, quantity and the face-value price chosen once in the add dialog, times the
@@ -88,14 +92,28 @@ maintaining the catalogue by hand.
   badge) and `/datadesk/research/` (R2–R6: research a series by name, by Fesofi code or by a range,
   review it and apply or create it). Closed today: the **stamps transfer** between series, the
   **valuation's two screens** (V7–V9) and the search by stamp name without accents.
+- **First-day covers in research** (2026-12-14): the store's covers (`1080/1079SPD`, a format and
+  nothing else) are found by the series' Edifil codes (`FesofiCatalogue.covers`), offered in a
+  third table of the panel — unticked in a series, ticked in a creation — and each ticked one is
+  created with `create_series` as **a series of its own** that takes the covered series' name and
+  date, with one stamp named after the stamp it refers to and the picture at
+  `<year>/SPDxxxx.webp` (the user adds the images). `facts` no longer cuts the term by date
+  (Navidad 1986 keeps 2867 and 2868), the answer is restricted to the matched series' codes
+  (`AnswerScope`) and the emission menu merges the date groups of one series
+  (`SeriesEmissions`). A term reused by several years is the **first emission's year**
+  ("Centenarios" has 84 products from 1978 to 2013; sending all of them cut the model's
+  answer at the token limit — it now researches 1978), and a cut answer says it ran out of
+  tokens instead of "Invalid JSON response". Plan: `research-fdc-plan.md`; 25 tests,
+  backend **2.283**.
 - The working tree is **uncommitted** and carries a lot: the collection screens close-out, the
   bilingual condition/location tables, `Esc` and the acquisition date, D5b (migrations, backups,
   maintenance commands) and the fixes of the last two days.
 - Before committing: `git add` the **19 `backend/*/migrations/` folders** (they are untracked).
   In production, run `manage.py migrate --fake` **once** before the first deploy with migrations.
-- One plan is open: `user-settings-plan.md` (E0–E6). The valuation's two screens closed today
-  (V7–V9) and its plan is in `archive/`. Everything else that is pending is listed in
-  `progress.md`.
+- Two plans are open: `user-settings-plan.md` (E0–E6, the settings and profile entries) and
+  `research-fdc-plan.md` (D1–D5, first-day covers in research; built and green, waiting for the
+  user's pictures and its screen review). The valuation's two screens closed today (V7–V9) and
+  its plan is in `archive/`. Everything else that is pending is listed in `progress.md`.
 
 ## Next
 

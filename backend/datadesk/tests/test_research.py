@@ -13,7 +13,14 @@ from unittest.mock import patch
 import pytest
 from django.test import Client
 
-from datadesk.research import CodeRange, Creation, Proposal, SeriesMatch
+from datadesk.research import (
+    AnswerScope,
+    CodeRange,
+    Creation,
+    Proposal,
+    SeriesEmissions,
+    SeriesMatch,
+)
 from countries_api.models import Country
 from issues_api.models import Issue
 from stamps_api.models import Stamp
@@ -78,10 +85,12 @@ def answer() -> dict:
         "valuation": None,
         "partial": False,
         "gaps": [{"field": "artist", "reason": "No source supports this value."}],
+        "covers": [],
         "stamps": [
             {
                 "edifil_code": "4349",
                 "fesofi_code": "7001",
+                "motive": "Alcázar",
                 "face_value": "5 PTA",
                 "description": "Alcázar de Segovia",
                 "description_source": "llm",
@@ -474,6 +483,43 @@ class TestTheBatch:
         assert body["status"] == "expand"
         assert body["codes"] == ["2236", "2277"]
         research.return_value.research.assert_not_called()
+
+    def test_two_dates_of_one_series_do_not_expand(
+        self, staff_client, series, answer
+    ) -> None:
+        """Navidad 1986 went out on two days and is one series, not two."""
+        Stamp.objects.create(
+            issue=series["issue"],
+            name="Otra",
+            face_value="1",
+            edifil_code="4350",
+            fesofi_code="7002",
+        )
+        emissions = [
+            {
+                "date": "19 noviembre 1986",
+                "code": "4349",
+                "codes": ["4349"],
+                "stamps": 1,
+            },
+            {
+                "date": "16 noviembre 1986",
+                "code": "4350",
+                "codes": ["4350"],
+                "stamps": 1,
+            },
+        ]
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.emissions.return_value = emissions
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "navidad 1986"}),
+                content_type="application/json",
+            )
+
+        assert page.json()["status"] != "expand"
+        research.return_value.research.assert_called_once()
 
     def test_a_series_with_nothing_to_write_writes_nothing(
         self, staff_client, series, answer
@@ -959,3 +1005,306 @@ class TestTheScreen:
         stored = staff_client.session["datadesk.research"]
 
         assert json.loads(stored)["issue_name"] == "Castillos"
+
+
+@pytest.fixture
+def cover_answer(answer) -> dict:
+    """The same answer, with a first-day cover the store lists for its code."""
+    answer["covers"] = [
+        {
+            "code": "SPD4349",
+            "codes": ["4349"],
+            "format": "170 x 100 mm",
+            "sku": "1950005",
+        }
+    ]
+    return answer
+
+
+@pytest.mark.django_db
+class TestTheCovers:
+    """A first-day cover is offered as a series of its own, never as a stamp."""
+
+    def test_an_existing_series_offers_it_unticked(self, series, cover_answer) -> None:
+        rows = Proposal(cover_answer, series["issue"]).covers()
+
+        assert rows == [
+            {
+                "code": "SPD4349",
+                "codes": ["4349"],
+                "format": "170 x 100 mm",
+                "series_name": "Castillos",
+                "stamp_name": "Alcázar",
+                "exists": False,
+                "ticked": False,
+            }
+        ]
+
+    def test_a_creation_names_the_series_and_the_cover_stamp(
+        self, cover_answer
+    ) -> None:
+        payload = Creation(
+            cover_answer, lambda key, name: 9
+        ).cover_offers().payload("SPD4349")
+
+        assert payload["issue"]["name"] == "Castillos"
+        assert payload["issue"]["date"] == "2007-09-10"
+        assert payload["stamps"][0]["name"] == "Alcázar"
+
+    def test_a_creation_ticks_it_like_every_value(self, cover_answer) -> None:
+        rows = Creation(cover_answer, lambda key, name: 9).covers()
+
+        assert rows[0]["ticked"] is True
+
+    def test_a_cover_the_catalogue_has_is_not_offered_again(
+        self, series, cover_answer
+    ) -> None:
+        Stamp.objects.create(
+            issue=series["issue"],
+            name="Sobre",
+            face_value="1",
+            fesofi_code="SPD4349",
+        )
+
+        proposal = Proposal(cover_answer, series["issue"], lambda key, name: 9)
+
+        assert proposal.covers()[0]["exists"] is True
+        assert proposal.covers()[0]["ticked"] is False
+        assert proposal.cover_offers().payload("SPD4349") is None
+
+    def test_its_payload_is_its_own_series_and_one_stamp(
+        self, series, cover_answer
+    ) -> None:
+        covers = Proposal(
+            cover_answer, series["issue"], lambda key, name: 9
+        ).cover_offers()
+
+        payload = covers.payload("SPD4349")
+
+        assert payload["issue"] == {
+            "year": 2007,
+            "name": "Castillos",
+            "date": date(2007, 9, 10),
+            "stamp_type": 9,
+            "country": 9,
+        }
+        assert payload["stamps"] == [
+            {
+                "name": "Alcázar",
+                "fesofi_code": "SPD4349",
+                "face_value": "Falta valor facial",
+            }
+        ]
+
+    def test_a_code_the_answer_does_not_offer_is_not_created(
+        self, series, cover_answer
+    ) -> None:
+        covers = Proposal(cover_answer, series["issue"]).cover_offers()
+
+        assert covers.payload("SPD9999") is None
+
+
+@pytest.mark.django_db
+class TestTheScope:
+    """A title can hold two series: the codes the database carries decide."""
+
+    def test_both_stamps_of_one_series_survive_even_on_different_days(
+        self, series
+    ) -> None:
+        """Navidad 1986: 2867 on 19 November and 2868 on 16 are one series."""
+        answer = {
+            "stamps": [
+                {"edifil_code": "4349", "fesofi_code": "7001"},
+                {"edifil_code": "4350", "fesofi_code": "7002"},
+            ],
+            "covers": [
+                {"code": "SPD4349", "codes": ["4349"]},
+                {"code": "SPD4350", "codes": ["4350"]},
+            ],
+        }
+        Stamp.objects.create(
+            issue=series["issue"],
+            name="Otra",
+            face_value="1",
+            edifil_code="4350",
+            fesofi_code="7002",
+        )
+
+        scoped = AnswerScope.restrict(answer, series["issue"])
+
+        assert [row["edifil_code"] for row in scoped["stamps"]] == ["4349", "4350"]
+        assert [row["code"] for row in scoped["covers"]] == ["SPD4349", "SPD4350"]
+
+    def test_a_code_of_another_series_does_not_travel(self, series, answer) -> None:
+        answer["stamps"].append({"edifil_code": "8888", "fesofi_code": "8888"})
+
+        scoped = AnswerScope.restrict(answer, series["issue"])
+
+        assert [row["edifil_code"] for row in scoped["stamps"]] == ["4349"]
+
+    def test_an_answer_without_codes_is_not_emptied(self, series) -> None:
+        answer = {"stamps": [{"name": "Sin código"}], "covers": []}
+
+        scoped = AnswerScope.restrict(answer, series["issue"])
+
+        assert scoped["stamps"] == [{"name": "Sin código"}]
+
+    def test_a_series_the_database_lacks_keeps_the_emission_of_its_code(self) -> None:
+        answer = {
+            "stamps": [
+                {
+                    "edifil_code": "2236",
+                    "fesofi_code": "2236",
+                    "issue_date": "07-ene-75",
+                },
+                {
+                    "edifil_code": "2277",
+                    "fesofi_code": "2277",
+                    "issue_date": "17-jul-75",
+                },
+            ],
+            "covers": [{"code": "SPD2236", "codes": ["2236"]}],
+        }
+
+        scoped = AnswerScope.by_code(answer, "2277")
+
+        assert [row["edifil_code"] for row in scoped["stamps"]] == ["2277"]
+        assert scoped["covers"] == []
+
+    def test_date_groups_of_one_series_are_one_emission(self, series) -> None:
+        Stamp.objects.create(
+            issue=series["issue"],
+            name="Otra",
+            face_value="1",
+            edifil_code="4350",
+            fesofi_code="7002",
+        )
+        rows = [
+            {
+                "date": "10 septiembre 2007",
+                "code": "4349",
+                "codes": ["4349"],
+                "stamps": 1,
+            },
+            {
+                "date": "12 septiembre 2007",
+                "code": "4350",
+                "codes": ["4350"],
+                "stamps": 1,
+            },
+        ]
+
+        merged = SeriesEmissions.collapse(rows)
+
+        assert len(merged) == 1
+        assert merged[0]["stamps"] == 2
+        assert merged[0]["codes"] == ["4349", "4350"]
+
+    def test_two_series_of_one_title_keep_their_emissions(self, series) -> None:
+        other = Issue.objects.create(
+            year=series["issue"].year,
+            name="Castillos",
+            date=date(2007, 5, 5),
+        )
+        Stamp.objects.create(
+            issue=other,
+            name="X",
+            face_value="1",
+            edifil_code="9999",
+            fesofi_code="9999",
+        )
+        rows = [
+            {
+                "date": "10 septiembre 2007",
+                "code": "4349",
+                "codes": ["4349"],
+                "stamps": 1,
+            },
+            {
+                "date": "5 mayo 2007",
+                "code": "9999",
+                "codes": ["9999"],
+                "stamps": 1,
+            },
+        ]
+
+        assert len(SeriesEmissions.collapse(rows)) == 2
+
+
+@pytest.mark.django_db
+class TestTheCoversOnScreen:
+    """The panel offers the cover and the write makes it a series of its own."""
+
+    def test_the_panel_shows_the_covers_table(
+        self, staff_client, series, cover_answer
+    ) -> None:
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = cover_answer
+            page = staff_client.post(
+                RESEARCH_URL, {"name": "castillos", "date": "2007"}
+            )
+
+        content = page.content.decode()
+        assert page.context["covers"][0]["code"] == "SPD4349"
+        assert 'name="cover"' in content
+        assert "First-day covers" in content
+
+    def test_a_ticked_cover_is_created_as_its_own_series(
+        self, staff_client, series, cover_answer
+    ) -> None:
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = cover_answer
+            staff_client.post(RESEARCH_URL, {"name": "castillos", "date": "2007"})
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "apply",
+                "issue": series["issue"].pk,
+                "cover": ["SPD4349"],
+            },
+        )
+
+        created = Issue.objects.get(stamps__fesofi_code="SPD4349")
+        stamp = created.stamps.first()
+        assert page.context["stage"] == "result"
+        assert page.context["covers"] == [created]
+        assert created.name == "Castillos"
+        assert created.date == date(2007, 9, 10)
+        assert created.year.year == 2007
+        assert created.stamps.count() == 1
+        assert stamp.name == "Alcázar"
+        assert stamp.fesofi_code == "SPD4349"
+        assert stamp.face_value == "Falta valor facial"
+        assert created.stamp_type.name == "Sobre primer día de circulación"
+        # The covered series keeps its own stamps: the cover is not one of them.
+        assert series["issue"].stamps.count() == 1
+
+    def test_a_creation_creates_its_ticked_cover(
+        self, staff_client, series, cover_answer
+    ) -> None:
+        cover_answer["issue_name"] = "Serie Nueva"
+        cover_answer["issue_date"] = "1999-05-05"
+        cover_answer["stamps"][0]["edifil_code"] = "8888"
+        cover_answer["stamps"][0]["fesofi_code"] = "8888"
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = cover_answer
+            staff_client.post(RESEARCH_URL, {"name": "serie nueva"})
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "create",
+                "fact": ["name"],
+                "stamp": ["0"],
+                "cover": ["SPD4349"],
+            },
+        )
+
+        created = Issue.objects.get(stamps__fesofi_code="SPD4349")
+        assert page.context["stage"] == "result"
+        assert created.name == "Serie Nueva"
+        assert created.date == date(1999, 5, 5)
+        assert created.year.year == 1999
+        assert created.stamps.count() == 1
+        assert created.stamps.first().fesofi_code == "SPD4349"

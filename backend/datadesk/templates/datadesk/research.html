@@ -320,6 +320,16 @@
             </ul>
           {% endif %}
         {% endif %}
+        {% if covers %}
+          <ul class="dd-research-created-covers">
+            {% for cover in covers %}
+              <li>
+                <a href="{% url 'datadesk:issue_workspace' cover.pk %}">↗ {{ cover.name }}</a>
+                <span class="dd-hint">{% translate "first-day cover, as its own series" %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
         <div class="dd-research-row">
           <a class="dd-btn" href="{{ series_url }}">↗ {% translate "Open the series" %}</a>
           <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:research' %}">{% translate "Research another" %}</a>

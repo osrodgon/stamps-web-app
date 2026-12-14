@@ -21,11 +21,14 @@ from django.views.generic import TemplateView
 from common.log.logger import Logger
 from datadesk.mixins import DataDeskAccessMixin
 from datadesk.research import (
+    AnswerScope,
     CodeRange,
+    CoverOffers,
     Creation,
     LookupResolver,
     Proposal,
     SeriesCode,
+    SeriesEmissions,
     SeriesMatch,
 )
 from datadesk.search import IssueSearch
@@ -124,8 +127,14 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
                 }
             )
 
-        match = SeriesMatch(answer, allow_name=not code)
+        match = SeriesMatch(answer, allow_name=not code, code=code)
         candidates: List[Issue] = match.candidates()
+        # One series in the database is the one the answer belongs to: the codes
+        # the others of a shared title carry do not travel with it (2026-12-14).
+        if len(candidates) == 1:
+            answer = AnswerScope.restrict(answer, candidates[0])
+        elif not candidates and code:
+            answer = AnswerScope.by_code(answer, code)
         context: Dict[str, Any] = {
             "stage": "proposal",
             "name": name,
@@ -146,7 +155,12 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             context["creation"] = creation
             context["facts"] = creation.facts()
             context["stamps"] = creation.stamps()
-            context["count"] = len(creation.facts()) + len(creation.stamps())
+            context["covers"] = creation.covers()
+            context["count"] = (
+                len(creation.facts())
+                + len(creation.stamps())
+                + len([row for row in creation.covers() if row["ticked"]])
+            )
             request.session[SESSION_KEY] = json.dumps(answer, default=str)
             return self.render_to_response(context)
 
@@ -156,6 +170,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             context["proposal"] = proposal
             context["facts"] = proposal.facts()
             context["stamps"] = proposal.stamps()
+            context["covers"] = proposal.covers()
             context["count"] = proposal.count(*proposal.ticks())
             request.session[SESSION_KEY] = json.dumps(answer, default=str)
 
@@ -185,13 +200,23 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
         new_stamps.discard(None)
         changes = proposal.changes(facts, stamps, new_stamps)
 
-        if not changes:
+        # A cover is a series of its own, not a change to this one: it is created
+        # after the write, in its own commit (2026-12-14).
+        covers = proposal.cover_offers()
+        wanted_covers = [
+            code
+            for code in request.POST.getlist("cover")
+            if covers.payload(code) is not None
+        ]
+
+        if not changes and not wanted_covers:
             return self.__researched(
                 request, issue, _("Nothing was ticked, so nothing was written.")
             )
 
         try:
-            result = apply_changes(changes, request.user)
+            result = apply_changes(changes, request.user) if changes else None
+            created_covers = self.__create_covers(covers, wanted_covers, request.user)
         except WriteError as error:
             return self.__researched(request, issue, str(error))
 
@@ -200,14 +225,27 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             {
                 "stage": "result",
                 "issue": issue,
-                "applied": result.applied,
-                "rejected": result.rejected,
-                "commit_id": result.commit_id,
+                "applied": result.applied if result else 0,
+                "rejected": result.rejected if result else [],
+                "commit_id": result.commit_id if result else "",
                 "changes": changes,
-                "refused": bool(result.rejected),
+                "covers": created_covers,
+                "refused": bool(result and result.rejected),
             }
         )
         return self.render_to_response(context)
+
+    def __create_covers(
+        self, covers: CoverOffers, codes: List[str], user: Any
+    ) -> List[Issue]:
+        """Creates the ticked covers, each its own audited series."""
+        created: List[Issue] = []
+        for code in codes:
+            payload = covers.payload(code)
+            if payload is None:
+                continue
+            created.append(create_series(payload, user).issue)
+        return created
 
     # ------------------------------------------------------------------
     # Range
@@ -267,6 +305,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             "creation": creation,
             "facts": creation.facts(),
             "stamps": creation.stamps(),
+            "covers": creation.covers(),
             "count": len(facts) + len(stamps),
         }
 
@@ -287,8 +326,12 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             context["error"] = _("Nothing was ticked, so nothing was written.")
             return self.render_to_response(context)
 
+        covers = creation.cover_offers()
         try:
             created = create_series(payload, request.user)
+            created_covers = self.__create_covers(
+                covers, request.POST.getlist("cover"), request.user
+            )
         except WriteError as error:
             context["error"] = str(error)
             return self.render_to_response(context)
@@ -299,6 +342,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
                 "created": True,
                 "issue": created.issue,
                 "created_count": len(created.stamps),
+                "covers": created_covers,
                 "series_url": reverse(
                     "datadesk:issue_workspace", args=[created.issue.pk]
                 ),
@@ -337,9 +381,10 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             found = SeriesResearch().emissions(name, date)
         except SourceError:
             return []
-        if not isinstance(found, list) or len(found) < 2:
+        if not isinstance(found, list):
             return []
-        return found
+        found = SeriesEmissions.collapse(found)
+        return found if len(found) > 1 else []
 
     def __candidate_rows(self, candidates: List[Issue]) -> List[dict]:
         """The series a research could be, with what tells them apart.
@@ -369,6 +414,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             "proposal": proposal,
             "facts": proposal.facts(),
             "stamps": proposal.stamps(),
+            "covers": proposal.covers(),
             "sources": proposal.sources(),
             "gaps": proposal.gaps(),
             "candidates": [issue],
