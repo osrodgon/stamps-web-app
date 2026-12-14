@@ -15,6 +15,9 @@ from collection_items_api.models import CollectionItem
 from collections_api.services.collection_issue_detail_service import (
     CollectionIssueDetailService,
 )
+from collections_api.services.collection_catalogue_year_service import (
+    CollectionCatalogueYearService,
+)
 from collections_api.services.collection_issues_service import CollectionIssuesService
 from common.core.jwt_token import JwtToken
 from common.test.api_client import api_client  # noqa: F401  (fixture)
@@ -42,6 +45,11 @@ class Api:
     def detail(collection_id: int, issue_id: int) -> str:
         """One series of the catalogue for a collection."""
         return f"/{COLLECTIONS_URL_V1}{collection_id}/catalogue/issues/{issue_id}/"
+
+    @staticmethod
+    def year(collection_id: int, year: int) -> str:
+        """Every stamp of a year of the catalogue for a collection."""
+        return f"/{COLLECTIONS_URL_V1}{collection_id}/catalogue/years/{year}/"
 
     @staticmethod
     def headers(user: UserCollection) -> dict:
@@ -283,6 +291,106 @@ class TestEndpoints:
     def test_without_a_token_it_is_403(self, api_client, collection_issues_catalogue):
         response = api_client.get(
             Api.catalogue(collection_issues_catalogue["collection"].pk)
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+class TestCatalogueYear:
+    """Every stamp of a year, in catalogue order, with the caller's copies."""
+
+    def test_it_lists_the_year_once_in_catalogue_order(
+        self, collection_issues_catalogue
+    ):
+        detail = CollectionCatalogueYearService().for_collection(
+            collection_issues_catalogue["collection"],
+            collection_issues_catalogue["year"],
+        )
+
+        names = [stamp.name for stamp in detail["stamps"]]
+
+        assert names == ["A1", "A2", "B1", "C1", "Z1", "N1"]
+        assert len(names) == len(set(names))
+        assert detail["year"] == collection_issues_catalogue["year"]
+
+    def test_the_copies_are_marked_and_the_year_is_on_every_stamp(
+        self, collection_issues_catalogue
+    ):
+        detail = CollectionCatalogueYearService().for_collection(
+            collection_issues_catalogue["collection"],
+            collection_issues_catalogue["year"],
+        )
+
+        by_name = {stamp.name: stamp for stamp in detail["stamps"]}
+
+        assert by_name["A1"].item is not None
+        assert by_name["C1"].item is None
+        assert detail["summary"] == {"owned": 5, "total": 6}
+        assert all(
+            stamp.issue_year == collection_issues_catalogue["year"]
+            for stamp in detail["stamps"]
+        )
+
+    def test_an_empty_year_is_none(self, collection_issues_catalogue):
+        detail = CollectionCatalogueYearService().for_collection(
+            collection_issues_catalogue["collection"], 1800
+        )
+
+        assert detail is None
+
+    def test_the_year_is_three_queries(
+        self, collection_issues_catalogue, django_assert_num_queries
+    ):
+        with django_assert_num_queries(3):
+            CollectionCatalogueYearService().for_collection(
+                collection_issues_catalogue["collection"],
+                collection_issues_catalogue["year"],
+            )
+
+
+class TestYearEndpoints:
+    """The contract the dialog reads for a year."""
+
+    def test_the_year_answers_its_stamps(
+        self, api_client, collection_issues_catalogue, owner
+    ):
+        response = api_client.get(
+            Api.year(
+                collection_issues_catalogue["collection"].pk,
+                collection_issues_catalogue["year"],
+            ),
+            **owner,
+        )
+
+        data = response.json()["data"]
+        stamps = {stamp["name"]: stamp for stamp in data["stamps"]}
+
+        assert response.status_code == status.HTTP_200_OK
+        assert data["year"] == collection_issues_catalogue["year"]
+        assert data["summary"] == {"owned": 5, "total": 6}
+        assert stamps["A1"]["item"] is not None
+        assert stamps["C1"]["item"] is None
+
+    def test_an_empty_year_is_404(
+        self, api_client, collection_issues_catalogue, owner
+    ):
+        response = api_client.get(
+            Api.year(collection_issues_catalogue["collection"].pk, 1800),
+            **owner,
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_a_foreign_collection_is_404(self, api_client, collections_table, owner):
+        response = api_client.get(
+            Api.year(collections_table[1].pk, 1900), **owner
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_without_a_token_it_is_403(self, api_client, collection_issues_catalogue):
+        response = api_client.get(
+            Api.year(collection_issues_catalogue["collection"].pk, 1900)
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN

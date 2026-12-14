@@ -243,6 +243,7 @@
         "more_copies": "and {count} more, with the same values",
         "priced_count": "{count} with a price",
         "back_to_series": "Choose another series",
+        "back_to_catalogue": "Back to the catalogue",
         "stamp_column": "Stamp",
         "face_value_column": "Face value",
         "price_from_face": "Paid price = face value",
@@ -255,9 +256,6 @@
         "add_every_stamp": "Add every stamp of {year} ({count})",
         "stamps_found": "Series: {series} · Stamps: {stamps}",
         "held_of": "{owned} of {total} in this collection",
-        "add_confirmation": "Add {count} stamps?",
-        "add_confirmation_into": "They go into {name}.",
-        "add_confirmation_note": "They arrive with no condition, price, date or location: those are yours to fill in.",
         "added_count": "{count} added",
         "skipped_count": "{count} already there",
         "load_more": "Load more",
@@ -267,7 +265,11 @@
         "position_of": "{position} / {total}",
         "remove_series": "Remove from the collection",
         "remove_series_message": "{name} leaves the collection with its {count} copies. The catalogue keeps it.",
-        "series_removed": "{count} copies removed"
+        "series_removed": "{count} copies removed",
+        "too_many_stamps": "The year holds {total} stamps and one request adds up to {limit}. Narrow it with the filters.",
+        "years_label": "Years",
+        "years_summary": "{complete} of {total} years complete",
+        "year_complete": "Complete"
     },
     "pagination": {
         "rows_per_page": "Issues per page",

@@ -10,7 +10,37 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-04)
 
-- Suites: **backend 2.206 · frontend 1.154**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.226 · frontend 1.192**, both green. `manage.py check` and `spectacular` clean.
+- Page sizes changed by the user (2026-12-13): the series screen defaults to **5** per page with
+  `5 · 10 · 15 · 30 · 50` in the selector (`CollectionListState.size` follows), and the two
+  valuation tabs default to **15** with `10 · 15 · 25 · 50`. The three tests that pinned the old
+  sizes were adapted; the suite stays green.
+- The **add-series dialog** was reworked after using it (2026-12-13): the unfolded stamps live by
+  series id (`_details`, `_open_ids`) instead of inside the row dict, so a reload no longer loses
+  them or paints the series twice; the list is read as `20 × pages` in **one request that replaces
+  it** (no append, so no duplicated rows nor stale "not added" figures after a write); a toggle
+  repaints only its row; the year's stamp count is cached per year; one stamp or a whole series
+  marks its copies in the cache, and a year drops it. The unfolded stamps are a **wrapping `Row`
+  of keyed, fixed-width cards** — no `GridView` inside the scrolling list, whose fixed height
+  clipped a one-stamp card away and repeated another's — and both lists are built eagerly
+  (`build_controls_on_demand=False`) and swapped for a **new control on every paint**: refilling
+  the same `ListView` left a three-stamp preview showing five rows. 14 tests, frontend **1.168**.
+- **A whole year is added with its copies' values** (2026-12-13): `GET /collections/<pk>/catalogue/
+  years/<year>/` reads the year's stamps with `item` in **three queries**, and the add dialog's
+  values step serves a series or a year — condition, location, quantity, paid price from each
+  face value, the year's count (`held_of`) and the **500-stamp cap** checked before writing. The
+  bulk already accepted the four fields for any scope, and the acquisition date follows each
+  series' quarter. Backend **2.215** · frontend **1.175**.
+- **The collage is first, middle and last** (2026-12-14): the overview's covers take one stamp from
+  the first series, one from the middle (`n // 2`) and one from the last, and skip the series that
+  are not stamps (`NON_STAMP_TYPES`: blocks and their variants, carnets, premium sheets, philatelic
+  sets, school correspondence; untyped series count as stamps). 3 tests, backend **2.219**.
+- **The years say whether they are complete** (2026-12-14): `GET /collections/<pk>/years/` returns
+  the years the collection touches with the series of each the collection holds (one query), and
+  the series screen puts a **calendar menu in the header** — no new card, no taller band, no badge
+  (an incomplete year is not an alarm): the menu lists each year as `Complete` in green or
+  `N missing` in amber, checks the active one, and choosing it filters the list (choosing it again
+  clears). It refreshes after adding or removing series. Backend **2.226** · frontend **1.187**.
 - **New in the tree**: the **collection valuation** (the band on the condition-aware value, the
   collapsed bar and the two screens for the series and the stamps), **adding a series with its copies**
   (condition, location, quantity and the face-value price chosen once in the add dialog, times the
@@ -89,10 +119,17 @@ Pick from `progress.md`. In the order that costs least for what it gives:
 - **Condition and location are bilingual**: `name` is the Spanish label, `name_en` optional; the
   screens read them with `core/names.py` (`LocalizedName`), which falls back to `name`, and sort
   them with `LocalizedName.key()` (lowercase, no accents).
-- **The collection card shows three covers**: one stamp from each of the first three series; with
-  two series, one of each and the first repeated; with one series, up to three of its stamps.
-  Pieces are sized by area from the file's real aspect, turned by position and scaled from their
-  outer edge so they overlap inwards.
+- **The collection card shows three covers**: one stamp from the **first** series, one from the
+  **middle** (`n // 2`) and one from the **last** (2026-12-14); with two series, one of each and the
+  first repeated; with one series, up to three of its stamps. Only stamps: series typed as a block,
+  booklet or philatelic set are skipped (`NON_STAMP_TYPES`; an untyped series counts as a stamp
+  series). Pieces are sized by area from the file's real aspect, turned by position and scaled from
+  their outer edge so they overlap inwards.
+- **A year is complete for the collection when every series of that year holds at least one copy**
+  (not every stamp of each series): the series screen's header menu lists the years the collection
+  touches with `Complete` or `N missing` (`GET /collections/<pk>/years/`, one query), with no badge
+  — an incomplete year is an indicator, not a warning; choosing a year filters the list, and an
+  untouched year is not listed.
 - **The collections overview is ordered by the collection's oldest stamp**, then the series' date,
   then name and id. An empty collection goes last.
 - **The series search looks at stamp names too** and answers with the series they belong to, via a
@@ -115,7 +152,12 @@ Pick from `progress.md`. In the order that costs least for what it gives:
   open; a page change reads only that list. `ValuationTable` is the one table of the card, and an
   unvalued copy is an amber `—`, never a zero. `TablePagination` ignores a dropdown event whose
   value is already its size: mounting a fresh paginator echoes it, and read as a choice it rebuilt
-  the card that hosts it, forever.
+  the card that hosts it, forever. The paginator listens to **`on_select`** and reads the key from
+  `event.data` (Flet 0.84); it was wired to `on_text_change`, which never fires on a choice, so the
+  page-size selector was dead on every screen that uses it. The field also needs its **width from
+  the start**: Flet's Material 3 dropdown clipped the value at 50px and the page only widened it
+  after a choice, so the size looked blank until it was changed (and vanished again when a fresh
+  paginator was built).
 - **`Esc` goes back** (valuation → detail → list → collections) and `[` / `]` walk pages and
   series, accepted with modifiers because a Spanish keyboard types them with AltGr. A dialog on top
   takes `Esc` first (`core/dialogs.py`).

@@ -2,7 +2,7 @@
 
 A card needs four figures and a few pictures: how many series the collection
 holds, how many stamps the user owns, how many stamps those series have in total
-(the progress bar's denominator), and up to three stamps for its band — one from each of the first three series (2026-11-30).
+(the progress bar's denominator), and up to three stamps for its band — one from the first series, one from the middle and one from the last (2026-12-14).
 
 The point of this class is the **cost**: the whole page is six queries, whatever
 the number of cards. Doing it per card in the frontend would be an N+1 that grows
@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Dict, List, Set
 
-from django.db.models import Count, F, Min, QuerySet
+from django.db.models import Count, F, Min, Q, QuerySet
 
 from collection_items_api.models import CollectionItem
 from collections_api.models import Collection
@@ -27,6 +27,21 @@ class CollectionOverviewService:
 
     #: Covers the response carries: one per series, three at most.
     MAX_COVERS = 3
+    #: Series whose type is not a stamp: the band shows stamps, not blocks,
+    #: booklets or philatelic sets. A series with no type is a stamp series.
+    NON_STAMP_TYPES = (
+        "Hoja Bloque",
+        "Hoja Bloque (Correo ordinario)",
+        "Hoja Bloque (Díptico)",
+        "Sello y Hoja Bloque",
+        "Serie de sellos y Hoja Bloque",
+        "Sello conmemorativo y Hoja Bloque",
+        "Sello en Hoja Bloque",
+        "Carné",
+        "Pliego Premium",
+        "Conjunto filatélico",
+        "Correspondencia Epistolar Escolar",
+    )
 
     def for_user(self, user: UserCollection) -> List[dict]:
         """Return the overview rows of one user, the oldest period first.
@@ -150,20 +165,23 @@ class CollectionOverviewService:
         return grouped
 
     def __covers(self, ids: List[int]) -> Dict[int, List[dict]]:
-        """One stamp from each of the collection's first three series.
+        """One stamp from the collection's first, middle and last series.
 
-        The rules, decided 2026-11-30:
+        The rules, updated 2026-12-14:
 
-        * **three series or more**: one stamp from each of the first three;
+        * **three series or more**: one stamp from the first, one from the middle
+          (`n // 2`) and one from the last;
         * **two**: one from each and the first one again, so the band still has
           three;
         * **one**: up to three stamps of that series, one per stamp (a series of
           one stamp shows one).
 
-        "First" is the order of the series list (date, nulls last, then id), so a
-        card does not shuffle between loads; and only stamps with a `fesofi_code`
-        can be a picture, because the frontend resolves
-        `assets/stamps/<year>/<code>.webp`.
+        Only stamps are shown: the series whose type is a block, a booklet or a
+        philatelic set are skipped (`NON_STAMP_TYPES`), and a series with no type
+        counts as a stamp series. "First" is the order of the series list (date,
+        nulls last, then id), so a card does not shuffle between loads; and only
+        stamps with a `fesofi_code` can be a picture, because the frontend
+        resolves `assets/stamps/<year>/<code>.webp`.
         """
         rows = (
             CollectionItem.objects.filter(
@@ -171,6 +189,10 @@ class CollectionOverviewService:
                 stamp__fesofi_code__isnull=False,
             )
             .exclude(stamp__fesofi_code="")
+            .filter(
+                Q(stamp__issue__stamp_type__isnull=True)
+                | ~Q(stamp__issue__stamp_type__name__in=self.NON_STAMP_TYPES)
+            )
             .order_by(
                 "collection_id",
                 F("stamp__issue__date").asc(nulls_last=True),
@@ -192,8 +214,7 @@ class CollectionOverviewService:
             ordered = issues[collection_id]
             if issue_id not in one_per_issue[collection_id]:
                 one_per_issue[collection_id][issue_id] = cover
-                if len(ordered) < self.MAX_COVERS:
-                    ordered.append(issue_id)
+                ordered.append(issue_id)
             if ordered and issue_id == ordered[0]:
                 if len(stamps_of_the_first[collection_id]) < self.MAX_COVERS:
                     stamps_of_the_first[collection_id].append(cover)
@@ -202,7 +223,8 @@ class CollectionOverviewService:
         for collection_id, ordered in issues.items():
             per_issue = one_per_issue[collection_id]
             if len(ordered) >= 3:
-                covers[collection_id] = [per_issue[pk] for pk in ordered[:3]]
+                picks = [ordered[0], ordered[len(ordered) // 2], ordered[-1]]
+                covers[collection_id] = [per_issue[pk] for pk in picks]
             elif len(ordered) == 2:
                 covers[collection_id] = [
                     per_issue[ordered[0]],

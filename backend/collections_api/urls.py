@@ -6,6 +6,9 @@ from collections_api.api.views.collection_catalogue_issue_detail_view import (
 from collections_api.api.views.collection_catalogue_issues_view import (
     CollectionCatalogueIssuesView,
 )
+from collections_api.api.views.collection_catalogue_year_view import (
+    CollectionCatalogueYearView,
+)
 from collections_api.api.views.collection_issue_detail_view import (
     CollectionIssueDetailView,
 )
@@ -24,6 +27,9 @@ from collections_api.api.views.collection_valuation_stamps_view import (
 )
 from collections_api.api.views.collection_valuation_view import (
     CollectionValuationView,
+)
+from collections_api.api.views.collection_years_view import (
+    CollectionYearsView,
 )
 from collections_api.api.views.collections_by_id_view import CollectionsByIdView
 from collections_api.api.views.collections_view import CollectionsView
@@ -52,6 +58,16 @@ urlpatterns = [
         base_url + '<int:pk>/catalogue/issues/<int:issue_pk>/',
         CollectionCatalogueIssueDetailView.as_view(),
         name="collection_catalogue_issue_detail",
+    ),
+    path(
+        base_url + '<int:pk>/catalogue/years/<int:year>/',
+        CollectionCatalogueYearView.as_view(),
+        name="collection_catalogue_year",
+    ),
+    path(
+        base_url + '<int:pk>/years/',
+        CollectionYearsView.as_view(),
+        name="collection_years",
     ),
     path(
         base_url + '<int:pk>/items/',

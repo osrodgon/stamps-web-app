@@ -15,6 +15,7 @@ from common.test.collection_overview_test_data import overview_catalogue  # noqa
 from common.test.collections_api_test_data import collections_table
 from common.test.users_api_test_data import users_table
 from issues_api.models import Issue
+from stamp_types_api.models import StampType
 from stamps_api.models import Stamp
 from years_api.models import Year
 
@@ -196,7 +197,7 @@ class TestCompletion:
 
 
 class TestCovers:
-    """Only stamps with a picture code, at most twelve, always the same."""
+    """Only stamps with a picture code: first, middle and last series, at most three."""
 
     def test_only_the_stamps_with_a_code_are_covers(self, overview_catalogue):
         rows = CollectionOverviewService().for_user(overview_catalogue["user"])
@@ -243,14 +244,68 @@ class TestCovers:
                 CollectionItem.objects.create(collection=collection, stamp=stamp)
         return collection
 
-    def test_three_series_give_one_stamp_each(self, overview_catalogue, users_table):
+    def test_four_series_give_the_first_the_middle_and_the_last(
+        self, overview_catalogue, users_table
+    ):
         collection = self.collection_with(users_table[0], 4, 3)
 
         rows = CollectionOverviewService().for_user(users_table[0])
 
         covers = Rows.of(rows, collection.pk)["covers"]
         assert len(covers) == 3
+        assert [cover["code"] for cover in covers] == ["F-0-0", "F-2-0", "F-3-0"]
+
+    def test_three_series_give_all_three(self, overview_catalogue, users_table):
+        collection = self.collection_with(users_table[0], 3, 2)
+
+        rows = CollectionOverviewService().for_user(users_table[0])
+
+        covers = Rows.of(rows, collection.pk)["covers"]
         assert [cover["code"] for cover in covers] == ["F-0-0", "F-1-0", "F-2-0"]
+
+    def test_five_series_give_the_first_the_middle_and_the_last(
+        self, overview_catalogue, users_table
+    ):
+        collection = self.collection_with(users_table[0], 5, 1)
+
+        rows = CollectionOverviewService().for_user(users_table[0])
+
+        covers = Rows.of(rows, collection.pk)["covers"]
+        assert [cover["code"] for cover in covers] == ["F-0-0", "F-2-0", "F-4-0"]
+
+    @staticmethod
+    def type_the(collection: Collection, index: int, name: str) -> None:
+        """Give the series at `index` (in the list's order) one stamp type."""
+        issues = list(
+            Issue.objects.filter(stamps__collected_by__collection=collection)
+            .distinct()
+            .order_by("id")
+        )
+        stamp_type = StampType.objects.get_or_create(name=name)[0]
+        issues[index].stamp_type = stamp_type
+        issues[index].save()
+
+    def test_a_block_in_the_middle_is_skipped(
+        self, overview_catalogue, users_table
+    ):
+        collection = self.collection_with(users_table[0], 4, 2)
+        self.type_the(collection, 2, "Hoja Bloque")
+
+        rows = CollectionOverviewService().for_user(users_table[0])
+
+        covers = Rows.of(rows, collection.pk)["covers"]
+        assert [cover["code"] for cover in covers] == ["F-0-0", "F-1-0", "F-3-0"]
+
+    def test_a_carnet_leaves_two_series_and_the_first_repeats(
+        self, overview_catalogue, users_table
+    ):
+        collection = self.collection_with(users_table[0], 3, 1)
+        self.type_the(collection, 1, "Carné")
+
+        rows = CollectionOverviewService().for_user(users_table[0])
+
+        covers = Rows.of(rows, collection.pk)["covers"]
+        assert [cover["code"] for cover in covers] == ["F-0-0", "F-2-0", "F-0-0"]
 
     def test_two_series_repeat_the_first(self, overview_catalogue, users_table):
         collection = self.collection_with(users_table[0], 2, 3)

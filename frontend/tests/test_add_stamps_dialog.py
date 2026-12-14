@@ -78,6 +78,23 @@ class Answer:
         return response
 
     @staticmethod
+    def year(stamps: list, year: int = 1852, total: int = None) -> MagicMock:
+        """Every stamp of a year, with the caller's copies."""
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "data": {
+                "year": year,
+                "stamps": stamps,
+                "summary": {
+                    "owned": sum(1 for stamp in stamps if stamp.get("item")),
+                    "total": total if total is not None else len(stamps),
+                },
+            }
+        }
+        return response
+
+    @staticmethod
     def added(created: int, skipped: int = 0, priced: int = 0) -> MagicMock:
         """The answer of a bulk add."""
         response = MagicMock()
@@ -173,6 +190,11 @@ class DialogTest:
         )
         service.get_issue = AsyncMock(
             return_value=Answer.detail([Catalogue.stamp(12, owned=True)])
+        )
+        service.get_year = AsyncMock(
+            return_value=Answer.year(
+                [Catalogue.stamp(12, owned=True), Catalogue.stamp(13)]
+            )
         )
         service.add_stamps = AsyncMock(return_value=Answer.added(1))
         service.add_issue = AsyncMock(return_value=Answer.added(3))
@@ -342,7 +364,7 @@ class TestUnfold(DialogTest):
 
         await dialog._toggle(dialog._issues[0])
 
-        stamps = dialog._issues[0]["detail"]["stamps"]
+        stamps = dialog._details[3]["stamps"]
         assert [stamp["issue_year"] for stamp in stamps] == [1852]
 
     async def test_unfolding_twice_closes_without_another_call(
@@ -354,24 +376,247 @@ class TestUnfold(DialogTest):
         await dialog._toggle(dialog._issues[0])
 
         assert service.get_issue.await_count == 1
-        assert dialog._issues[0]["detail"] is None
+        assert dialog._open_ids == set()
 
-    def test_no_row_wraps_with_an_expand_child(self, dialog):
+    async def test_unfolding_again_reads_the_cached_stamps(
+        self, dialog, service
+    ):
+        """Closing keeps the stamps: opening again costs no request."""
+        await dialog.load()
+        await dialog._toggle(dialog._issues[0])
+        await dialog._toggle(dialog._issues[0])
+
+        await dialog._toggle(dialog._issues[0])
+
+        assert service.get_issue.await_count == 1
+        assert dialog._open_ids == {3}
+        assert "In this collection" in " · ".join(Texts.of(dialog._results))
+
+    async def test_a_reload_keeps_the_stamps_shown(self, dialog):
+        """The list is read again after every write; the row stays unfolded."""
+        await dialog.load()
+        await dialog._toggle(dialog._issues[0])
+
+        await dialog.load()
+
+        assert dialog._open_ids == {3}
+        assert "In this collection" in " · ".join(Texts.of(dialog._results))
+
+    async def test_a_read_that_lands_after_a_reload_still_opens(self, dialog):
+        """The row it was asked from is gone but its id is the same."""
+        await dialog.load()
+        toggling = asyncio.create_task(dialog._toggle(dialog._issues[0]))
+
+        await dialog.load()
+        await toggling
+
+        assert dialog._open_ids == {3}
+        assert "In this collection" in " · ".join(Texts.of(dialog._results))
+
+    async def test_a_double_click_reads_the_series_once(self, dialog, service):
+        async def slow_read(*args, **kwargs):
+            await asyncio.sleep(0)
+            return Answer.detail([Catalogue.stamp(12)])
+
+        service.get_issue.side_effect = slow_read
+        await dialog.load()
+
+        reading = asyncio.create_task(dialog._toggle(dialog._issues[0]))
+        await asyncio.sleep(0)
+        await dialog._toggle(dialog._issues[0])
+        await reading
+
+        assert service.get_issue.await_count == 1
+        assert dialog._open_ids == {3}
+
+    def test_no_wrapping_row_carries_an_expand_child(self, dialog):
         """The B5 trap: a wrapping Row with an expand child collapses the page."""
-        rows = [control for control in dialog._results.controls]
-
-        def wraps(control) -> bool:
+        def offending(control) -> bool:
             if isinstance(control, ft.Row) and control.wrap is True:
-                return True
+                if any(child.expand for child in control.controls):
+                    return True
             for child in (getattr(control, "controls", None) or []):
-                if wraps(child):
+                if offending(child):
                     return True
             content = getattr(control, "content", None)
             if content is not None and not isinstance(content, (str, int)):
-                return wraps(content)
+                return offending(content)
             return False
 
-        assert not any(wraps(row) for row in rows)
+        assert not any(offending(row) for row in dialog._results.controls)
+
+    async def test_the_unfolded_stamps_are_a_wrapping_row(self, dialog):
+        """No `GridView` inside the list: it clipped a one-stamp card away."""
+        await dialog.load()
+        await dialog._toggle(dialog._issues[0])
+
+        stamps = dialog._results.controls[0].controls[1]
+
+        assert isinstance(stamps, ft.Row)
+        assert stamps.wrap is True
+        assert [card.key for card in stamps.controls] == ["stamp-12"]
+
+
+class TestReloads(DialogTest):
+    """A reload replaces the list; the unfolded series and the year survive it."""
+
+    async def test_more_pages_are_asked_for_in_one_request(self, dialog, service):
+        service.search_issues.side_effect = [
+            Answer.page([Catalogue.issue()], has_more=True),
+            Answer.page(
+                [Catalogue.issue(), Catalogue.issue(issue_id=4, total=3)],
+                has_more=False,
+            ),
+        ]
+
+        await dialog.load()
+        await dialog._load_next(None)
+
+        sizes = [
+            call.kwargs["page_size"]
+            for call in service.search_issues.await_args_list
+        ]
+        assert sizes == [20, 40]
+        assert [issue["id"] for issue in dialog._issues] == [3, 4]
+        assert dialog._load_more.visible is False
+
+    async def test_a_write_reloads_the_pages_loaded_and_refreshes_them(
+        self, dialog, service
+    ):
+        service.search_issues.side_effect = [
+            Answer.page([Catalogue.issue(owned=2)], has_more=True),
+            Answer.page(
+                [
+                    Catalogue.issue(owned=2),
+                    Catalogue.issue(issue_id=4, total=3, owned=0),
+                ],
+                has_more=False,
+            ),
+            Answer.page(
+                [
+                    Catalogue.issue(owned=5),
+                    Catalogue.issue(issue_id=4, total=3, owned=1),
+                ],
+                has_more=False,
+            ),
+        ]
+
+        await dialog.load()
+        await dialog._load_next(None)
+        await dialog._add_stamp(Catalogue.stamp(12))
+
+        call = service.search_issues.await_args
+        assert call.kwargs["page"] == 1
+        assert call.kwargs["page_size"] == 40
+        assert [issue["id"] for issue in dialog._issues] == [3, 4]
+        assert dialog._issues[0]["owned_stamps"] == 5
+
+    async def test_a_failed_load_of_more_keeps_the_pages_in_hand(
+        self, dialog, service
+    ):
+        service.search_issues.side_effect = [
+            Answer.page([Catalogue.issue()], has_more=True),
+            Answer.refused(500),
+        ]
+
+        await dialog.load()
+        await dialog._load_next(None)
+
+        assert dialog._pages == 1
+        assert dialog._issues[0]["id"] == 3
+
+    async def test_the_year_is_counted_once(self, dialog, service):
+        dialog._from_field.value = "1852"
+        dialog._to_field.value = "1852"
+
+        await dialog.load()
+        await dialog.load()
+
+        counters = [
+            call
+            for call in service.search_issues.await_args_list
+            if call.kwargs["page_size"] == 0
+        ]
+        assert len(counters) == 1
+
+    async def test_adding_a_year_forgets_the_cached_series(
+        self, dialog
+    ):
+        dialog._from_field.value = "1852"
+        dialog._to_field.value = "1852"
+        await dialog.load()
+        await dialog._toggle(dialog._issues[0])
+
+        await dialog._add_year(None)
+        await dialog._write_values(None)
+
+        assert dialog._details == {}
+        assert dialog._open_ids == set()
+
+    async def test_a_series_shows_its_own_stamps_after_adding_another(
+        self, dialog, service
+    ):
+        """Adding a series reloads the list; the next one unfolded is its own."""
+        service.search_issues.side_effect = [
+            Answer.page(
+                [
+                    Catalogue.issue(issue_id=3, total=5),
+                    Catalogue.issue(issue_id=4, total=3),
+                ]
+            ),
+            Answer.page(
+                [
+                    Catalogue.issue(issue_id=3, total=5, owned=5),
+                    Catalogue.issue(issue_id=4, total=3),
+                ]
+            ),
+        ]
+
+        def detail_by_issue(collection_id, issue_id):
+            base = 100 if issue_id == 3 else 200
+            count = 5 if issue_id == 3 else 3
+            stamps = [Catalogue.stamp(base + n) for n in range(count)]
+            return Answer.detail(stamps)
+
+        service.get_issue.side_effect = detail_by_issue
+
+        await dialog.load()
+        await dialog._open_values(dialog._issues[0])
+        await dialog._write_values(None)
+
+        target = next(issue for issue in dialog._issues if issue["id"] == 4)
+        await dialog._toggle(target)
+
+        index = [issue["id"] for issue in dialog._issues].index(4)
+        cards = dialog._results.controls[index].controls[1].controls
+        assert len(cards) == 3
+        assert [card.key for card in cards] == [
+            "stamp-200",
+            "stamp-201",
+            "stamp-202",
+        ]
+
+    async def test_a_reload_rebuilds_the_rows_list(self, dialog):
+        """The rows are a new list, so the client cannot keep the old ones."""
+        await dialog.load()
+        first = dialog._results
+
+        await dialog.load()
+
+        assert dialog._results is not first
+        assert dialog._results_box.content is dialog._results
+
+    async def test_adding_one_stamp_marks_it_in_the_open_series(
+        self, dialog, service
+    ):
+        service.get_issue.return_value = Answer.detail([Catalogue.stamp(12)])
+        await dialog.load()
+        await dialog._toggle(dialog._issues[0])
+
+        await dialog._add_stamp(Catalogue.stamp(12))
+
+        assert dialog._details[3]["stamps"][0]["item"] == {}
+        assert dialog._open_ids == {3}
 
 
 class TestHandlersAreScheduled(DialogTest):
@@ -419,22 +664,26 @@ class TestWrites(DialogTest):
         service.add_stamps.assert_awaited_once_with(7, [12])
         on_added.assert_called_once_with(1, 0)
 
-    async def test_adding_a_year(self, dialog, service, on_added):
+    async def test_adding_a_year_opens_the_values_step(
+        self, dialog, service
+    ):
         dialog._from_field.value = "1852"
         dialog._to_field.value = "1852"
         await dialog.load()
 
         await dialog._add_year(None)
 
-        service.add_year.assert_awaited_once_with(7, 1852)
-        on_added.assert_called_once_with(7, 30)
+        service.get_year.assert_awaited_once_with(7, 1852)
+        assert dialog._values_scope == "year"
+        assert dialog._values_year == 1852
 
     async def test_the_counts_are_said_in_the_footer(self, dialog):
         dialog._from_field.value = "1852"
         dialog._to_field.value = "1852"
         await dialog.load()
-
         await dialog._add_year(None)
+
+        await dialog._write_values(None)
 
         assert dialog._status.value == "7 added · 30 already there"
 
@@ -583,6 +832,33 @@ class TestTheValuesStep(DialogTest):
         call = service.add_issue.await_args
         assert len(call.kwargs["prices"]) == 150
 
+    async def test_the_next_series_gets_its_own_preview(self, dialog, service):
+        """The preview is a new list, not the previous series' rows refilled."""
+        service.search_issues.return_value = Answer.page(
+            [
+                Catalogue.issue(issue_id=3, total=5),
+                Catalogue.issue(issue_id=4, total=3),
+            ]
+        )
+        service.get_issue.side_effect = [
+            Answer.detail([Catalogue.stamp(100 + n) for n in range(5)]),
+            Answer.detail([Catalogue.stamp(200 + n) for n in range(3)]),
+        ]
+
+        await dialog.load()
+        await dialog._open_values(dialog._issues[0])
+        first = dialog._values_list
+
+        await dialog._open_values(dialog._issues[1])
+
+        assert dialog._values_list is not first
+        assert dialog._values_list_box.content is dialog._values_list
+        assert [row.key for row in dialog._values_list.controls] == [
+            "preview-200",
+            "preview-201",
+            "preview-202",
+        ]
+
     async def test_the_add_button_schedules_the_write(
         self, dialog, page
     ) -> None:
@@ -618,3 +894,105 @@ class TestTheValuesStep(DialogTest):
         await dialog._write_values(None)
 
         on_forbidden.assert_called_once_with()
+
+
+class TestTheYearStep(DialogTest):
+    """A whole year is added with the same values a series gets."""
+
+    @staticmethod
+    async def open_year(dialog, service, stamps: list, total: int = None) -> None:
+        """One year's stamps, with the boxes naming that year."""
+        service.get_year.return_value = Answer.year(stamps, total=total)
+        dialog._from_field.value = "1852"
+        dialog._to_field.value = "1852"
+        await dialog.load()
+        await dialog._add_year(None)
+
+    async def test_the_step_names_the_year_and_what_is_held(
+        self, dialog, service
+    ) -> None:
+        await self.open_year(
+            dialog,
+            service,
+            [
+                Catalogue.stamp(12, owned=True, face_value="1 pta"),
+                Catalogue.stamp(13, face_value="3 ptas"),
+            ],
+        )
+
+        assert dialog._values_title.value == "1852"
+        assert "1 of 2" in dialog._values_meta.value
+        assert "1 to add" in dialog._values_meta.value
+        assert dialog._values_back.content.value == "‹ Back to the catalogue"
+
+    async def test_the_face_value_becomes_the_price_of_each_stamp(
+        self, dialog, service
+    ) -> None:
+        await self.open_year(
+            dialog,
+            service,
+            [
+                Catalogue.stamp(12, owned=True, face_value="1 pta"),
+                Catalogue.stamp(13, face_value="3 ptas"),
+                Catalogue.stamp(14, face_value="6 cuartos"),
+            ],
+        )
+
+        assert [row.key for row in dialog._values_list.controls] == [
+            "preview-13",
+            "preview-14",
+        ]
+        assert dialog._values_prices[13] == Decimal("0.018")
+        assert dialog._values_prices[14] is None
+        assert dialog._values_summary.value == (
+            "1 with a face price · 1 without a price"
+        )
+
+    async def test_the_write_sends_the_year_the_values_and_the_prices(
+        self, dialog, service, on_added
+    ) -> None:
+        await self.open_year(
+            dialog, service, [Catalogue.stamp(13, face_value="1 pta")]
+        )
+        dialog._values_condition.value = "1"
+        dialog._values_location.value = "3"
+        dialog._values_quantity.value = "2"
+
+        await dialog._write_values(None)
+
+        service.add_year.assert_awaited_once_with(
+            7,
+            1852,
+            condition_type=1,
+            location=3,
+            quantity=2,
+            prices={13: "0.012"},
+        )
+        on_added.assert_called_once_with(7, 30)
+
+    async def test_a_year_over_the_cap_does_not_write(
+        self, dialog, service
+    ) -> None:
+        await self.open_year(
+            dialog,
+            service,
+            [Catalogue.stamp(13, face_value="1 pta")],
+            total=501,
+        )
+
+        assert dialog._values_add.disabled is True
+        assert "501" in dialog._values_error.value
+
+        await dialog._write_values(None)
+
+        service.add_year.assert_not_awaited()
+
+    async def test_a_year_with_every_stamp_says_already_complete(
+        self, dialog, service
+    ) -> None:
+        await self.open_year(
+            dialog, service, [Catalogue.stamp(12, owned=True)]
+        )
+
+        assert dialog._values_add.disabled is True
+        assert dialog._values_error.value == "Already complete"

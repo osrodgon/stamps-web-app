@@ -1,9 +1,11 @@
 """A collection card: its band of stamps, name, counters and progress (plan A4).
 
 The card is what the overview screen repeats: up to three stamps lying on the card's
-white band — one from each of the first three series, turned a little, none of them
-covering another (2026-11-30, variant D of the cover comparison) — the name, how many
-series and stamps it holds, and a bar that says how much of those series is already in it.
+white band — one from the first series, one from the middle and one from the last,
+turned a little, none of them covering another (2026-12-14, variant D of the cover
+comparison) — the name, how many series and stamps it holds, and a bar that says how
+much of those series is already in it. Only stamps: the backend leaves out series
+that are blocks, booklets or philatelic sets.
 
 The pictures are files on the frontend (`assets/stamps/<year>/<code>.webp`), so the
 component is the one that decides which of the covers the API sent can be painted.

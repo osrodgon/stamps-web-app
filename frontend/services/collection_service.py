@@ -24,6 +24,7 @@ class CollectionService(BaseService):
 
     Public methods:
         get_collections:    The caller's collections with their counters and covers.
+        get_years:          The years a collection touches, with its series held.
         create_collection:  Create one, owned by the caller.
         update_collection:  Rename one (PUT, the field that changes is the name).
         delete_collection:  Remove one, and its items with it.
@@ -53,6 +54,26 @@ class CollectionService(BaseService):
         return await self._make_request(
             request_type=self.GET,
             url=URLs.Backend.collections,
+            headers=self._auth_headers,
+        )
+
+    async def get_years(
+        self, collection_id: int
+    ) -> requests.Response | None:
+        """Fetch the years a collection touches.
+
+        Args:
+            collection_id: the collection to read.
+
+        Returns:
+            Raw requests.Response with `{"years": [...]}` (each year, its series
+            and how many of them the collection holds), or None on a network
+            error.
+        """
+        url = f"{URLs.Backend.collections}{collection_id}/years/"
+        return await self._make_request(
+            request_type=self.GET,
+            url=url,
             headers=self._auth_headers,
         )
 
