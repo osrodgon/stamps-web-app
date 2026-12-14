@@ -30,6 +30,7 @@ def collaborators(series_extraction_cleaned_data, series_extraction_response_dat
     catalogue = Mock()
     catalogue.identify.return_value = Match(gap="not in the catalogue")
     catalogue.facts.return_value = {}
+    catalogue.covers.return_value = []
 
     search = Mock()
     search.prices.return_value = []
@@ -92,6 +93,48 @@ class TestTheService:
         answer = SeriesResearch().research("castillos 2007", "2007")
 
         assert "sources" in answer
+
+    def test_the_covers_of_the_series_are_asked_by_its_edifil_codes(
+        self, collaborators, series_extraction_cleaned_data
+    ) -> None:
+        """The store lists covers without series attributes: the codes find them."""
+        collaborators["scavenger"].clean_scraped_data.return_value = {
+            **series_extraction_cleaned_data,
+            "stamps": [{"edifil_code": "4349"}, {"edifil_code": ""}],
+        }
+        collaborators["catalogue"].covers.return_value = [
+            {
+                "code": "SPD4349",
+                "codes": ["4349"],
+                "format": "170 x 100 mm",
+                "sku": "1950005",
+            }
+        ]
+
+        answer = SeriesResearch().research("castillos 2007", "2007")
+
+        collaborators["catalogue"].covers.assert_called_once_with(["4349"])
+        assert answer["covers"] == [
+            {
+                "code": "SPD4349",
+                "codes": ["4349"],
+                "format": "170 x 100 mm",
+                "sku": "1950005",
+            }
+        ]
+
+    def test_a_stamp_keeps_the_emission_date_of_its_code(
+        self, collaborators, series_extraction_cleaned_data
+    ) -> None:
+        """Two series under one title: the code's own emission tells them apart."""
+        collaborators["scavenger"].clean_scraped_data.return_value = {
+            **series_extraction_cleaned_data,
+            "stamps": [{"edifil_code": "4349", "issue_date": "17-jul-75"}],
+        }
+
+        answer = SeriesResearch().research("castillos 2007", "2007")
+
+        assert answer["stamps"][0]["issue_date"] == "17-jul-75"
 
     def test_the_model_gets_the_budget_and_not_its_own_120s(
         self, collaborators

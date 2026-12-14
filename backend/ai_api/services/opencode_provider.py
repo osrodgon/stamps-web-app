@@ -182,12 +182,30 @@ class OpenCodeProvider(BaseLLMProvider):
         if not content:
             self.log.warning(f"Received empty response for {label}")
             raise ValueError(Messages.AI.empty_response())
+        if self._truncated(data):
+            # The answer is cut mid-JSON: parsing it would say only "Expecting
+            # ',' delimiter", which names the symptom and not the cause.
+            self.log.error(
+                f"{label} answer was cut off at {self.max_tokens} tokens"
+            )
+            raise ValueError(
+                "The model ran out of tokens before finishing its answer. "
+                "Try a smaller series or a year."
+            )
 
         self.log.debug(f"Received {label} response (length: {len(content)})")
         self.log.debug(content)
 
         cleaned_response = self._clean_json_response(content)
         return self._parse_json_response(cleaned_response)
+
+    @staticmethod
+    def _truncated(data: Dict[str, Any]) -> bool:
+        """Whether the model stopped because it hit its token limit."""
+        choices = data.get("choices") or []
+        if not choices:
+            return False
+        return choices[0].get("finish_reason") == "length"
 
     @staticmethod
     def _content_of(data: Dict[str, Any]) -> str:

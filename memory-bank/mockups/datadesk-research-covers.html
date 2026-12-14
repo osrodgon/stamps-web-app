@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DataDesk — First-day covers in Research (mockup)</title>
+<style>
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../backend/datadesk/static/datadesk/vendor/inter-latin-var.woff2") format("woff2");
+}
+:root {
+  --dd-ink: #12161c; --dd-muted: #667085; --dd-soft: #6b7280;
+  --dd-line: #e6e9ee; --dd-line-strong: #d3d9e1; --dd-bg: #f5f6f8;
+  --dd-surface: #fff; --dd-navy: #232f3e; --dd-navy-hover: #1a2531;
+  --dd-green: #1e8e3e; --dd-green-soft: #eef7ee; --dd-amber-soft: #fff8e1;
+  --dd-red: #c5221f;
+  --dd-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dd-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dd-text-xl: 22px; --dd-text-lg: 16px; --dd-text: 14px;
+  --dd-text-sm: 13px; --dd-text-xs: 12px; --dd-label: 11px;
+  --dd-s1: 4px; --dd-s2: 8px; --dd-s3: 12px; --dd-s4: 16px; --dd-s6: 24px;
+  --dd-topbar-height: 52px; --dd-radius: 8px; --dd-radius-card: 12px;
+  --dd-btn-height: 32px; --dd-input-height: 34px;
+  --dd-shadow-rest: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--dd-bg); color: var(--dd-ink); font: var(--dd-text) / 1.5 var(--dd-font); }
+a { color: var(--dd-navy); text-decoration: none; }
+
+.dd-topbar { display: flex; align-items: center; gap: 18px; height: var(--dd-topbar-height); padding: 0 16px; background: var(--dd-navy); color: #fff; }
+.dd-brand { font-size: var(--dd-text); font-weight: 700; letter-spacing: .3px; color: #fff; }
+.dd-brand span { color: #8fd18f; }
+.dd-crumbs { font-size: var(--dd-text-lg); color: #aab4c0; }
+.dd-crumbs span.sep { padding: 0 6px; color: #6f7a86; }
+.dd-crumbs b { color: #fff; font-weight: 600; }
+.dd-topbar-right { display: flex; gap: 14px; margin-left: auto; font-size: var(--dd-text-xs); color: #c3ccd6; }
+
+.dd-page { max-width: 1180px; margin: var(--dd-s4) auto; padding: var(--dd-s6); background: var(--dd-surface); border-radius: var(--dd-radius-card); box-shadow: var(--dd-shadow-rest); display: grid; gap: var(--dd-s6); }
+h1 { margin: 0; font-size: var(--dd-text-xl); font-weight: 700; line-height: 1.2; }
+.dd-hint { font-size: var(--dd-text-xs); color: var(--dd-muted); margin: 0; }
+
+.dd-label { display: block; font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dd-soft); }
+.dd-input { height: var(--dd-input-height); padding: 0 10px; border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius); background: var(--dd-surface); font: inherit; color: var(--dd-ink); width: 100%; }
+.dd-field { display: grid; gap: 2px; min-width: 0; flex: 1 1 280px; }
+.dd-field.short { flex: 0 0 130px; }
+
+.dd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--dd-btn-height); padding: 0 12px; border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius); background: var(--dd-surface); color: var(--dd-ink); font: inherit; font-size: var(--dd-text-sm); font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.dd-btn-dark { background: var(--dd-navy); border-color: var(--dd-navy); color: #fff; }
+.dd-btn-dark:hover { background: var(--dd-navy-hover); }
+.dd-btn-ghost { border-color: transparent; color: var(--dd-muted); }
+.dd-btn-ghost:hover { border-color: var(--dd-line-strong); color: var(--dd-ink); }
+
+.ask { display: grid; gap: var(--dd-s3); }
+.ask-row { display: flex; gap: var(--dd-s3); align-items: flex-end; flex-wrap: wrap; }
+.ask-row .dd-btn { margin-left: auto; }
+
+/* A proposal card, as the research screen draws it. */
+.proposal { border: 1px solid var(--dd-line); border-radius: var(--dd-radius-card); padding: var(--dd-s4); display: grid; gap: var(--dd-s4); }
+.proposal-head { display: flex; align-items: flex-start; gap: var(--dd-s4); }
+.proposal-title { margin: 0; font-size: var(--dd-text-xl); font-weight: 700; line-height: 1.2; }
+.proposal-open { margin-left: auto; font-size: var(--dd-text-sm); white-space: nowrap; }
+.chips { display: flex; gap: var(--dd-s2); flex-wrap: wrap; margin-top: var(--dd-s2); }
+.dd-chip { display: inline-flex; align-items: center; gap: 4px; font-size: var(--dd-text-xs); padding: 2px 8px; border-radius: 999px; background: #eef1f5; color: var(--dd-muted); }
+.dd-chip-green { background: var(--dd-green-soft); color: var(--dd-green); }
+.dd-chip-amber { background: var(--dd-amber-soft); color: #8a6100; }
+
+.block-title { margin: 0 0 var(--dd-s2); font-size: var(--dd-text-lg); font-weight: 600; }
+.dd-table { width: 100%; border-collapse: collapse; font-size: var(--dd-text-sm); }
+.dd-table th { text-align: left; font-size: var(--dd-label); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dd-soft); padding: var(--dd-s2) var(--dd-s2); border-bottom: 1px solid var(--dd-line); }
+.dd-table td { padding: var(--dd-s2); border-bottom: 1px solid var(--dd-line); vertical-align: top; }
+.dd-table tr:last-child td { border-bottom: 0; }
+.dd-table .mono { font-family: var(--dd-font-mono); font-size: var(--dd-text-xs); }
+.dd-table .soft { color: var(--dd-muted); }
+.dd-table .tick { width: 56px; text-align: center; }
+.dd-table .money { text-align: right; white-space: nowrap; }
+.dd-check { width: 16px; height: 16px; margin: 0; accent-color: var(--dd-navy); }
+.dd-note { font-size: var(--dd-text-xs); color: var(--dd-muted); margin: var(--dd-s2) 0 0; }
+
+/* The new block: a first-day cover is not a stamp of the series' set; it says
+ * which stamps it covers and its format, and nothing of price or colour. */
+.covers { border-top: 1px solid var(--dd-line); padding-top: var(--dd-s3); }
+.covers .dd-table th:first-child { padding-left: 0; }
+
+.foot-strip { display: flex; align-items: center; gap: var(--dd-s3); padding-top: var(--dd-s3); border-top: 1px solid var(--dd-line); font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.foot-strip .right { margin-left: auto; display: flex; gap: var(--dd-s2); }
+
+.mock-note { max-width: 1180px; margin: 0 auto var(--dd-s6); font-size: var(--dd-text-sm); color: var(--dd-muted); }
+.mock-note h3 { font-size: var(--dd-text); color: var(--dd-ink); margin: var(--dd-s4) 0 var(--dd-s1); }
+.mock-note ul { margin: 0; padding-left: 18px; }
+.mock-note code { font-family: var(--dd-font-mono); font-size: var(--dd-text-xs); background: #eef1f5; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header class="dd-topbar">
+  <a class="dd-brand" href="#">Data<span>Desk</span></a>
+  <nav class="dd-crumbs"><a href="#">Issues</a><span class="sep">/</span><b>Research a series</b></nav>
+  <div class="dd-topbar-right"><span>EN</span><span>ES</span><span>admin</span><span>Sign out</span></div>
+</header>
+
+<main class="dd-page">
+
+  <section class="ask">
+    <h1>Research a series</h1>
+    <div class="ask-row">
+      <label class="dd-field">
+        <span class="dd-label">Series or motive</span>
+        <input class="dd-input" value="centenario del sello español">
+      </label>
+      <label class="dd-field short">
+        <span class="dd-label">Fesofi code</span>
+        <input class="dd-input" placeholder="or a code">
+      </label>
+      <label class="dd-field short">
+        <span class="dd-label">Year</span>
+        <input class="dd-input" value="1950">
+      </label>
+      <button class="dd-btn dd-btn-dark" type="button">Research</button>
+    </div>
+    <p class="dd-hint">A request can take up to a minute and a half and spends one or more model calls.</p>
+  </section>
+
+  <!-- 1. An existing series: its stamps and one cover the series does not have. -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2 class="proposal-title">Centenario del sello español</h2>
+        <p class="dd-hint">1950 · 12 Oct 1950 · 2 stamps in the answer</p>
+        <p class="chips">
+          <span class="dd-chip dd-chip-green">matched by Fesofi code</span>
+          <span class="dd-chip">4 fields</span>
+        </p>
+      </div>
+      <a class="proposal-open" href="#">↗ Open the series</a>
+    </div>
+
+    <div>
+      <h3 class="block-title">Where it comes from</h3>
+      <p class="chips">
+        <span class="dd-chip dd-chip-green">fesofi · ok</span>
+        <span class="dd-chip dd-chip-amber">filatelia · empty</span>
+        <span class="dd-chip dd-chip-amber">search · partial</span>
+      </p>
+    </div>
+
+    <div>
+      <h3 class="block-title">What would be written</h3>
+      <table class="dd-table">
+        <thead>
+          <tr><th>Field</th><th>From the sources</th><th>In the series now</th><th class="tick">Write</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Description</td>
+            <td>Serie conmemorativa del centenario del primer sello español.</td>
+            <td class="soft">—</td>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+          </tr>
+          <tr>
+            <td>Printer</td>
+            <td>Fábrica Nacional de Moneda y Timbre</td>
+            <td class="soft">—</td>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+          </tr>
+          <tr>
+            <td>Perforation</td>
+            <td>13 1/4 x 13</td>
+            <td class="soft">13 3/4</td>
+            <td class="tick"><input class="dd-check" type="checkbox"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <h3 class="block-title">Stamps and prices</h3>
+      <table class="dd-table">
+        <thead>
+          <tr>
+            <th class="tick">Write</th><th>Edifil</th><th>Fesofi</th><th>Name and description</th>
+            <th>Colour</th><th class="money">New</th><th class="money">Used</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+            <td class="mono">1079</td><td class="mono">1091</td>
+            <td>Isabel II<span class="dd-note">Primer sello español.</span></td>
+            <td>negro</td><td class="money soft">—</td><td class="money soft">—</td>
+          </tr>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+            <td class="mono">1080</td><td class="mono">1092</td>
+            <td>Isabel II<span class="dd-note">Primer sello español.</span></td>
+            <td>carmín</td><td class="money soft">—</td><td class="money soft">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="covers">
+      <h3 class="block-title">First-day covers</h3>
+      <table class="dd-table">
+        <thead>
+          <tr>
+            <th class="tick">Write</th><th>New series</th><th>Covers stamps</th>
+            <th>Format</th><th>In the catalogue now</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox"></td>
+            <td>
+              Centenario del sello español
+              <small class="dd-note">Isabel II · <span class="mono">SPD1080</span></small>
+              <span class="dd-chip dd-chip-amber" style="margin-left:6px">new series</span>
+            </td>
+            <td class="mono">1079/1080</td>
+            <td>170 x 100 mm</td>
+            <td class="soft">—</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="dd-note">
+        The cover becomes a <b>series of its own</b> with one stamp, created in its own
+        commit; it does not touch the stamps of this series. The series takes this
+        series' name and date, its stamp the name of the stamp it refers to
+        (<i>Isabel II</i>), and <code>SPD1080</code> stays the code and the picture
+        (<code>&lt;year&gt;/SPD1080.webp</code>): a cover has no Fesofi code.
+      </p>
+    </div>
+
+    <div class="foot-strip">
+      <span>It writes one commit: the activity screen shows it and can revert it.</span>
+      <span class="right">
+        <a class="dd-btn dd-btn-ghost" href="#">Cancel</a>
+        <button class="dd-btn dd-btn-dark" type="button">Apply what is ticked (3)</button>
+      </span>
+    </div>
+  </section>
+
+  <!-- 2. A new series: the cover is offered ticked, as every value is. -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2 class="proposal-title">Uniformes militares</h2>
+        <p class="dd-hint">1975 · 17 Jul 1975 · 5 stamps in the answer</p>
+        <p class="chips">
+          <span class="dd-chip dd-chip-amber">new series</span>
+          <span class="dd-chip">1975</span>
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <h3 class="block-title">Stamps and prices</h3>
+      <table class="dd-table">
+        <thead>
+          <tr>
+            <th class="tick">Write</th><th>Edifil</th><th>Fesofi</th><th>Name and description</th>
+            <th>Colour</th><th class="money">New</th><th class="money">Used</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+            <td class="mono">2277</td><td class="mono">2277</td>
+            <td>Regimiento de Montesa. Línea 1788</td><td>verde</td>
+            <td class="money soft">—</td><td class="money soft">—</td>
+          </tr>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+            <td class="mono">2278</td><td class="mono">2278</td>
+            <td>Fusilero. Regimiento de Asturias 1789</td><td>azul</td>
+            <td class="money soft">—</td><td class="money soft">—</td>
+          </tr>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+            <td class="mono">2279</td><td class="mono">2279</td>
+            <td>Coronel de Infantería de Línea 1802</td><td>rojo</td>
+            <td class="money soft">—</td><td class="money soft">—</td>
+          </tr>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+            <td class="mono">2280</td><td class="mono">2280</td>
+            <td>Abanderado Real Cuerpo Artillería 1803</td><td>sépia</td>
+            <td class="money soft">—</td><td class="money soft">—</td>
+          </tr>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+            <td class="mono">2281</td><td class="mono">2281</td>
+            <td>Zapador Regimiento Real de Ingenieros 1809</td><td>violeta</td>
+            <td class="money soft">—</td><td class="money soft">—</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="dd-note">no face value: it will be created empty</p>
+    </div>
+
+    <div class="covers">
+      <h3 class="block-title">First-day covers</h3>
+      <table class="dd-table">
+        <thead>
+          <tr>
+            <th class="tick">Write</th><th>New series</th><th>Covers stamps</th>
+            <th>Format</th><th>In the catalogue now</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="tick"><input class="dd-check" type="checkbox" checked></td>
+            <td>
+              Uniformes militares
+              <small class="dd-note">Regimiento de Montesa. Línea 1788 ·
+                <span class="mono">SPD2277</span></small>
+              <span class="dd-chip dd-chip-amber" style="margin-left:6px">new series</span>
+            </td>
+            <td class="mono">2277/2281</td>
+            <td>170 x 100 mm</td>
+            <td class="soft">—</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="dd-note">
+        A new series ticks the cover with the rest: it is created as <b>its own series</b>
+        carrying this series' name and date, not as a stamp of this one, and its stamp takes
+        the name of the stamp it refers to. Unticking it leaves it out of the commit.
+      </p>
+    </div>
+
+    <div class="foot-strip">
+      <span>It writes one commit: the activity screen shows it and can revert it.</span>
+      <span class="right">
+        <button class="dd-btn dd-btn-dark" type="button">Create the series (6)</button>
+      </span>
+    </div>
+  </section>
+
+</main>
+
+<section class="mock-note">
+  <h3>What changes, and why</h3>
+  <ul>
+    <li><b>A series of its own.</b> The cover does not join the stamps of the series it
+      covers: it becomes a series with one stamp, so the parent's set stays what the
+      catalogue says it is and the cover has its own row and picture. The series takes the
+      covered series' <b>name and date</b>; its stamp takes the <b>name of the stamp it
+      refers to</b>.</li>
+    <li><b>What the source knows and what it does not.</b> The Fesofi store has the
+      covers as products named <code>1079/1080SPD</code> with a format and nothing else:
+      no date, no facial, no colour, no series attribute. The table shows the codes and the
+      format; name and date are the covered series'.</li>
+    <li><b>SPDxxxx is the code and the picture.</b> A cover has no Fesofi code, so the
+      stamp's <code>fesofi_code</code> — which is what the frontend resolves to
+      <code>&lt;year&gt;/&lt;code&gt;.webp</code> — is <code>SPDxxxx</code>; it is not the
+      name. The same shape will serve luxury and artist proofs.</li>
+    <li><b>Offered, not applied on its own.</b> In an existing series the cover is a new
+      series like a missing row: a box, unticked. In a creation the cover is ticked like
+      every other offered value. The batch keeps never creating.</li>
+  </ul>
+
+  <h3>Decisions taken</h3>
+  <ul>
+    <li><code>SPDxxxx</code> = <code>SPD</code> + the first Edifil code of the store name
+      (<code>1080/1079SPD</code> → <code>SPD1080</code>): the picture's file name.</li>
+    <li>The cover series wears the existing type <code>Sobre primer día de circulación</code>
+      (<code>Prueba de Lujo</code> / <code>Prueba de artista</code> will serve the proofs).</li>
+    <li>One audited <code>create_series</code> per cover, after the main write.</li>
+    <li>The covers already stored as stamps inside their parent series stay as they are.</li>
+  </ul>
+</section>
+
+</body>
+</html>

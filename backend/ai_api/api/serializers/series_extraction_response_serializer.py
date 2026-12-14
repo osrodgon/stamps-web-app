@@ -125,6 +125,14 @@ class SeriesExtractionResponseSerializer(serializers.Serializer):
         child=serializers.DictField(),
         help_text="List of individual stamp details"
     )
+    covers = serializers.ListField(
+        child=serializers.DictField(),
+        required=False,
+        default=list,
+        help_text="First-day covers of the series the catalogue lists: `code` "
+        "(SPD + the first Edifil code), the Edifil codes they cover, `format` "
+        "and the store `sku`. Filled by the pipeline, not by the model."
+    )
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
@@ -167,5 +175,6 @@ class SeriesExtractionResponseSerializer(serializers.Serializer):
             'valuation',
             'partial',
             'gaps',
-            'stamps'
+            'stamps',
+            'covers'
         ]

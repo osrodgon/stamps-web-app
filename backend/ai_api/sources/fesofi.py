@@ -67,6 +67,9 @@ STAMP_FROM_ATTRIBUTES = {
     "perforation": "Dentado",
     "total_print_run": "Tirada",
     "format": "Formato",
+    # A stamp's own emission date, so a code that belongs to one of two series
+    # under one title can keep its group (2026-12-14).
+    "issue_date": "Fecha De Emisión",
 }
 
 
@@ -233,18 +236,6 @@ class FesofiCatalogue(StoreCatalogue):
 
         year_term = self._year_term(year) if year else None
         series = self._whole_series(products, year_term, None)
-        # A title can be shared by two emissions (two series in the catalogue): the
-        # code names one of them, so only the products of its own emission date
-        # travel with it (2026-12-14).
-        date_key = self._normalise("Fecha De Emisión")
-        date = attributes.get(date_key)
-        if date:
-            same_date = [
-                product
-                for product in series
-                if self._attributes(product).get(date_key) in (None, "", date)
-            ]
-            series = same_date or series
         self.log.debug(
             f"code {wanted} -> series '{title}' ({len(products)} -> {len(series)} products)"
         )
@@ -289,18 +280,20 @@ class FesofiCatalogue(StoreCatalogue):
         return products
 
     def emissions(self, products: List[dict]) -> List[dict]:
-        """The emissions of one title, one per date, each with its first code.
+        """The emissions of one title, one per date, each with its codes.
 
         A store term can hold two series under one title ("Uniformes militares"
         1975: 2236–2240 and 2277–2281). The single research takes the first group;
-        the batch asks for every group so a line can fill both (2026-12-14).
+        the batch asks for every group so a line can fill both, and DataDesk merges
+        the groups the database knows as one series (2026-12-14).
 
         Args:
             products: The products the catalogue returned for the term.
 
         Returns:
             One dict per emission date with `date`, `code` (the lowest catalogue
-            code of the group) and `stamps`, ordered by code.
+            code of the group), `codes` (every code of the group) and `stamps`,
+            ordered by code.
         """
         grouped: Dict[str, List[dict]] = {}
         for product in products:
@@ -321,7 +314,14 @@ class FesofiCatalogue(StoreCatalogue):
                 ),
                 default="",
             )
-            rows.append({"date": date, "code": code, "stamps": len(items)})
+            rows.append(
+                {
+                    "date": date,
+                    "code": code,
+                    "codes": codes,
+                    "stamps": len(items),
+                }
+            )
         rows.sort(
             key=lambda row: self._order(
                 {"edifil_code": row["code"], "fesofi_code": row["code"]}
@@ -337,6 +337,48 @@ class FesofiCatalogue(StoreCatalogue):
             or ""
         )
 
+    def covers(self, codes: List[str]) -> List[dict]:
+        """The first-day covers of a series, by the Edifil codes it carries.
+
+        The store lists a cover as a product of its own: `search=<code>` finds it,
+        its name is the covered codes plus `SPD` (`1080/1079SPD`) and it carries
+        only a format — no series, year, facial or colour. The cover's code is
+        `SPD` + the first covered code (`SPD1080`), which is also the picture's
+        file name (2026-12-14).
+
+        Args:
+            codes: The Edifil codes of the series' stamps.
+
+        Returns:
+            `[{"code", "codes", "format", "sku"}, ...]`, deduped by sku, ordered by
+            code.
+        """
+        found: Dict[str, dict] = {}
+        for code in codes:
+            wanted = str(code or "").strip()
+            if not wanted:
+                continue
+            for product in self._list(
+                f"{self.root}/products", {"search": wanted, "per_page": 20}
+            ):
+                name = str(product.get("name") or "").strip()
+                if not name.upper().endswith("SPD"):
+                    continue
+                covered = [part for part in name[:-3].split("/") if part]
+                if not covered or wanted not in covered:
+                    continue
+                sku = str(product.get("sku") or "")
+                found[sku or name] = {
+                    "code": f"SPD{covered[0]}",
+                    "codes": covered,
+                    "format": self._attributes(product).get(
+                        self._normalise("Formato")
+                    )
+                    or "",
+                    "sku": sku,
+                }
+        return sorted(found.values(), key=lambda row: row["code"])
+
     def facts(self, products: List[dict]) -> Dict[str, Any]:
         """Turn the products into the shape the rest of the pipeline speaks.
 
@@ -345,11 +387,13 @@ class FesofiCatalogue(StoreCatalogue):
         API or from a scraped page — but read from the attributes, not guessed from
         a HTML table.
 
-        A store term can carry a later emission under the same title — "Uniformes
-        militares" 1975 holds 2236–2240 and 2277–2281 — and those codes belong to
-        another series in the catalogue. The series is the group of its **first
-        code's emission date**: the other emission does not travel with it, so a
-        match by code cannot land on the wrong series (2026-12-14).
+        A term can be reused by several years — "Centenarios" holds 84 products
+        from 1978 to 2013 — and each year is a series. The one a research is about
+        is the **first emission's year**: the other years are other series, which
+        the emissions menu offers by their code. Within that year every product
+        travels, because a series can go out on more than one day (Navidad 1986:
+        2867 on 19 November and 2868 on 16) and deciding which codes belong to
+        which series is the database's job (2026-12-14).
         """
         if not products:
             return {}
@@ -368,15 +412,13 @@ class FesofiCatalogue(StoreCatalogue):
         rows.sort(key=lambda pair: self._order(pair[1]))
 
         first = rows[0][0]
-        date_key = self._normalise("Fecha De Emisión")
-        series_date = first.get(date_key)
-        if series_date:
-            dated = [
-                pair
-                for pair in rows
-                if pair[0].get(date_key) in (None, "", series_date)
+        year_key = self._normalise("Año de Emisión")
+        year = first.get(year_key)
+        if year:
+            same_year = [
+                pair for pair in rows if pair[0].get(year_key) in (None, "", year)
             ]
-            rows = dated or rows
+            rows = same_year or rows
 
         serie_info = {
             key: first.get(self._normalise(attribute))

@@ -411,6 +411,32 @@ class SeriesResearch(Logger):
             stamp["market_value_mnh"] = PriceResearch.value_of(grouped, code, "mnh")
             stamp["market_value_used"] = PriceResearch.value_of(grouped, code, "used")
 
+        # A stamp's emission date, from the source facts: when a title holds two
+        # series, the code that was asked keeps its own emission (2026-12-14).
+        dates: Dict[str, str] = {}
+        for source_stamp in clean_data.get("stamps") or []:
+            for key in ("edifil_code", "fesofi_code"):
+                value = str(source_stamp.get(key) or "").strip()
+                if value and source_stamp.get("issue_date"):
+                    dates[value] = source_stamp["issue_date"]
+        for stamp in validated.get("stamps") or []:
+            if not isinstance(stamp, dict):
+                continue
+            for key in ("edifil_code", "fesofi_code"):
+                value = str(stamp.get(key) or "").strip()
+                if value and dates.get(value):
+                    stamp["issue_date"] = dates[value]
+                    break
+
+        # First-day covers of the series, by the Edifil codes the sources carry:
+        # the store lists them without series attributes (2026-12-14).
+        edifil_codes = [
+            str(stamp.get("edifil_code") or "").strip()
+            for stamp in clean_data.get("stamps") or []
+            if stamp.get("edifil_code")
+        ]
+        validated["covers"] = catalogue.covers(edifil_codes) if edifil_codes else []
+
         # A series is not the sum of its stamps: without an observation of the
         # complete set there is no series value, and adding one up would be
         # inventing it.

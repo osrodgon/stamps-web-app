@@ -289,8 +289,8 @@ class TestFacts:
 
         assert [stamp["edifil_code"] for stamp in stamps] == ["2867", "2868"]
 
-    def test_a_later_emission_under_the_same_title_does_not_travel(self):
-        """The term can hold two emissions; the series is the first code's date."""
+    def test_a_later_emission_under_the_same_title_travels(self):
+        """The term can hold two emissions: the database says which is which."""
         later = {
             "name": "2281",
             "attributes": [
@@ -315,7 +315,31 @@ class TestFacts:
         facts = fesofi(router()).facts([later, first])
 
         assert facts["serie_info"]["issue_date"] == "07-ene-75"
-        assert [stamp["edifil_code"] for stamp in facts["stamps"]] == ["2236"]
+        assert [stamp["edifil_code"] for stamp in facts["stamps"]] == ["2236", "2281"]
+
+    def test_a_term_reused_by_several_years_is_its_first_series(self):
+        """Centenarios holds 84 products from 1978 to 2013: a research is one year."""
+        later = {
+            "name": "3000",
+            "attributes": [
+                {"name": "Título Serie", "terms": [{"name": "Centenarios"}]},
+                {"name": "Año de Emisión", "terms": [{"name": "1983"}]},
+                {"name": "Número EDIFIL", "terms": [{"name": "3000"}]},
+            ],
+        }
+        first = {
+            "name": "2460",
+            "attributes": [
+                {"name": "Título Serie", "terms": [{"name": "Centenarios"}]},
+                {"name": "Año de Emisión", "terms": [{"name": "1978"}]},
+                {"name": "Número EDIFIL", "terms": [{"name": "2460"}]},
+            ],
+        }
+
+        facts = fesofi(router()).facts([later, first])
+
+        assert facts["serie_info"]["year"] == "1978"
+        assert [stamp["edifil_code"] for stamp in facts["stamps"]] == ["2460"]
 
     def test_a_sheet_keeps_its_own_fesofi_code(self):
         """The FDC sheet has no Edifil; it is ordered by its Fesofi code, not dropped."""
@@ -342,8 +366,13 @@ class TestFacts:
         rows = fesofi(router()).emissions([later, self.PRODUCT])
 
         assert rows == [
-            {"date": "16 noviembre 1986", "code": "2868", "stamps": 1},
-            {"date": "17-jul-87", "code": "2900", "stamps": 1},
+            {
+                "date": "16 noviembre 1986",
+                "code": "2868",
+                "codes": ["2868"],
+                "stamps": 1,
+            },
+            {"date": "17-jul-87", "code": "2900", "codes": ["2900"], "stamps": 1},
         ]
 
     def test_no_products_is_an_empty_dict(self):
@@ -405,8 +434,8 @@ class TestByCode:
         assert not match.found
         assert "which series" in match.gap
 
-    def test_a_code_picks_its_own_emission_when_the_title_is_shared(self):
-        """Two series of one title: the code decides which emission travels."""
+    def test_a_code_keeps_the_whole_title_the_database_splits(self):
+        """Two series of one title: the code identifies the series, not the date."""
 
         def dated(code: str, date: str) -> dict:
             product = self.product(code, title="Uniformes militares", year="1975")
@@ -423,12 +452,82 @@ class TestByCode:
             self.handler([later], series, "1975", title="Uniformes militares")
         ).by_code("2277")
 
-        assert [product["name"] for product in match.products] == ["2277", "2278"]
+        assert [product["name"] for product in match.products] == [
+            "2236",
+            "2237",
+            "2277",
+            "2278",
+        ]
 
     def test_an_empty_code_is_not_asked(self):
         match = fesofi(self.handler([], [])).by_code("  ")
 
         assert not match.found
+
+
+class TestCovers:
+    """First-day covers: a product of the store named after the stamps it covers."""
+
+    @staticmethod
+    def handler(products_by_word, seen=None):
+        """A Store API whose product search answers by the word asked."""
+
+        def answer(request: httpx.Request) -> httpx.Response:
+            word = request.url.params.get("search", "")
+            if seen is not None:
+                seen.append(word)
+            return httpx.Response(200, json=products_by_word.get(word, []))
+
+        return answer
+
+    @staticmethod
+    def cover(name: str, sku: str = "1950005", format_: str = "170 x 100 mm") -> dict:
+        return {
+            "sku": sku,
+            "name": name,
+            "attributes": [{"name": "Formato", "terms": [{"name": format_}]}],
+        }
+
+    def test_a_cover_is_found_by_the_codes_it_carries(self):
+        handler = self.handler(
+            {"1080": [self.cover("1080/1079SPD")], "1079": [self.cover("1080/1079SPD")]}
+        )
+
+        covers = fesofi(handler).covers(["1080", "1079"])
+
+        assert covers == [
+            {
+                "code": "SPD1080",
+                "codes": ["1080", "1079"],
+                "format": "170 x 100 mm",
+                "sku": "1950005",
+            }
+        ]
+
+    def test_the_same_cover_is_offered_once(self):
+        handler = self.handler(
+            {"1080": [self.cover("1080/1079SPD")], "1079": [self.cover("1080/1079SPD")]}
+        )
+
+        assert len(fesofi(handler).covers(["1080", "1079"])) == 1
+
+    def test_a_product_that_is_not_a_cover_is_not_one(self):
+        handler = self.handler({"1080": [self.cover("1080/1079")]})
+
+        assert fesofi(handler).covers(["1080"]) == []
+
+    def test_a_product_that_does_not_carry_the_code_is_not_one(self):
+        handler = self.handler({"1080": [self.cover("1200/1199SPD")]})
+
+        assert fesofi(handler).covers(["1080"]) == []
+
+    def test_a_series_without_codes_asks_nothing(self):
+        seen = []
+
+        covers = fesofi(self.handler({}, seen)).covers(["", None])
+
+        assert covers == []
+        assert seen == []
 
 
 class TestLookup:

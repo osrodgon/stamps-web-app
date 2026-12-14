@@ -266,7 +266,11 @@ class CollectionValuationPage(StandardPage):
             self._errors[mode] = True
             self._render()
             return
-        self._loading.visible = True
+        #: The house loading rule: the bar only on a blank screen; once there is
+        #: something to read, the table fades instead, so a page change does not
+        #: push the card down and back (2026-12-14).
+        has_content = bool(self._table_view.controls)
+        self.show_loading(self._loading, self._table_view, True, has_content)
         self.main_page.update()
         page = self._pages[mode]
         size = self._sizes[mode]
@@ -278,7 +282,7 @@ class CollectionValuationPage(StandardPage):
             response = await self._valuation_service.stamps_page(
                 self._collection_id, page=page, page_size=size
             )
-        self._loading.visible = False
+        self.show_loading(self._loading, self._table_view, False, has_content)
         if response is None:
             self._errors[mode] = True
             self._render()
