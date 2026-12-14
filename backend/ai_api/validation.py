@@ -51,9 +51,12 @@ STAMP_FIELDS = (
 MAX_GAPS = 20
 
 MONTHS = {
-    "enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6,
-    "julio": 7, "agosto": 8, "septiembre": 9, "setiembre": 9, "octubre": 10,
-    "noviembre": 11, "diciembre": 12,
+    "enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "may": 5,
+    "junio": 6, "jun": 6, "julio": 7, "jul": 7, "agosto": 8, "ago": 8,
+    "septiembre": 9, "setiembre": 9, "sep": 9, "sept": 9, "set": 9,
+    "octubre": 10, "oct": 10, "noviembre": 11, "nov": 11,
+    "diciembre": 12, "dic": 12,
+    "ene": 1, "feb": 2, "mar": 3, "abr": 4,
 }
 
 
@@ -194,27 +197,33 @@ def _number(value: Any) -> Optional[str]:
 
 
 def _as_date(value: Any) -> Optional[date]:
-    """Read a date written as ISO or as `16 noviembre 1986`."""
+    """Read a date written as ISO, `16 noviembre 1986` or `17-jul-75`."""
     text = str(value or "").strip()
     iso = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
     if iso:
         return date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3)))
 
-    words = _text(text).replace(",", " ").split()
+    # The shop writes `17-jul-75` and `17/07/1975`; the words, abbreviated or not,
+    # make the three parts. A two-digit year is the 20th century, which is the
+    # range the catalogue covers (1850 on).
+    words = [word for word in re.split(r"[\s,./-]+", _text(text)) if word]
     if len(words) != 3:
         return None
 
     day, month, year = words
-    if month in MONTHS:
-        pass
-    elif day in MONTHS:  # "noviembre 16 1986"
+    if day in MONTHS and month not in MONTHS:
         day, month = month, day
+    if month.isdigit():
+        month_number = int(month)
+    elif month in MONTHS:
+        month_number = MONTHS[month]
     else:
         return None
 
     if not (day.isdigit() and year.isdigit()):
         return None
+    year_number = int(year) + (1900 if len(year) == 2 else 0)
     try:
-        return date(int(year), MONTHS[month], int(day))
+        return date(year_number, month_number, int(day))
     except ValueError:
         return None

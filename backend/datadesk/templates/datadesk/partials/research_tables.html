@@ -68,7 +68,8 @@
               <input type="checkbox" class="dd-check" name="stamp"
                      value="{{ row.row.pk }}" {% if row.ticked %}checked{% endif %}>
             {% else %}
-              <span class="dd-hint" title="{% translate 'Creating stamps comes later' %}">—</span>
+              <input type="checkbox" class="dd-check" name="new_stamp"
+                     value="{{ row.index }}" {% if row.ticked %}checked{% endif %}>
             {% endif %}
           </td>
           <td class="dd-mono">{{ row.edifil|default:"—" }}</td>

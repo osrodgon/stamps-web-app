@@ -289,6 +289,34 @@ class TestFacts:
 
         assert [stamp["edifil_code"] for stamp in stamps] == ["2867", "2868"]
 
+    def test_a_later_emission_under_the_same_title_does_not_travel(self):
+        """The term can hold two emissions; the series is the first code's date."""
+        later = {
+            "name": "2281",
+            "attributes": [
+                {"name": "Título Serie", "terms": [{"name": "Uniformes militares"}]},
+                {"name": "Año de Emisión", "terms": [{"name": "1975"}]},
+                {"name": "Fecha De Emisión", "terms": [{"name": "17-jul-75"}]},
+                {"name": "Número EDIFIL", "terms": [{"name": "2281"}]},
+                {"name": "Número Fesofi", "terms": [{"name": "2281"}]},
+            ],
+        }
+        first = {
+            "name": "2236",
+            "attributes": [
+                {"name": "Título Serie", "terms": [{"name": "Uniformes militares"}]},
+                {"name": "Año de Emisión", "terms": [{"name": "1975"}]},
+                {"name": "Fecha De Emisión", "terms": [{"name": "07-ene-75"}]},
+                {"name": "Número EDIFIL", "terms": [{"name": "2236"}]},
+                {"name": "Número Fesofi", "terms": [{"name": "2236"}]},
+            ],
+        }
+
+        facts = fesofi(router()).facts([later, first])
+
+        assert facts["serie_info"]["issue_date"] == "07-ene-75"
+        assert [stamp["edifil_code"] for stamp in facts["stamps"]] == ["2236"]
+
     def test_a_sheet_keeps_its_own_fesofi_code(self):
         """The FDC sheet has no Edifil; it is ordered by its Fesofi code, not dropped."""
         sheet = {
@@ -300,6 +328,23 @@ class TestFacts:
 
         assert [stamp["fesofi_code"] for stamp in stamps] == ["2884", "2884SPD"]
         assert stamps[-1]["edifil_code"] is None
+
+    def test_emissions_are_grouped_by_date_with_their_first_code(self):
+        later = {
+            "name": "2900",
+            "attributes": [
+                {"name": "Fecha De Emisión", "terms": [{"name": "17-jul-87"}]},
+                {"name": "Número EDIFIL", "terms": [{"name": "2900"}]},
+                {"name": "Número Fesofi", "terms": [{"name": "2900"}]},
+            ],
+        }
+
+        rows = fesofi(router()).emissions([later, self.PRODUCT])
+
+        assert rows == [
+            {"date": "16 noviembre 1986", "code": "2868", "stamps": 1},
+            {"date": "17-jul-87", "code": "2900", "stamps": 1},
+        ]
 
     def test_no_products_is_an_empty_dict(self):
         assert fesofi(router()).facts([]) == {}
@@ -359,6 +404,26 @@ class TestByCode:
 
         assert not match.found
         assert "which series" in match.gap
+
+    def test_a_code_picks_its_own_emission_when_the_title_is_shared(self):
+        """Two series of one title: the code decides which emission travels."""
+
+        def dated(code: str, date: str) -> dict:
+            product = self.product(code, title="Uniformes militares", year="1975")
+            product["attributes"].append(
+                {"name": "Fecha De Emisión", "terms": [{"name": date}]}
+            )
+            return product
+
+        first = dated("2236", "07-ene-75")
+        later = dated("2277", "17-jul-75")
+        series = [first, dated("2237", "07-ene-75"), later, dated("2278", "17-jul-75")]
+
+        match = fesofi(
+            self.handler([later], series, "1975", title="Uniformes militares")
+        ).by_code("2277")
+
+        assert [product["name"] for product in match.products] == ["2277", "2278"]
 
     def test_an_empty_code_is_not_asked(self):
         match = fesofi(self.handler([], [])).by_code("  ")

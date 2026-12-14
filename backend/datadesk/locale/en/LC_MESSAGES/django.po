@@ -1863,3 +1863,33 @@ msgstr "%(count)s pictures now"
 
 msgid "1 picture now"
 msgstr "1 picture now"
+
+msgid "Researching…"
+msgstr "Researching…"
+
+msgid "Applying what is ticked…"
+msgstr "Applying what is ticked…"
+
+msgid "Creating the series…"
+msgstr "Creating the series…"
+
+msgid "Building the walk…"
+msgstr "Building the walk…"
+
+msgid "A request can take up to a minute and a half and spends one or more model calls; if the budget runs out the answer arrives marked as partial."
+msgstr "A request can take up to a minute and a half and spends one or more model calls; if the budget runs out the answer arrives marked as partial."
+
+msgid "More than one series could be the one: research the one you want with its Fesofi code."
+msgstr "More than one series could be the one: research the one you want with its Fesofi code."
+
+msgid "More than one series could be the one: %(series)s."
+msgstr "More than one series could be the one: %(series)s."
+
+msgid "Research this one"
+msgstr "Research this one"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "This title holds more than one emission; each is a series:"
+msgstr "This title holds more than one emission; each is a series:"

@@ -37,6 +37,7 @@ import requests
 from django.conf import settings
 
 from ai_api.services.base_llm_provider import BaseLLMProvider
+from ai_api.sources.errors import SourceUnavailable
 from ai_api.services.prompts import (
     SERIES_EXTRACTION_PROMPT_TEMPLATE,
     SERIES_HEADER_EXTRACTION_PROMPT_TEMPLATE,
@@ -151,6 +152,13 @@ class OpenCodeProvider(BaseLLMProvider):
                 json=payload,
                 timeout=self.timeout,
             )
+        except requests.Timeout as error:
+            # A timeout is the model's, not a broken source: say how long it had
+            # and let the caller show it instead of a generic failure (2026-12-14).
+            self.log.error(f"{label} request timed out after {self.timeout:g}s")
+            raise SourceUnavailable(
+                f"The model did not answer within {self.timeout:g} s."
+            ) from error
         except requests.RequestException as error:
             self.log.error(f"{label} request failed: {error}")
             raise Exception(Messages.AI.service_error(f"request failed: {error}"))

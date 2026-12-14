@@ -1,5 +1,7 @@
 """S2 acceptance: the shared page shell and the assets it pulls in."""
 import re
+import shutil
+import subprocess
 
 import pytest
 from django.conf import settings
@@ -499,3 +501,74 @@ class TestOneControlLook:
 
     def test_a_textarea_is_not_a_box_of_one_line(self) -> None:
         assert "padding: var(--dd-s1) var(--dd-s2)" in self.rule("textarea.dd-input")
+
+
+class TestDeletingKeepsItsPlace:
+    """Deleting a series must not throw the user back to the first page.
+
+    The workbench used `setData()`, which resets remote pagination to page 1; the
+    workspace sent the user to the unfiltered list. Both now stay where the user
+    was (2026-12-14).
+    """
+
+    def script(self, name: str) -> str:
+        path = settings.BASE_DIR / "datadesk" / "static" / "datadesk"
+        return (path / name).read_text(encoding="utf-8")
+
+    def test_the_grid_reloads_the_page_it_was_on(self) -> None:
+        script = self.script("workbench.js")
+        delete = script.split("const sendDelete", 1)[1].split(
+            "confirmButton.addEventListener", 1
+        )[0]
+
+        assert "table.setPage(page)" in delete
+        assert "table.setData()" not in delete
+
+    def test_the_workspace_walks_to_the_next_series(self) -> None:
+        script = self.script("issue_workspace.js")
+        confirm = script.split("const confirmDelete", 1)[1].split(
+            "deleteButton.addEventListener", 1
+        )[0]
+
+        assert 'getElementById("nav-next")' in confirm
+        assert 'getElementById("nav-previous")' in confirm
+        assert "config.issuesUrl" in confirm
+        assert "window.location.assign(config.issuesUrl)" not in confirm
+
+
+class TestTheScriptsParse:
+    """A syntax error in one script silences every page that loads it.
+
+    That is what happened to the batch form: a broken `research.js` let the form
+    submit natively, reloading the page and wiping the list (2026-12-14).
+    """
+
+    def test_every_script_parses(self) -> None:
+        node = shutil.which("node")
+        if node is None:
+            pytest.skip("node is not installed")
+
+        root = settings.BASE_DIR / "datadesk" / "static" / "datadesk"
+        for script in sorted(root.glob("*.js")):
+            result = subprocess.run(
+                [node, "--check", str(script)],
+                capture_output=True,
+                text=True,
+            )
+            assert result.returncode == 0, f"{script.name}: {result.stderr}"
+
+
+class TestTheResearchFeedback:
+    """A research takes seconds: the page says so and drops the old error."""
+
+    def script(self) -> str:
+        path = settings.BASE_DIR / "datadesk" / "static" / "datadesk"
+        return (path / "research.js").read_text(encoding="utf-8")
+
+    def test_the_button_says_it_is_working(self) -> None:
+        script = self.script()
+
+        assert "dataset.busy" in script
+
+    def test_the_previous_error_is_hidden_on_submit(self) -> None:
+        assert '.dd-alert' in self.script()

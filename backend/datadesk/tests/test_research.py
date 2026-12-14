@@ -14,6 +14,7 @@ import pytest
 from django.test import Client
 
 from datadesk.research import CodeRange, Creation, Proposal, SeriesMatch
+from countries_api.models import Country
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 from years_api.models import Year
@@ -132,6 +133,21 @@ class TestTheMatch:
     def test_nothing_matches_nothing(self, db) -> None:
         assert SeriesMatch({"issue_name": "Nada", "stamps": []}).candidates() == []
 
+    def test_a_code_that_matches_nothing_does_not_fall_back_to_the_name(
+        self, series, answer
+    ) -> None:
+        """A code no series carries is not "the series of that name" (2026-12-14)."""
+        answer["stamps"] = [
+            {**answer["stamps"][0], "edifil_code": "9999", "fesofi_code": "9999"}
+        ]
+
+        by_code = SeriesMatch(answer, allow_name=False)
+        by_name = SeriesMatch(answer)
+
+        assert by_code.candidates() == []
+        assert by_code.reason() == ""
+        assert by_name.candidates() == [series["issue"]]
+
 
 @pytest.mark.django_db
 class TestTheProposal:
@@ -218,6 +234,79 @@ class TestTheProposal:
         assert changes[0]["patch"]["printer"] == 9
         assert ("printer", "FNMT") in resolved
         assert ("artist", "n/a") not in resolved
+
+    def test_the_date_comes_from_the_issue_date(self, series, answer) -> None:
+        """The answer calls it `issue_date`; the series field is `date`."""
+        facts = {fact.key: fact for fact in Proposal(answer, series["issue"]).facts()}
+
+        assert facts["date"].incoming == "2007-09-10"
+
+    def test_the_date_is_written_when_ticked(self, series, answer) -> None:
+        series["issue"].date = None
+        series["issue"].save()
+
+        changes = Proposal(answer, series["issue"]).changes({"date"}, set())
+
+        assert changes[0]["patch"] == {"date": "2007-09-10"}
+
+    def test_the_country_is_offered_when_the_series_has_none(
+        self, series, answer
+    ) -> None:
+        facts = {fact.key: fact for fact in Proposal(answer, series["issue"]).facts()}
+
+        assert facts["country"].incoming == "España"
+        assert facts["country"].ticked is True
+
+    def test_the_stamp_type_comes_from_the_answer(self, series, answer) -> None:
+        answer["stamp_type"] = "Sello"
+
+        facts = {fact.key: fact for fact in Proposal(answer, series["issue"]).facts()}
+
+        assert facts["stamp_type"].incoming == "Sello"
+        assert facts["stamp_type"].ticked is True
+
+    def test_a_field_with_a_value_is_overwritten_when_ticked(
+        self, series, answer
+    ) -> None:
+        series["issue"].perforation = "13"
+        series["issue"].save()
+
+        changes = Proposal(answer, series["issue"]).changes({"perforation"}, set())
+
+        assert changes[0]["patch"] == {"perforation": "13 1/4 x 13"}
+
+    def test_a_missing_stamp_is_created_when_ticked(self, series, answer) -> None:
+        answer["stamps"] = [
+            {
+                "edifil_code": "0005",
+                "fesofi_code": "0005",
+                "face_value": "1 pta",
+                "description": "Sello verde",
+                "color": "verde",
+                "market_value_mnh": None,
+                "market_value_used": None,
+            }
+        ]
+
+        changes = Proposal(
+            answer, series["issue"], lambda key, name: 9
+        ).changes(set(), set(), {0})
+
+        assert changes == [
+            {
+                "model": "stamp",
+                "op": "create",
+                "patch": {
+                    "issue": series["issue"].pk,
+                    "name": "Castillos",
+                    "face_value": "1 pta",
+                    "edifil_code": "0005",
+                    "fesofi_code": "0005",
+                    "description": "Sello verde",
+                    "colors": [9],
+                },
+            }
+        ]
 
 
 @pytest.mark.django_db
@@ -325,6 +414,67 @@ class TestTheBatch:
         assert page.json()["status"] == "skipped"
         assert page.json()["label"] == "Two candidates"
 
+    def test_a_line_that_names_two_series_says_so_before_spending(self, staff_client, series, answer):
+        """One line is one series: two of a name and year are named, not picked."""
+        other = Issue.objects.create(
+            year=Year.objects.get(year=2007), name="Castillos", date=date(2007, 5, 5)
+        )
+        Stamp.objects.create(
+            issue=other, name="X", face_value="1", fesofi_code="7100"
+        )
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            page = staff_client.post(
+                BATCH_URL, data=json.dumps({"query": "castillos 2007"}),
+                content_type="application/json",
+            )
+
+        body = page.json()
+        assert body["status"] == "skipped"
+        assert body["label"] == "Two candidates"
+        assert "7001" in body["reason"]
+        assert "7100" in body["reason"]
+        research.return_value.research.assert_not_called()
+
+    def test_a_code_line_that_matches_no_series_is_not_updated_by_name(
+        self, staff_client, series, answer
+    ) -> None:
+        answer["stamps"] = [
+            {**answer["stamps"][0], "edifil_code": "8888", "fesofi_code": "8888"}
+        ]
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            research.return_value.emissions.return_value = []
+            page = staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "8888"}),
+                content_type="application/json",
+            )
+
+        body = page.json()
+        assert body["status"] == "skipped"
+        assert body["label"] == "Not in the database"
+
+    def test_a_title_with_two_emissions_expands_into_its_codes(
+        self, staff_client, series, answer
+    ) -> None:
+        """The store's title holds two series: the browser researches each code."""
+        emissions = [
+            {"date": "07-ene-75", "code": "2236", "stamps": 5},
+            {"date": "17-jul-75", "code": "2277", "stamps": 5},
+        ]
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.emissions.return_value = emissions
+            page = staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "uniformes militares 1975"}),
+                content_type="application/json",
+            )
+
+        body = page.json()
+        assert body["status"] == "expand"
+        assert body["codes"] == ["2236", "2277"]
+        research.return_value.research.assert_not_called()
+
     def test_a_series_with_nothing_to_write_writes_nothing(
         self, staff_client, series, answer
     ) -> None:
@@ -333,6 +483,7 @@ class TestTheBatch:
         series["issue"].note = "x"
         series["issue"].description = "y"
         series["issue"].printer = None
+        series["issue"].country = Country.objects.create(name="España")
         series["issue"].save()
         answer["printer"] = "n/a"
         answer["print_type"] = "n/a"
@@ -476,6 +627,20 @@ class TestTheCreation:
         assert stamp["edifil_code"] == "4349"
         assert stamp["market_value_mnh"] == "2.50"
 
+    def test_the_date_the_country_and_the_type_reach_a_new_series(
+        self, answer
+    ) -> None:
+        answer["stamp_type"] = "Sello"
+        creation = Creation(answer, lambda key, name: 9)
+
+        payload = creation.payload(
+            {"name", "date", "country", "stamp_type"}, set()
+        )
+
+        assert payload["issue"]["date"] == "2007-09-10"
+        assert payload["issue"]["country"] == 9
+        assert payload["issue"]["stamp_type"] == 9
+
     def test_unticked_rows_are_left_out(self, answer) -> None:
         payload = Creation(answer).payload({"name"}, set())
 
@@ -486,6 +651,12 @@ class TestTheCreation:
         answer["issue_date"] = None
 
         assert Creation(answer).missing()
+
+    def test_two_emissions_of_one_year_are_not_duplicates(self, series, answer) -> None:
+        """Same name and year, different day: two emissions, two series."""
+        answer["issue_date"] = "2007-09-11"
+
+        assert Creation(answer).duplicate() is None
 
     def test_an_existing_name_and_year_is_a_duplicate(self, series, answer) -> None:
         assert Creation(answer).duplicate() == series["issue"]
@@ -524,6 +695,11 @@ class TestTheScreen:
         research.return_value.research.assert_called_once_with("", "", "7001")
         assert page.context["stage"] == "proposal"
         assert page.context["issue"] == series["issue"]
+
+    def test_the_research_button_says_it_is_working(self, staff_client) -> None:
+        content = staff_client.get(RESEARCH_URL).content.decode()
+
+        assert 'data-busy="Researching…"' in content
 
     def test_a_numeric_batch_line_is_a_code(self, staff_client, series, answer) -> None:
         with patch("datadesk.views.research_api.SeriesResearch") as research:
@@ -583,8 +759,119 @@ class TestTheScreen:
         assert series["stamp"].market_value_mnh == Decimal("2.50")
         assert DataDeskChange.objects.filter(object_id=str(series["issue"].pk)).exists()
 
-    def test_a_research_with_no_match_offers_creation(
+    def test_a_code_with_no_series_offers_creation_not_the_name_match(
         self, staff_client, series, answer
+    ) -> None:
+        answer["stamps"] = [
+            {**answer["stamps"][0], "edifil_code": "8888", "fesofi_code": "8888"}
+        ]
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            research.return_value.emissions.return_value = []
+            page = staff_client.post(
+                RESEARCH_URL, {"code": "8888", "date": "2007"}
+            )
+
+        assert page.context["stage"] == "proposal"
+        assert page.context["candidates"] == []
+        assert page.context.get("creation") is not None
+
+    def test_a_missing_stamp_is_offered_and_created(
+        self, staff_client, series, answer
+    ) -> None:
+        """The panel offers the stamps the series lacks; ticking one creates it."""
+        answer["stamps"] = [
+            {
+                "edifil_code": "0005",
+                "fesofi_code": "0005",
+                "face_value": "1 pta",
+                "description": "Sello verde",
+                "description_source": "llm",
+                "color": "verde",
+                "market_value_mnh": None,
+                "market_value_used": None,
+            }
+        ]
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                RESEARCH_URL, {"name": "castillos", "date": "2007"}
+            )
+
+        assert 'name="new_stamp"' in page.content.decode()
+
+        result = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "apply",
+                "issue": series["issue"].pk,
+                "new_stamp": ["0"],
+            },
+        )
+
+        created = series["issue"].stamps.get(fesofi_code="0005")
+        assert result.context["stage"] == "result"
+        assert created.name == "Castillos"
+        assert created.face_value == "1 pta"
+
+    def test_a_model_that_returns_nothing_says_so(self, staff_client) -> None:
+        """An unusable answer is said, not hidden behind "try again"."""
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.side_effect = ValueError(
+                "Empty response from AI service"
+            )
+            page = staff_client.post(
+                RESEARCH_URL, {"name": "uniformes militares", "date": "1975"}
+            )
+
+        assert page.context["stage"] == "ask"
+        assert "Empty response" in page.context["error"]
+
+    def test_a_title_with_two_emissions_is_said_with_code_buttons(
+        self, staff_client, series, answer
+    ) -> None:
+        emissions = [
+            {"date": "07-ene-75", "code": "2236", "stamps": 5},
+            {"date": "17-jul-75", "code": "2277", "stamps": 5},
+        ]
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            research.return_value.emissions.return_value = emissions
+            page = staff_client.post(
+                RESEARCH_URL, {"name": "castillos", "date": "2007"}
+            )
+
+        content = page.content.decode()
+        assert page.context["emissions"] == emissions
+        assert 'value="2236"' in content
+        assert 'value="2277"' in content
+
+    def test_two_candidates_offer_their_code_and_a_research_button(
+        self, staff_client, series, answer
+    ) -> None:
+        other = Issue.objects.create(
+            year=Year.objects.get(year=2007), name="Castillos", date=date(2007, 5, 5)
+        )
+        Stamp.objects.create(
+            issue=other, name="X", face_value="1", fesofi_code="7100"
+        )
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = {
+                **answer,
+                "stamps": [*answer["stamps"], {"fesofi_code": "7100"}],
+            }
+            page = staff_client.post(
+                RESEARCH_URL, {"name": "castillos", "date": "2007"}
+            )
+
+        content = page.content.decode()
+        assert len(page.context["candidate_rows"]) == 2
+        assert 'value="7001"' in content
+        assert 'value="7100"' in content
+        assert "Research this one" in content
+        assert 'name="code"' in content
+
+    def test_a_research_with_no_match_offers_creation(        self, staff_client, series, answer
     ) -> None:
         answer["issue_name"] = "Serie Nueva"
         answer["issue_date"] = "1999-05-05"

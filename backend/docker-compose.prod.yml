@@ -12,7 +12,7 @@ services:
     # and the only migration step a deployment has.
     command: >
       sh -c "python manage.py migrate --noinput &&
-             exec gunicorn --workers 4 --bind 0.0.0.0:8000 _backend.wsgi:application"
+             exec gunicorn --workers 4 --timeout 120 --bind 0.0.0.0:8000 _backend.wsgi:application"
 
     networks:
       - stamps-network

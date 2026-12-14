@@ -101,6 +101,29 @@ class TestSeries:
 
         assert data["issue_date"] == "1986-11-16"
 
+    def test_a_short_month_and_a_two_digit_year_are_read(self):
+        """The shop writes `17-jul-75`; the model answers ISO (2026-12-14)."""
+        facts = {
+            "serie_info": {**FACTS["serie_info"], "issue_date": "17-jul-75"},
+            "stamps": FACTS["stamps"],
+        }
+        data = result(issue_date="1975-07-17")
+
+        check_support(data, facts)
+
+        assert data["issue_date"] == "1975-07-17"
+
+    def test_a_numeric_date_is_read(self):
+        facts = {
+            "serie_info": {**FACTS["serie_info"], "issue_date": "17/07/1975"},
+            "stamps": FACTS["stamps"],
+        }
+        data = result(issue_date="1975-07-17")
+
+        check_support(data, facts)
+
+        assert data["issue_date"] == "1975-07-17"
+
     def test_a_different_date_is_dropped(self):
         data = result(issue_date="1986-11-17")
 

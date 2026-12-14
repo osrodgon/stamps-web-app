@@ -32,6 +32,7 @@ from typing import Dict, Any, List
 from common.api.messages import Messages
 from common.log.logger import Logger
 from _backend.settings import LLM_BATCH_SIZE
+from ai_api.sources.errors import SourceError
 
 
 class BaseLLMProvider(Logger, ABC):
@@ -116,6 +117,11 @@ class BaseLLMProvider(Logger, ABC):
             # A contract problem (empty answer, JSON that does not parse) keeps
             # its type so the view can answer 422 instead of a generic 500.
             self.log.error(f"Extraction returned something unusable for {name}")
+            raise
+        except SourceError:
+            # A source or the model timed out: the caller says which, and the
+            # time it had, instead of wrapping it as an unknown failure.
+            self.log.error(f"Extraction failed for series {name}")
             raise
         except Exception as e:
             self.log.error(f"Extraction failed for series {name}: {str(e)}")

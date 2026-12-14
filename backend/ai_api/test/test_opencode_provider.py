@@ -171,6 +171,17 @@ class TestFailures:
         assert "403" in str(error.value)
 
     @patch("ai_api.services.opencode_provider.requests.post")
+    def test_a_timeout_names_the_time_it_had(self, post, provider):
+        from ai_api.sources.errors import SourceUnavailable
+
+        post.side_effect = requests.Timeout("read timed out")
+
+        with pytest.raises(SourceUnavailable) as error:
+            provider._single_extract('{"serie_info": {}}')
+
+        assert "30" in str(error.value)
+
+    @patch("ai_api.services.opencode_provider.requests.post")
     def test_a_connection_error_is_wrapped(self, post, provider):
         post.side_effect = requests.ConnectionError("no route to host")
 

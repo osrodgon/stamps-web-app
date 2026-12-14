@@ -34,6 +34,7 @@ from ai_api.sources.errors import (
     SourceError,
     SourceNotAllowed,
     SourceNotFound,
+    SourceUnavailable,
 )
 from ai_api.sources.fesofi import FesofiCatalogue
 from ai_api.sources.filatelia import FilateliaCatalogue
@@ -242,6 +243,30 @@ class PriceResearch(Logger):
 class SeriesResearch(Logger):
     """One research run: from a name and a date to the answer the API returns."""
 
+    def emissions(self, name: str, date: str = "") -> List[dict]:
+        """The emissions the catalogue has under one title, each with its first code.
+
+        It asks the catalogue only — no model — so the batch can turn a line that
+        names a title into one research per emission (2026-12-14). A name that is
+        not found is an empty list, not an error: the research that follows says
+        so with its own message.
+
+        Args:
+            name: The series title.
+            date: The year, when the line carries one.
+
+        Returns:
+            `[{"date", "code", "stamps"}, ...]`, ordered by catalogue code.
+        """
+        catalogue = FesofiCatalogue()
+        try:
+            match = catalogue.identify(name, date)
+        except SourceError:
+            return []
+        if not match.found:
+            return []
+        return catalogue.emissions(match.products or [])
+
     def research(self, name: str = "", date: str = "", code: str = "") -> dict:
         """Research a series and return the answer the response contract speaks.
 
@@ -338,6 +363,21 @@ class SeriesResearch(Logger):
         serie_info = clean_data.get("serie_info") or {}
 
         # The model writes the text from the facts; it is not asked anything else.
+        # It is one call that carries the answer, so it gets what is left of the
+        # budget (up to `AI_MODEL_TIMEOUT`) instead of a source's per-call cap; a
+        # request that runs out of time says so instead of hanging (2026-12-14).
+        try:
+            model_timeout = budget.deadline_for(settings.AI_MODEL_TIMEOUT)
+        except BudgetExpired as error:
+            raise SourceUnavailable(
+                f"The {budget.total:g}s budget ran out before the model could answer."
+            ) from error
+        if model_timeout < 3:
+            raise SourceUnavailable(
+                "The research ran out of time before the model could answer. "
+                "Try again: the sources are cached."
+            )
+        llm_service.set_timeout(model_timeout)
         llm_result = llm_service.series_extract(
             name=serie_info.get("issue_name"),
             date=serie_info.get("issue_date"),

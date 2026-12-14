@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-04)
 
-- Suites: **backend 2.226 · frontend 1.192**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.259 · frontend 1.192**, both green. `manage.py check` and `spectacular` clean.
 - Page sizes changed by the user (2026-12-13): the series screen defaults to **5** per page with
   `5 · 10 · 15 · 30 · 50` in the selector (`CollectionListState.size` follows), and the two
   valuation tabs default to **15** with `10 · 15 · 25 · 50`. The three tests that pinned the old
@@ -41,6 +41,42 @@ maintaining the catalogue by hand.
   (an incomplete year is not an alarm): the menu lists each year as `Complete` in green or
   `N missing` in amber, checks the active one, and choosing it filters the list (choosing it again
   clears). It refreshes after adding or removing series. Backend **2.226** · frontend **1.187**.
+- **Deleting a series keeps the place** (2026-12-14): the workbench reloads the page and filters it
+  was on (`setPage`, not `setData`, which resets remote pagination) and steps back only when the
+  page is left empty; the series workspace walks to the next series of the list it came from (the
+  nav links, filters included), or to the previous one when it was the last. Backend **2.228**.
+- **A research may create the stamps a series lacks, never on its own** (2026-12-14): the panel
+  offers a box per stamp of the answer the series does not have, unticked; applying it creates the
+  row with the answer's data and audit entry, while the batch keeps writing only `ticks()` (empty
+  fields and existing stamps). A research fills `date` from `issue_date`, and a series with no
+  country gets **Spain** (`DEFAULT_COUNTRY`); `stamp_type` is a fact too. The model call is bounded
+  by the remaining budget (90 s, with `AI_MODEL_TIMEOUT` 70 s), not by its own 120 s, and a timeout
+  names the time it had; gunicorn in production runs with `--timeout 120`.
+- **Research series works on what it finds** (2026-12-14): the panel offers the stamps the answer has
+  and the series lacks, and applying a ticked one **creates it** with the answer's data (the batch
+  still never creates); the date is read from `issue_date` (it was looked up as `date` and never
+  offered), `country` (Spain by default) and `stamp_type` are facts like the rest. The model call —
+  the one that carries the answer — is bounded by what is left of the **90 s** budget
+  (`AI_MODEL_TIMEOUT`, 70 s) instead of `OPENCODE_TIMEOUT`'s 120, and a timeout says how long the
+  model had instead of a generic error; a form says it is working (and hides the previous error)
+  while the pipeline runs. Production gunicorn runs with `--timeout 120`. The model reasons before
+  it writes and the reasoning counts against `OPENCODE_MAX_TOKENS` (now 16384): at 8192 a ten-stamp
+  series came back empty, all tokens spent thinking. `check_support` reads the shop's dates
+  (`17-jul-75`, `17/07/1975`), which it dropped before, and a store term that carries a later
+  emission under the same title ("Uniformes militares" 1975: 2236–2240 and 2277–2281) keeps only
+  the **first code's date group**, so the codes of the other series do not travel with it. Two
+  series of one year with one name are shown with **date and first code**, each with a
+  **Research this one** button that sends that code; the batch names them with their codes. A code
+  picks its own emission date too. A syntax error in a DataDesk script silences the page (the batch
+  form submitted natively and wiped the list), so `test_layout` now runs `node --check` on every
+  script. A batch line that names two series of one year and name is **skipped before spending**,
+  naming both with their codes (one line is one series). A store title that holds more than one
+  emission **expands**: the batch asks the catalogue (no model) and researches each emission by its
+  first code, and the single page says the emissions with a code button each (`SeriesResearch.
+  emissions`, `FesofiCatalogue.emissions`). A research **asked by code does not fall back to the
+  name** (`SeriesMatch(allow_name=False)`): a code no series carries is a series to create, not the
+  one the title happens to hit; and a creation's duplicate check uses the **date**, so two emissions
+  of one year are two series. Backend **2.259**.
 - **New in the tree**: the **collection valuation** (the band on the condition-aware value, the
   collapsed bar and the two screens for the series and the stamps), **adding a series with its copies**
   (condition, location, quantity and the face-value price chosen once in the add dialog, times the
