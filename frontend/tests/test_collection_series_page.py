@@ -93,15 +93,24 @@ class TestConstruction(PageTest):
         assert view.header.center_area.controls == [view._crumbs]
 
     def test_the_add_action_lives_in_the_header(self, view) -> None:
-        action = view.header.right_area.controls[0]
+        action = view.header.right_area.controls[-1]
 
         assert isinstance(action, IconButton)
         assert action.content.icon == ft.Icons.ADD
         assert action.tooltip == _("collections.add_stamps_action")
         assert action.on_click == view._open_add_dialog
 
-    def test_the_paginator_offers_15_30_and_50(self, view):
+    def test_the_years_menu_sits_beside_the_add_action(self, view) -> None:
+        menu = view.header.right_area.controls[0]
+
+        assert isinstance(menu, ft.PopupMenuButton)
+        assert menu is view._years_menu
+        assert menu.visible is False
+
+    def test_the_paginator_offers_five_to_fifty(self, view):
         assert [option.key for option in view._pagination._dropdown.options] == [
+            "5",
+            "10",
             "15",
             "30",
             "50",
@@ -550,7 +559,8 @@ class TestKeyboard(PageTest):
 
     def test_the_last_page_has_nothing_after_it(self, view) -> None:
         view._total = 25
-        view._page_number = 2
+        view._page_size = 5
+        view._page_number = 5
 
         view._on_key(self.key("]"))
 
@@ -638,17 +648,151 @@ class TestKeyboard(PageTest):
 
 
 class TestAfterAdd(PageTest):
-    """The band is refreshed with the rows after adding stamps."""
+    """The band and the years are refreshed with the rows after adding stamps."""
 
-    def test_it_reloads_the_collection_and_the_series(self, view) -> None:
+    def test_it_reloads_the_collection_the_years_and_the_series(self, view) -> None:
         view.main_page.run_task.reset_mock()
 
         view._after_add(3, 0)
 
         tasks = [call.args[0] for call in view.main_page.run_task.call_args_list]
-        assert len(tasks) == 2
+        assert len(tasks) == 3
         assert view._load_collection in tasks
+        assert view._load_years in tasks
         assert view.load_series in tasks
+
+
+class TestYears(PageTest):
+    """The header's years menu says whether a year is complete (2026-12-14)."""
+
+    @staticmethod
+    def years_response(years: list) -> MagicMock:
+        """The answer of the years endpoint."""
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {"data": {"years": years}}
+        return response
+
+    async def test_the_years_reach_the_header_menu(self, view) -> None:
+        view._collection_service.get_years = AsyncMock(
+            return_value=self.years_response(
+                [
+                    {"year": 1975, "series": 22, "owned": 20},
+                    {"year": 1976, "series": 27, "owned": 27},
+                ]
+            )
+        )
+
+        await view._load_years()
+
+        assert view._years_menu.visible is True
+        assert len(view._years_menu.items) == 2
+        assert view._years_menu.items[0].checked is False
+        assert view._years_menu.items[1].checked is False
+
+    async def test_the_badge_is_not_needed(self, view) -> None:
+        """The menu is a door, not an alarm: no badge over the calendar."""
+        view._collection_service.get_years = AsyncMock(
+            return_value=self.years_response(
+                [
+                    {"year": 1975, "series": 22, "owned": 20},
+                    {"year": 1976, "series": 27, "owned": 27},
+                ]
+            )
+        )
+
+        await view._load_years()
+
+        assert view._years_menu.badge is None
+        assert view._years_menu.tooltip == "1 of 2 years complete"
+
+    async def test_no_years_hides_the_menu(self, view) -> None:
+        view._collection_service.get_years = AsyncMock(
+            return_value=self.years_response([])
+        )
+
+        await view._load_years()
+
+        assert view._years_menu.visible is False
+
+    async def test_a_failed_read_hides_the_menu(self, view) -> None:
+        view._collection_service.get_years = AsyncMock(return_value=None)
+
+        await view._load_years()
+
+        assert view._years_menu.visible is False
+
+    async def test_the_active_year_is_checked(self, view) -> None:
+        view._from_year.value = "1976"
+        view._to_year.value = "1976"
+        view._collection_service.get_years = AsyncMock(
+            return_value=self.years_response(
+                [
+                    {"year": 1975, "series": 22, "owned": 20},
+                    {"year": 1976, "series": 27, "owned": 27},
+                ]
+            )
+        )
+
+        await view._load_years()
+
+        assert view._years_menu.items[1].checked is True
+
+    def test_choosing_a_year_from_the_menu_filters_the_list(self, view) -> None:
+        view.main_page.run_task.reset_mock()
+
+        view._on_year_select(1976)
+
+        assert view._from_year.value == "1976"
+        assert view._to_year.value == "1976"
+        assert view._year_filter == "1976-1976"
+        assert view._page_number == 1
+        tasks = [call.args[0] for call in view.main_page.run_task.call_args_list]
+        assert view.load_series in tasks
+
+    def test_choosing_the_active_year_clears_it(self, view) -> None:
+        view._from_year.value = "1976"
+        view._to_year.value = "1976"
+
+        view._on_year_select(1976)
+
+        assert view._from_year.value == ""
+        assert view._to_year.value == ""
+
+    async def test_a_menu_item_selects_its_year(self, view) -> None:
+        view._collection_service.get_years = AsyncMock(
+            return_value=self.years_response(
+                [
+                    {"year": 1975, "series": 22, "owned": 20},
+                    {"year": 1976, "series": 27, "owned": 27},
+                ]
+            )
+        )
+        await view._load_years()
+        view.main_page.run_task.reset_mock()
+
+        view._years_menu.items[0].on_click(None)
+
+        assert view._from_year.value == "1975"
+        tasks = [call.args[0] for call in view.main_page.run_task.call_args_list]
+        assert view.load_series in tasks
+
+    def test_clearing_the_year_empties_the_boxes(self, view) -> None:
+        view._on_year_select(None)
+
+        assert view._from_year.value == ""
+        assert view._to_year.value == ""
+        assert view._year_filter == ""
+
+    def test_one_year_is_the_year_both_boxes_name(self, view) -> None:
+        view._from_year.value = "1976"
+        view._to_year.value = "1976"
+
+        assert view._single_year() == 1976
+
+        view._to_year.value = "1980"
+
+        assert view._single_year() is None
 
 
 class TestCompletion(PageTest):

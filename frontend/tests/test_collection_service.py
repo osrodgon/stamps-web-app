@@ -69,6 +69,22 @@ class TestGetCollections(ServiceTest):
         assert "payload" not in self.call_of(mock_request)
 
 
+class TestGetYears(ServiceTest):
+    """The years of a collection are a GET with the token."""
+
+    async def test_it_calls_the_years_url(self, service, response):
+        with patch.object(
+            service, "_make_request", new_callable=AsyncMock, return_value=response
+        ) as mock_request:
+            result = await service.get_years(7)
+
+        call = self.call_of(mock_request)
+        assert result is response
+        assert call["request_type"] == service.GET
+        assert call["url"] == f"{URLs.Backend.collections}7/years/"
+        assert call["headers"] == {"Authorization": f"JWT {TOKEN}"}
+
+
 class TestCreateCollection(ServiceTest):
     """Creating sends the name and nothing else."""
 

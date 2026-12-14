@@ -117,6 +117,8 @@ USER_VIEWS = [
     "CollectionIssueDetailView",
     "CollectionCatalogueIssuesView",
     "CollectionCatalogueIssueDetailView",
+    "CollectionCatalogueYearView",
+    "CollectionYearsView",
     "CollectionIssueItemsView",
     "CollectionItemsBulkView",
     "CollectionValuationView",

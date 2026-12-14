@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-03): **backend 2.206 · frontend 1.154**. The tree is uncommitted.
+Suites at the last run (2026-12-14): **backend 2.226 · frontend 1.192**. The tree is uncommitted.
 
 ---
 
@@ -384,6 +384,38 @@ stamp names open the series detail, which carries a `Valuation` crumb and `Esc` 
 series columns flex 2:3 with ellipsis on long names, and only the table scrolls (with
 `PAGE_SCROLL_GUTTER`). V9 removed `CollectionValuationCard` and its 17 tests, deleted the mockups
 and archived the plan (`archive/collection-valuation-screens-plan.md`). Frontend **1,154**.
+
+And the **add-series dialog fixed** (2026-12-13): the unfolded stamps are cached by series id, the
+list is read as `20 × pages` in one replacing request (no duplicated rows, no stale "not added"
+figures after a write), a toggle repaints one row and the year is counted once. The stamps of an
+unfolded series are a wrapping `Row` of keyed cards (the nested `GridView` clipped a one-stamp
+card and repeated another's), both lists are built eagerly, and each paint swaps them for a new
+control (refilling the same `ListView` left a three-stamp preview with five rows). 14 tests,
+frontend **1.168**.
+
+And the **year added with its copies' values** (2026-12-13): `GET /collections/<pk>/catalogue/
+years/<year>/` reads a year's stamps with `item` in three queries, and the dialog's values step
+serves a series or a year — condition, location, quantity, paid price from each face value, the
+count and the 500-stamp cap; the bulk writes the prices and dates each copy at the first day of the
+quarter after its series. Backend **2.215** · frontend **1.175**.
+
+And the **collage of first, middle and last** (2026-12-14): the overview card's covers take one
+stamp from the first series, one from the middle (`n // 2`) and one from the last, skipping the
+series that are not stamps (blocks, carnets, premium sheets, philatelic sets, school
+correspondence; untyped series count as stamps). 3 tests, backend **2.219**.
+
+And the **years menu** (2026-12-14): `GET /collections/<pk>/years/` says, for each year the
+collection touches, how many of its series it holds (one query); a calendar menu in the series
+header lists them as `Complete` / `N missing`, with no badge (an incomplete year is an indicator,
+not a warning); a year filters the list and the active year clears it, and the menu refreshes after
+adds and removals. Backend **2.226** · frontend **1.187**.
+
+And the **page-size selector fixed** (2026-12-14): `TablePagination` was wired to `on_text_change`,
+which never fires on a dropdown choice in Flet 0.84, so changing the size did nothing on the series,
+the two valuation tabs and the admin's table. It now listens to `on_select` and reads the key from
+`event.data`; and since Flet's Material 3 dropdown clipped the value at the old 50px (the page only
+widened it after a choice, so the size looked blank until changed), the field starts at its full
+width. Frontend **1.192**.
 
 ### Platform, data and deployment (2026-11-27 → 2026-11-30)
 

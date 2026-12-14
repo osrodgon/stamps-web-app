@@ -72,9 +72,9 @@ class CollectionValuationPage(StandardPage):
     """
 
     MODES: tuple[str, str] = ("series", "stamps")
-    SERIES_PAGE_SIZE: int = 10
-    STAMPS_PAGE_SIZE: int = 25
-    PAGE_SIZES: tuple[int, ...] = (10, 25, 50)
+    SERIES_PAGE_SIZE: int = 15
+    STAMPS_PAGE_SIZE: int = 15
+    PAGE_SIZES: tuple[int, ...] = (10, 15, 25, 50)
 
     def __init__(
         self,

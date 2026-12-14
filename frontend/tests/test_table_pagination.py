@@ -179,6 +179,23 @@ class TestOptionsAndLabel:
             "100",
         ]
 
+    def test_the_selector_starts_on_the_page_size(self) -> None:
+        pagination = TablePagination(page=1, page_size=15, total=65)
+
+        assert pagination._dropdown.value == "15"
+        assert "15" in [option.key for option in pagination._dropdown.options]
+
+    def test_the_selector_starts_wide_enough_to_show_it(self) -> None:
+        """The M3 field clipped the value at the old 50px (2026-12-14)."""
+        pagination = TablePagination(page=1, page_size=15, total=65)
+
+        assert pagination._dropdown.width >= 70
+
+    def test_a_three_digit_size_widens_the_selector(self) -> None:
+        pagination = TablePagination(page=1, page_size=100, total=65)
+
+        assert pagination._dropdown.width > 70
+
     def test_the_caller_can_choose_the_sizes(self) -> None:
         pagination = TablePagination(
             page=1, page_size=15, total=65, page_size_options=[15, 30, 50]
@@ -229,6 +246,27 @@ class TestCallbacks:
 
         await asyncio.wait_for(called.wait(), timeout=1)
 
+
+    def test_the_selector_listens_to_the_selection_event(self) -> None:
+        """Flet 0.84 fires `on_select`; `on_text_change` is the text input."""
+        pagination = TablePagination(page=1, page_size=15, total=60)
+
+        assert pagination._dropdown.on_select == pagination._on_dropdown_change
+        assert pagination._dropdown.on_text_change is None
+
+    def test_the_key_in_the_event_data_is_the_choice(self) -> None:
+        callback = MagicMock()
+        pagination = TablePagination(
+            page=1, page_size=15, total=60, on_page_size_change=callback
+        )
+        pagination.update = MagicMock()
+        event = MagicMock()
+        event.data = "50"
+        event.control.value = "15"
+
+        pagination._on_dropdown_change(event)
+
+        callback.assert_called_once_with(50)
 
     def test_an_echo_of_the_current_size_is_not_a_choice(self) -> None:
         """Mounting the paginator reports its own size; that must not reload."""

@@ -31,7 +31,7 @@ class CollectionListState:
     sort: str = "date_asc"
     completion: str = "all"
     page: int = 1
-    size: int = 15
+    size: int = 5
 
     @classmethod
     def from_route(cls, route: Optional[str]) -> "CollectionListState":
@@ -59,7 +59,7 @@ class CollectionListState:
             sort=first("sort", "date_asc"),
             completion=first("completion", "all"),
             page=_positive(first("page", "1"), 1),
-            size=_positive(first("size", "15"), 15),
+            size=_positive(first("size", "5"), 5),
         )
 
     @classmethod

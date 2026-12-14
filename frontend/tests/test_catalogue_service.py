@@ -118,6 +118,21 @@ class TestDetail(ServiceTest):
         )
         assert call["headers"] == {"Authorization": f"JWT {TOKEN}"}
 
+    async def test_it_calls_the_catalogue_year_url(self, service, response):
+        with patch.object(
+            service, "_make_request", new_callable=AsyncMock, return_value=response
+        ) as mock_request:
+            result = await service.get_year(7, 1976)
+
+        call = self.call(mock_request)
+
+        assert result is response
+        assert call["request_type"] == service.GET
+        assert call["url"] == (
+            f"{URLs.Backend.collections}7/catalogue/years/1976/"
+        )
+        assert call["headers"] == {"Authorization": f"JWT {TOKEN}"}
+
 
 class TestAdds(ServiceTest):
     """The three scopes differ only in the body; the endpoint is one."""
@@ -184,6 +199,32 @@ class TestAdds(ServiceTest):
 
         assert call["request_type"] == service.POST
         assert call["payload"] == {"scope": "year", "year": 1852}
+
+    async def test_adding_a_year_sends_the_values_the_copies_share(
+        self, service, response
+    ):
+        with patch.object(
+            service, "_make_request", new_callable=AsyncMock, return_value=response
+        ) as mock_request:
+            await service.add_year(
+                7,
+                1976,
+                condition_type=1,
+                location=2,
+                quantity=3,
+                prices={10: "0.018"},
+            )
+
+        call = self.call(mock_request)
+
+        assert call["payload"] == {
+            "scope": "year",
+            "year": 1976,
+            "condition_type": 1,
+            "location": 2,
+            "quantity": 3,
+            "prices": {"10": "0.018"},
+        }
 
 
 class TestAnswers(ServiceTest):

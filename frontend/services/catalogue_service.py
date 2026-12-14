@@ -25,6 +25,7 @@ class CatalogueService(BaseService):
     Public methods:
         search_issues: One page of the catalogue, with what the collection owns.
         get_issue:     One series of the catalogue, with `item` or None per stamp.
+        get_year:      Every stamp of a year, with `item` or None per stamp.
         add_stamps:    Add some stamps of the catalogue by id.
         add_issue:     Add every stamp of a series.
         add_year:      Add every stamp of a year.
@@ -113,6 +114,29 @@ class CatalogueService(BaseService):
             headers=self._auth_headers,
         )
 
+    async def get_year(
+        self, collection_id: int, year: int
+    ) -> requests.Response | None:
+        """Fetch every stamp of a year, owned or not.
+
+        Args:
+            collection_id: the collection the copies would go into.
+            year: the emission year to read.
+
+        Returns:
+            Raw requests.Response with `year`, `stamps` and `summary`, or None on
+            a network error.
+        """
+        url = (
+            f"{URLs.Backend.collections}{collection_id}"
+            f"/catalogue/years/{year}/"
+        )
+        return await self._make_request(
+            request_type=self.GET,
+            url=url,
+            headers=self._auth_headers,
+        )
+
     async def add_stamps(
         self, collection_id: int, stamp_ids: list[int]
     ) -> requests.Response | None:
@@ -154,7 +178,63 @@ class CatalogueService(BaseService):
             Raw requests.Response (201 with the counts), or None on a network
             error.
         """
-        body: dict = {"scope": "issue", "issue": issue_id}
+        body = self.__with_values(
+            {"scope": "issue", "issue": issue_id},
+            condition_type=condition_type,
+            location=location,
+            quantity=quantity,
+            prices=prices,
+        )
+        return await self.__add(collection_id, body)
+
+    async def add_year(
+        self,
+        collection_id: int,
+        year: int,
+        *,
+        condition_type: int | None = None,
+        location: int | None = None,
+        quantity: int | None = None,
+        prices: dict[int, str] | None = None,
+    ) -> requests.Response | None:
+        """Add every stamp of a year, with the values its copies share.
+
+        Args:
+            collection_id: the collection the copies go into.
+            year: the emission year whose stamps are added.
+            condition_type: the id of the condition every copy gets, if chosen.
+            location: the id of the location every copy gets, if chosen.
+            quantity: how many of each stamp, when it is not the model's 1.
+            prices: the paid price of each stamp by id, already in euros.
+
+        Returns:
+            Raw requests.Response (201 with the three counts), or None on a
+            network error.
+        """
+        body = self.__with_values(
+            {"scope": "year", "year": year},
+            condition_type=condition_type,
+            location=location,
+            quantity=quantity,
+            prices=prices,
+        )
+        return await self.__add(collection_id, body)
+
+    @staticmethod
+    def __with_values(
+        body: dict,
+        *,
+        condition_type: int | None,
+        location: int | None,
+        quantity: int | None,
+        prices: dict[int, str] | None,
+    ) -> dict:
+        """Add the values the copies share to the body of the scope.
+
+        A series and a year share the same values and the same endpoint, so the
+        keys are written once here: the series and the year differ only in the key
+        that names the scope.
+        """
         if condition_type is not None:
             body["condition_type"] = condition_type
         if location is not None:
@@ -165,22 +245,7 @@ class CatalogueService(BaseService):
             body["prices"] = {
                 str(stamp_id): price for stamp_id, price in prices.items()
             }
-        return await self.__add(collection_id, body)
-
-    async def add_year(
-        self, collection_id: int, year: int
-    ) -> requests.Response | None:
-        """Add every stamp of a year of the catalogue.
-
-        Args:
-            collection_id: the collection the copies go into.
-            year: the emission year whose stamps are added.
-
-        Returns:
-            Raw requests.Response (201 with the three counts), or None on a
-            network error.
-        """
-        return await self.__add(collection_id, {"scope": "year", "year": year})
+        return body
 
     async def __add(
         self, collection_id: int, payload: dict

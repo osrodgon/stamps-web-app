@@ -49,15 +49,13 @@ from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
 #: The status codes that mean the write happened.
 SUCCESS = (200, 201)
 FORBIDDEN = 403
-#: The cap of the endpoint; over it the answer is a 400 and nothing is written.
-TOO_MANY = 400
 #: How long the dialog waits after a keystroke before asking the catalogue.
 DEBOUNCE_DELAY = 0.3
 #: Series per request. A year can hold more than a dialog should list at once.
 PAGE_SIZE = 20
-#: From this many stamps on, adding a whole year asks first. A series is
-#: confirmed in its own step, which already shows what it will create.
-CONFIRM_ABOVE = 20
+#: The most stamps one write may carry, the endpoint's cap: over it, nothing is
+#: written. A year can reach it, so the step says so before the write.
+MAX_STAMPS = 500
 #: How many stamps the values step lists. The write still covers the whole scope:
 #: a series of 400 is reviewed from its count and a sample, not from 400 rows.
 PREVIEW_LIMIT = 100
@@ -99,22 +97,37 @@ class AddStampsDialog(BaseUI):
         self._lang: str = get_language()
 
         self._dialog: Optional[ft.AlertDialog] = None
-        self._confirm: Optional[ft.AlertDialog] = None
 
         #: What the search found, in the order it came.
         self._issues: list[dict] = []
-        self._page: int = 1
+        #: How many pages of twenty the list shows, asked for together on a reload.
+        self._pages: int = 1
         self._has_more: bool = False
         #: Stamps of the year the footer offers, or None when no single year is set.
         self._year: Optional[int] = None
         self._year_stamps: Optional[int] = None
+        #: The stamps each year has, counted once per year.
+        self._year_counts: dict[int, int] = {}
 
         self._name_task: Optional[asyncio.Task] = None
         self._year_task: Optional[asyncio.Task] = None
-        self._detail_tasks: dict[int, asyncio.Task] = {}
+        #: The stamps of each series by id, apart from the rows: a reload must not
+        #: lose an unfolded series, nor paint it twice from two stale rows.
+        self._details: dict[int, dict] = {}
+        #: The series whose stamps are shown, by id.
+        self._open_ids: set[int] = set()
+        #: The series whose stamps are being read, so a double click asks once.
+        self._pending_ids: set[int] = set()
+        #: The rows on screen by series id, to repaint one without the others.
+        self._rows: dict[int, ft.Column] = {}
 
-        #: The values step: the series being added and the copies it will create.
+        #: The values step: a series or a year, and the copies it will create.
+        self._values_scope: str = "issue"
         self._values_issue: Optional[dict] = None
+        self._values_year: Optional[int] = None
+        #: The stamps of the year being added, owned or not, for the cap.
+        self._year_total: int = 0
+        self._year_owned: int = 0
         self._values_stamps: list[dict] = []
         self._values_prices: dict[int, Optional[Decimal]] = {}
         self._values_use_face: bool = True
@@ -143,6 +156,9 @@ class AddStampsDialog(BaseUI):
             spacing=8,
             padding=ft.Padding.only(right=10),
             expand=True,
+            #: The rows are replaced in place when a series unfolds; building them
+            #: on demand made the client keep an old row (or paint it twice).
+            build_controls_on_demand=False,
         )
         #: The list is bounded so a page of twenty does not push the actions away,
         #: and padded so the floating scrollbar does not paint over the rows.
@@ -237,6 +253,13 @@ class AddStampsDialog(BaseUI):
             spacing=2,
             height=250,
             padding=ft.Padding.only(right=8),
+            build_controls_on_demand=False,
+        )
+        #: The preview list is swapped for a new control on every render: refilling
+        #: the same `ListView` left stale rows on the client (a three-stamp series
+        #: came back with five).
+        self._values_list_box: ft.Container = ft.Container(
+            height=250, content=self._values_list
         )
         self._values_more: ft.Text = ft.Text(
             "", size=FONT_SIZE_XS, color=GREY_700, visible=False
@@ -275,7 +298,7 @@ class AddStampsDialog(BaseUI):
                 self._values_face,
                 self._values_note,
                 self._values_header,
-                self._values_list,
+                self._values_list_box,
                 self._values_more,
                 self._values_error,
                 ft.Row(
@@ -414,18 +437,26 @@ class AddStampsDialog(BaseUI):
 
     async def _search(self) -> None:
         """Read the first page of what the filters name."""
-        self._page = 1
+        self._pages = 1
         self._error.visible = False
         await self.load()
 
-    async def load(self) -> None:
-        """Fetch the current page and paint it."""
+    async def load(self) -> bool:
+        """Fetch what the filters name and replace the list with it.
+
+        The list asks for `20 × pages` series in one request instead of appending
+        a page to what it already paints: a reload after a write cannot then keep
+        stale rows — or the same series twice — from the list it had before.
+
+        Returns:
+            True when the list was painted, False on a refusal or a network error.
+        """
         self._year = self.year_of(self._from_field.value, self._to_field.value)
 
         response = await self._service.search_issues(
             self._collection_id,
-            page=self._page,
-            page_size=PAGE_SIZE,
+            page=1,
+            page_size=PAGE_SIZE * self._pages,
             name=(self._name_field.value or "").strip(),
             year=self.year_filter(self._from_field.value, self._to_field.value),
             sort_by="date",
@@ -434,33 +465,39 @@ class AddStampsDialog(BaseUI):
 
         if response is None or response.status_code not in (200, FORBIDDEN):
             self.__show_error(_("collections.load_failed"))
-            return
+            return False
         if response.status_code == FORBIDDEN:
             self._forbidden()
-            return
+            return False
 
         data = response.json().get("data") or {}
-        issues = data.get("issues") or []
-        pagination = data.get("pagination") or {}
-        self._has_more = bool(pagination.get("has_more"))
-        self._issues = issues if self._page == 1 else self._issues + issues
+        self._issues = data.get("issues") or []
+        self._has_more = bool((data.get("pagination") or {}).get("has_more"))
 
         await self.__count_year()
         self._render()
         self.__update_year_action()
+        return True
 
     async def __count_year(self) -> None:
         """How many stamps the year the boxes name has, if they name one.
 
         The page in hand is filtered (and a page of twenty), so it cannot answer
         that: the year is asked on its own, with `pageSize=0` and no name filter,
-        and its `total_stamps` are added up. One request, only when a year is set.
+        and its `total_stamps` are added up. One request per year: the answer does
+        not change while the dialog is open.
         """
         if self._year is None:
             self._year_stamps = None
             return
+        if self._year not in self._year_counts:
+            if not await self.__read_year(self._year):
+                self._year_stamps = None
+                return
+        self._year_stamps = self._year_counts[self._year]
 
-        year = self._year
+    async def __read_year(self, year: int) -> bool:
+        """Ask how many stamps a year has and keep the answer."""
         response = await self._service.search_issues(
             self._collection_id,
             page=1,
@@ -471,20 +508,48 @@ class AddStampsDialog(BaseUI):
             order="asc",
         )
         if response is None or response.status_code != 200:
-            self._year_stamps = None
-            return
+            return False
 
         rows = (response.json().get("data") or {}).get("issues") or []
-        self._year_stamps = sum(
+        self._year_counts[year] = sum(
             int(issue.get("total_stamps") or 0) for issue in rows
         )
+        return True
 
     def _render(self) -> None:
-        """Paint the rows and the empty state."""
-        self._results.controls = [self.__row(issue) for issue in self._issues]
+        """Paint the rows and the empty state.
+
+        A new `ListView` each time, as with the preview: refilling the one on
+        screen left the client's old rows behind after a search or a write.
+        """
+        self._rows = {}
+        for issue in self._issues:
+            self._rows[int(issue.get("id") or 0)] = self.__row(issue)
+        self._results = ft.ListView(
+            controls=[
+                self._rows[int(issue.get("id") or 0)]
+                for issue in self._issues
+            ],
+            spacing=8,
+            padding=ft.Padding.only(right=10),
+            expand=True,
+            build_controls_on_demand=False,
+        )
+        self._results_box.content = self._results
         self._empty.visible = not self._issues
         self._load_more.visible = self._has_more
         self.page.update()
+
+    def _paint_row(self, issue_id: int) -> None:
+        """Repaint one row where it sits, leaving the rest of the list alone."""
+        for index, issue in enumerate(self._issues):
+            if int(issue.get("id") or 0) != issue_id:
+                continue
+            row = self.__row(issue)
+            self._rows[issue_id] = row
+            self._results.controls[index] = row
+            self.page.update()
+            return
 
     @staticmethod
     def year_filter(from_value: Optional[str], to_value: Optional[str]) -> str:
@@ -523,11 +588,12 @@ class AddStampsDialog(BaseUI):
         return int(text)
 
     async def _load_next(self, event: ft.ControlEvent) -> None:
-        """Append the next page of the search."""
+        """Show one more page of twenty, replacing the list with all of them."""
         if not self._has_more:
             return
-        self._page += 1
-        await self.load()
+        self._pages += 1
+        if not await self.load():
+            self._pages -= 1
 
     # ------------------------------------------------------------------
     # One row of the catalogue
@@ -538,7 +604,8 @@ class AddStampsDialog(BaseUI):
         total = int(issue.get("total_stamps") or 0)
         owned = int(issue.get("owned_stamps") or 0)
         missing = max(0, total - owned)
-        expanded = issue.get("id") in self._expanded_ids()
+        issue_id = int(issue.get("id") or 0)
+        expanded = issue_id in self._open_ids
 
         controls: list[ft.Control] = [
             ft.Container(
@@ -574,16 +641,13 @@ class AddStampsDialog(BaseUI):
             )
         ]
         if expanded:
-            controls.append(self.__stamps(issue))
-        return ft.Column(controls=controls, spacing=6, tight=True)
-
-    def _expanded_ids(self) -> set[int]:
-        """The series whose stamp list is open."""
-        return {
-            int(issue.get("id") or 0)
-            for issue in self._issues
-            if issue.get("detail") is not None
-        }
+            controls.append(self.__stamps(issue_id))
+        return ft.Column(
+            controls=controls,
+            spacing=6,
+            tight=True,
+            key=f"issue-{issue_id}",
+        )
 
     def __cover(self, issue: dict) -> ft.Container:
         """The series' picture, or the plate."""
@@ -685,28 +749,29 @@ class AddStampsDialog(BaseUI):
             expand=False,
         )
 
-    def __stamps(self, issue: dict) -> ft.Control:
-        """The stamps of an unfolded series, one card each."""
-        detail = issue.get("detail") or {}
+    def __stamps(self, issue_id: int) -> ft.Control:
+        """The stamps of an unfolded series, one card each.
+
+        A wrapping row, not a `GridView`: that grid is a scrollable of its own
+        inside the list that already scrolls, and its fixed height clipped the
+        cards — a card of one stamp could paint nothing of itself. The row lays
+        every card out and the list takes the scroll.
+        """
+        detail = self._details.get(issue_id) or {}
         stamps = detail.get("stamps") or []
-        return ft.GridView(
+        return ft.Row(
             controls=[self.__stamp(stamp) for stamp in stamps],
-            runs_count=5,
+            wrap=True,
             spacing=10,
             run_spacing=10,
-            height=self.__stamps_height(len(stamps)),
         )
-
-    @staticmethod
-    def __stamps_height(count: int) -> int:
-        """The height of the unfolded grid, so the dialog does not jump."""
-        rows = max(1, (count + 4) // 5)
-        return rows * 150
 
     def __stamp(self, stamp: dict) -> ft.Control:
         """One stamp: plate, name, face value and colour, and its action."""
         owned = stamp.get("item") is not None
         return ft.Container(
+            key=f"stamp-{int(stamp.get('id') or 0)}",
+            width=156,
             bgcolor=ft.Colors.WHITE,
             border=ft.Border.all(1, ROW_BORDER),
             border_radius=CARD_BORDER_RADIUS,
@@ -775,14 +840,25 @@ class AddStampsDialog(BaseUI):
 
     async def _toggle(self, issue: dict) -> None:
         """Open or close the stamps of one series, reading them the first time."""
-        if issue.get("detail") is not None:
-            issue["detail"] = None
-            self._render()
+        issue_id = int(issue.get("id") or 0)
+        if issue_id in self._open_ids:
+            self._open_ids.discard(issue_id)
+            self._paint_row(issue_id)
+            return
+        if issue_id in self._details:
+            self._open_ids.add(issue_id)
+            self._paint_row(issue_id)
+            return
+        if issue_id in self._pending_ids:
             return
 
-        response = await self._service.get_issue(
-            self._collection_id, int(issue.get("id") or 0)
-        )
+        self._pending_ids.add(issue_id)
+        try:
+            response = await self._service.get_issue(
+                self._collection_id, issue_id
+            )
+        finally:
+            self._pending_ids.discard(issue_id)
         if response is None or response.status_code not in (200, FORBIDDEN):
             self.__show_error(_("collections.load_failed"))
             return
@@ -790,14 +866,22 @@ class AddStampsDialog(BaseUI):
             self._forbidden()
             return
 
+        self._details[issue_id] = self.__detail(response)
+        self._open_ids.add(issue_id)
+        self._paint_row(issue_id)
+
+    @staticmethod
+    def __detail(response) -> dict:
+        """The series payload, with the issue's year on every stamp.
+
+        The stamp payload carries no year, and the picture is `<year>/<code>`:
+        the detail's issue is where it comes from, as the series screen does.
+        """
         detail = response.json().get("data") or {}
-        # The stamp payload carries no year, and the picture is `<year>/<code>`:
-        # the detail's issue is where it comes from, as the series screen does.
         year = (detail.get("issue") or {}).get("year")
         for stamp in detail.get("stamps") or []:
             stamp["issue_year"] = year
-        issue["detail"] = detail
-        self._render()
+        return detail
 
     # ------------------------------------------------------------------
     # Writing
@@ -813,14 +897,17 @@ class AddStampsDialog(BaseUI):
 
     async def _open_values(self, issue: dict) -> None:
         """Read the series and show the values its copies will share."""
+        issue_id = int(issue.get("id") or 0)
+        self._values_scope = "issue"
         self._values_issue = issue
+        self._values_year = None
         self._values_error.visible = False
         await self._ensure_references()
 
-        detail = issue.get("detail")
+        detail = self._details.get(issue_id)
         if detail is None:
             response = await self._service.get_issue(
-                self._collection_id, int(issue.get("id") or 0)
+                self._collection_id, issue_id
             )
             if response is None or response.status_code not in (200, FORBIDDEN):
                 self.__show_error(_("collections.load_failed"))
@@ -828,23 +915,48 @@ class AddStampsDialog(BaseUI):
             if response.status_code == FORBIDDEN:
                 self._forbidden()
                 return
-            detail = response.json().get("data") or {}
-            year = (detail.get("issue") or {}).get("year")
-            for stamp in detail.get("stamps") or []:
-                stamp["issue_year"] = year
-            issue["detail"] = detail
+            detail = self.__detail(response)
+            self._details[issue_id] = detail
 
-        missing = [
-            stamp
-            for stamp in detail.get("stamps") or []
-            if stamp.get("item") is None
+        self.__prepare_values(detail.get("stamps") or [])
+
+    async def _open_year_values(self, year: int) -> None:
+        """Read the year and show the values its copies will share."""
+        self._values_scope = "year"
+        self._values_issue = None
+        self._values_year = year
+        self._year_total = 0
+        self._year_owned = 0
+        self._values_error.visible = False
+        await self._ensure_references()
+
+        response = await self._service.get_year(self._collection_id, year)
+        if response is None or response.status_code not in (200, FORBIDDEN):
+            self.__show_error(_("collections.load_failed"))
+            return
+        if response.status_code == FORBIDDEN:
+            self._forbidden()
+            return
+
+        data = response.json().get("data") or {}
+        stamps = data.get("stamps") or []
+        for stamp in stamps:
+            stamp["issue_year"] = year
+        summary = data.get("summary") or {}
+        self._year_total = int(summary.get("total") or len(stamps))
+        self._year_owned = int(summary.get("owned") or 0)
+        self.__prepare_values(stamps)
+
+    def __prepare_values(self, stamps: list[dict]) -> None:
+        """Keep the missing stamps and their prices, and show the step."""
+        self._values_stamps = [
+            stamp for stamp in stamps if stamp.get("item") is None
         ]
-        self._values_stamps = missing
         self._values_prices = {
             int(stamp.get("id") or 0): Money.from_face_value(
                 stamp.get("face_value") or ""
             )
-            for stamp in missing
+            for stamp in self._values_stamps
         }
         self._render_values()
         if self._dialog is not None:
@@ -900,9 +1012,12 @@ class AddStampsDialog(BaseUI):
         self.page.run_task(self._write_values, event)
 
     async def _write_values(self, event: Optional[ft.ControlEvent] = None) -> None:
-        """Write the series with the values the step collected."""
-        issue = self._values_issue
-        if issue is None:
+        """Write the series or the year with the values the step collected."""
+        if self._values_scope == "year" and self._values_year is None:
+            return
+        if self._values_scope == "issue" and self._values_issue is None:
+            return
+        if self.__over_cap():
             return
 
         valid, quantity = self.__values_quantity()
@@ -918,16 +1033,34 @@ class AddStampsDialog(BaseUI):
                 if price is not None
             }
 
-        written = await self.__write(
-            lambda: self._service.add_issue(
-                self._collection_id,
-                int(issue.get("id") or 0),
-                condition_type=self.__selected(self._values_condition),
-                location=self.__selected(self._values_location),
-                quantity=quantity,
-                prices=prices,
+        condition = self.__selected(self._values_condition)
+        location = self.__selected(self._values_location)
+        if self._values_scope == "year":
+            year = int(self._values_year or 0)
+            written = await self.__write(
+                lambda: self._service.add_year(
+                    self._collection_id,
+                    year,
+                    condition_type=condition,
+                    location=location,
+                    quantity=quantity,
+                    prices=prices,
+                ),
+                after=self.__forget_all,
             )
-        )
+        else:
+            issue_id = int((self._values_issue or {}).get("id") or 0)
+            written = await self.__write(
+                lambda: self._service.add_issue(
+                    self._collection_id,
+                    issue_id,
+                    condition_type=condition,
+                    location=location,
+                    quantity=quantity,
+                    prices=prices,
+                ),
+                after=lambda: self.__mark_series(issue_id),
+            )
         if written:
             self._back_to_list()
 
@@ -941,6 +1074,7 @@ class AddStampsDialog(BaseUI):
             else None
         )
         return ft.Container(
+            key=f"preview-{stamp_id}",
             padding=ft.Padding.symmetric(horizontal=4, vertical=5),
             content=ft.Row(
                 controls=[
@@ -1025,23 +1159,23 @@ class AddStampsDialog(BaseUI):
         self._render_values()
 
     def _render_values(self) -> None:
-        """Paint the series, the converted prices and the counts of the step."""
-        issue = self._values_issue or {}
-        parts = [
-            str(part)
-            for part in (issue.get("year"), issue.get("country"))
-            if part
-        ]
-        parts.append(
-            _("collections.stamps_to_add", count=len(self._values_stamps))
-        )
-        self._values_title.value = issue.get("name") or ""
-        self._values_meta.value = " · ".join(parts)
+        """Paint the series or the year, the prices and the counts of the step."""
+        if self._values_scope == "year":
+            self.__render_year_head()
+        else:
+            self.__render_issue_head()
 
-        self._values_list.controls = [
-            self.__value_row(stamp)
-            for stamp in self._values_stamps[:PREVIEW_LIMIT]
-        ]
+        self._values_list = ft.ListView(
+            controls=[
+                self.__value_row(stamp)
+                for stamp in self._values_stamps[:PREVIEW_LIMIT]
+            ],
+            spacing=2,
+            height=250,
+            padding=ft.Padding.only(right=8),
+            build_controls_on_demand=False,
+        )
+        self._values_list_box.content = self._values_list
         extra = max(0, len(self._values_stamps) - PREVIEW_LIMIT)
         self._values_more.visible = extra > 0
         self._values_more.value = (
@@ -1062,12 +1196,64 @@ class AddStampsDialog(BaseUI):
             priced=priced,
             unpriced=len(self._values_stamps) - priced,
         )
-        self._values_add.disabled = not self._values_stamps
-        self._values_error.visible = not self._values_stamps
-        if not self._values_stamps:
+        over_cap = self.__over_cap()
+        self._values_add.disabled = not self._values_stamps or over_cap
+        self._values_error.visible = not self._values_stamps or over_cap
+        if over_cap:
+            self._values_error.value = _(
+                "collections.too_many_stamps",
+                total=fmt_number(self.__cap_total(), self._lang, zero="0"),
+                limit=fmt_number(MAX_STAMPS, self._lang, zero="0"),
+            )
+        elif not self._values_stamps:
             self._values_error.value = _("collections.already_complete")
         if self._dialog is not None:
             self._dialog.update()
+
+    def __cap_total(self) -> int:
+        """How many stamps the scope names, owned ones included."""
+        if self._values_scope == "year":
+            return self._year_total
+        return int((self._values_issue or {}).get("total_stamps") or 0)
+
+    def __over_cap(self) -> bool:
+        """Whether the scope names more stamps than one write may carry."""
+        return self.__cap_total() > MAX_STAMPS
+
+    def __render_issue_head(self) -> None:
+        """The series' name, where it is and how many copies the step creates."""
+        issue = self._values_issue or {}
+        parts = [
+            str(part)
+            for part in (issue.get("year"), issue.get("country"))
+            if part
+        ]
+        parts.append(
+            _("collections.stamps_to_add", count=len(self._values_stamps))
+        )
+        self._values_title.value = issue.get("name") or ""
+        self._values_meta.value = " · ".join(parts)
+        self._values_back.content.value = "‹ " + _("collections.back_to_series")
+
+    def __render_year_head(self) -> None:
+        """The year, how much of it is held and how many copies the step creates."""
+        self._values_title.value = str(self._values_year or "")
+        self._values_meta.value = " · ".join(
+            [
+                _(
+                    "collections.held_of",
+                    owned=fmt_number(self._year_owned, self._lang, zero="0"),
+                    total=fmt_number(self._year_total, self._lang, zero="0"),
+                ),
+                _(
+                    "collections.stamps_to_add",
+                    count=len(self._values_stamps),
+                ),
+            ]
+        )
+        self._values_back.content.value = "‹ " + _(
+            "collections.back_to_catalogue"
+        )
 
     @staticmethod
     def __selected(dropdown: Dropdown) -> Optional[int]:
@@ -1081,31 +1267,30 @@ class AddStampsDialog(BaseUI):
 
     async def _add_stamp(self, stamp: dict) -> None:
         """Add one stamp."""
-        await self.__write(lambda: self._service.add_stamps(
-            self._collection_id, [int(stamp.get("id") or 0)]
-        ))
-
-    async def _add_year(self, event: ft.ControlEvent) -> None:
-        """Add every stamp of the year both boxes hold."""
-        if self._year is None:
-            return
-        count = self._year_stamps or 0
-        if count > CONFIRM_ABOVE:
-            self._ask(count, self.__write_year)
-            return
-        await self.__write_year()
-
-    async def __write_year(self) -> None:
-        """Add a year through the bulk endpoint."""
-        if self._year is None:
-            return
-        year = self._year
+        stamp_id = int(stamp.get("id") or 0)
         await self.__write(
-            lambda: self._service.add_year(self._collection_id, year)
+            lambda: self._service.add_stamps(self._collection_id, [stamp_id]),
+            after=lambda: self.__mark_stamp(stamp_id),
         )
 
-    async def __write(self, call: Callable) -> bool:
+    async def _add_year(self, event: ft.ControlEvent) -> None:
+        """Open the values step for the year both boxes hold."""
+        if self._year is None:
+            return
+        await self._open_year_values(self._year)
+
+    async def __write(
+        self,
+        call: Callable,
+        after: Optional[Callable[[], None]] = None,
+    ) -> bool:
         """Run one write, paint what it answered and report it.
+
+        Args:
+            call: the write to await.
+            after: what to do to the cached series once it is written, before the
+                list is read again — a write changes what the catalogue holds, so
+                a detail read before it is stale.
 
         Returns:
             True when the write happened, so the values step knows whether it can
@@ -1138,10 +1323,34 @@ class AddStampsDialog(BaseUI):
         self._status.visible = True
         self._error.visible = False
         self._values_error.visible = False
+        if after is not None:
+            after()
         if self._on_added is not None:
             self._on_added(created, skipped)
         await self.load()
         return True
+
+    def __mark_stamp(self, stamp_id: int) -> None:
+        """Say the copy is in the collection in the series its grid shows."""
+        for detail in self._details.values():
+            for stamp in detail.get("stamps") or []:
+                if (
+                    int(stamp.get("id") or 0) == stamp_id
+                    and stamp.get("item") is None
+                ):
+                    stamp["item"] = {}
+
+    def __mark_series(self, issue_id: int) -> None:
+        """Say every stamp of the series is in the collection."""
+        detail = self._details.get(issue_id) or {}
+        for stamp in detail.get("stamps") or []:
+            if stamp.get("item") is None:
+                stamp["item"] = {}
+
+    def __forget_all(self) -> None:
+        """Drop the cached series and every open row: a year touches many."""
+        self._details.clear()
+        self._open_ids.clear()
 
     @staticmethod
     def __refusal(response) -> str:
@@ -1155,66 +1364,6 @@ class AddStampsDialog(BaseUI):
         except (ValueError, AttributeError, TypeError):
             pass
         return _("collections.save_failed")
-
-    def _ask(self, count: int, accepted: Callable) -> None:
-        """Ask before a big add, and only then write."""
-        self._confirm = ft.AlertDialog(
-            modal=True,
-            bgcolor=ft.Colors.WHITE,
-            title=ft.Text(
-                _("collections.add_confirmation", count=count),
-                size=18,
-                font_family="Roboto-Bold",
-            ),
-            content=ft.Column(
-                controls=[
-                    ft.Text(
-                        _(
-                            "collections.add_confirmation_into",
-                            name=self._collection_name,
-                        ),
-                        size=FONT_SIZE_DEFAULT,
-                    ),
-                    ft.Text(
-                        _("collections.add_confirmation_note"),
-                        size=FONT_SIZE_XS,
-                        color=GREY_700,
-                    ),
-                ],
-                spacing=8,
-                tight=True,
-                width=380,
-            ),
-            actions=[
-                DefaultButton(
-                    text=_("collections.cancel"),
-                    on_click=self._close_confirm,
-                    expand=False,
-                ),
-                PrimaryButton(
-                    text=_("collections.add_one"),
-                    on_click=lambda event: self.page.run_task(
-                        self._confirm_and_write, accepted
-                    ),
-                    expand=False,
-                ),
-            ],
-            shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
-        )
-        self.page.overlay.append(self._confirm)
-        self._confirm.open = True
-        self.page.update()
-
-    async def _confirm_and_write(self, accepted: Callable) -> None:
-        """Close the question and run the write it accepted."""
-        self._close_confirm()
-        await accepted()
-
-    def _close_confirm(self, event: Optional[ft.ControlEvent] = None) -> None:
-        """Close the confirmation without writing."""
-        if self._confirm is not None:
-            self._confirm.open = False
-        self.page.update()
 
     # ------------------------------------------------------------------
     # Footer, errors and closing

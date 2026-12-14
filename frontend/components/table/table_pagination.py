@@ -76,17 +76,20 @@ class TablePagination(ft.Container):
             font_family=font_family
         )
         self._dropdown: ft.Dropdown = ft.Dropdown(
-            value=str(page_size),
-            options=[
-                ft.dropdown.Option(str(size)) for size in self._page_size_options
-            ],
-            width=50,
+            width=self.__dropdown_width(str(page_size)),
             height=None,
             text_size=font_size,
             text_style=ft.TextStyle(font_family=font_family),
             border=ft.InputBorder.NONE,
         )
-        self._dropdown.on_text_change = self._on_dropdown_change
+        #: The options first and the value last, as the house `Dropdown` does:
+        #: passing both to the constructor left the field blank until a size was
+        #: chosen (2026-12-14).
+        self._dropdown.options = [
+            ft.dropdown.Option(str(size)) for size in self._page_size_options
+        ]
+        self._dropdown.value = str(page_size)
+        self._dropdown.on_select = self._on_dropdown_change
         self._first_btn: ft.IconButton = self._nav_button(
             ft.Icons.FIRST_PAGE,
             self._go_first,
@@ -146,6 +149,16 @@ class TablePagination(ft.Container):
             icon_color=ICON_GREY,
         )
 
+    @staticmethod
+    def __dropdown_width(value: str) -> int:
+        """The width that shows a size in Flet 0.84's Material 3 dropdown.
+
+        Its collapsed field is a text field with a trailing arrow: the 50px the
+        paginator used left the value clipped, so the selector looked empty until
+        a choice widened it (2026-12-14).
+        """
+        return max(70, len(value) * 17 + 30)
+
     def _format_range(self) -> str:
         """Format the current range string, e.g. '1-15 of 65'."""
         if self._total == 0:
@@ -175,13 +188,18 @@ class TablePagination(ft.Container):
         btn.icon_color = ROW_BORDER if disabled else ICON_GREY
 
     def _on_dropdown_change(self, e: ft.ControlEvent) -> None:
-        """Handle page size dropdown change."""
+        """Handle page size dropdown change.
+
+        A dropdown in Flet 0.84 fires `on_select`, and the chosen key travels in
+        `event.data`; reading only `event.control.value` left the selector mute.
+        """
         if self._syncing:
             # A programmatic value from `update_state`, not the user: firing the
             # callback would ask for the page again and loop.
             return
 
-        value: str = e.control.value
+        data = e.data if isinstance(e.data, str) else None
+        value: str = (data or e.control.value or "").strip()
         if not value:
             return
         new_size: int = 0 if value == _("pagination.all_rows") else int(value)
@@ -194,8 +212,8 @@ class TablePagination(ft.Container):
         self._page = 1
         self._range_text.value = self._format_range()
         self._update_nav_buttons()
+        self._dropdown.width = self.__dropdown_width(value)
         self.update()
-        self._dropdown.width = max(70, len(value) * 17+ 30)
 
         self._dispatch(self._on_page_size_change, new_size)
 
@@ -246,6 +264,7 @@ class TablePagination(ft.Container):
         self._range_text.value = self._format_range()
         self._syncing = True
         self._dropdown.value = str(page_size)
+        self._dropdown.width = self.__dropdown_width(str(page_size))
         self._syncing = False
         self._update_nav_buttons()
         self.update()

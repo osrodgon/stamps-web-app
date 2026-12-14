@@ -243,6 +243,7 @@
         "more_copies": "y {count} más, con los mismos valores",
         "priced_count": "{count} con precio",
         "back_to_series": "Elegir otra serie",
+        "back_to_catalogue": "Volver al catálogo",
         "stamp_column": "Sello",
         "face_value_column": "Facial",
         "price_from_face": "Precio pagado = facial",
@@ -255,9 +256,6 @@
         "add_every_stamp": "Añadir todos los sellos de {year} ({count})",
         "stamps_found": "Series: {series} · Sellos: {stamps}",
         "held_of": "{owned} de {total} en esta colección",
-        "add_confirmation": "¿Añadir {count} sellos?",
-        "add_confirmation_into": "Van a {name}.",
-        "add_confirmation_note": "Llegan sin estado, precio, fecha ni ubicación: eso lo rellenas tú.",
         "added_count": "{count} añadidos",
         "skipped_count": "{count} ya estaban",
         "load_more": "Cargar más",
@@ -267,7 +265,11 @@
         "position_of": "{position} / {total}",
         "remove_series": "Quitar de la colección",
         "remove_series_message": "{name} sale de la colección con sus {count} ejemplares. El catálogo lo conserva.",
-        "series_removed": "{count} ejemplares eliminados"
+        "series_removed": "{count} ejemplares eliminados",
+        "too_many_stamps": "El año tiene {total} sellos y una petición añade hasta {limit}. Acótalo con los filtros.",
+        "years_label": "Años",
+        "years_summary": "{complete} de {total} años completos",
+        "year_complete": "Completo"
     },
     "pagination": {
         "rows_per_page": "Series por página",

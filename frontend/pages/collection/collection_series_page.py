@@ -23,12 +23,20 @@ from components.collection.collection_summary_band import CollectionSummaryBand
 from components.collection.collection_valuation_bar import CollectionValuationBar
 from components.collection.completion_chips import CompletionChips
 from components.collection.issue_progress_card import IssueProgressCard
-from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
+from components.colors import (
+    AMBER_INK,
+    DARK_BLUE_GREY,
+    GREY_700,
+    MINT_INK,
+    ROW_BORDER,
+    SKY_BLUE,
+)
 from components.constants import (
     CARD_BORDER_RADIUS,
     DEBOUNCE_DELAY,
     FONT_FAMILY_SMALL_CAPS,
     FONT_SIZE_DEFAULT,
+    FONT_SIZE_XS,
     HEADER_HEIGHT,
     PAGE_PADDING,
     PAGE_SCROLL_GUTTER,
@@ -103,6 +111,8 @@ class CollectionSeriesPage(StandardPage):
         self._collection: Optional[dict] = None
         self._valuation_summary: Optional[dict] = None
         self._valuation_bar: ft.Container = ft.Container(visible=False)
+        #: The years of the collection, with how many of their series it holds.
+        self._years: list[dict] = []
         self._lang: str = get_language()
         self._list_state: CollectionListState = CollectionListState.from_page(page)
 
@@ -135,6 +145,17 @@ class CollectionSeriesPage(StandardPage):
         self.header.center_area.alignment = ft.MainAxisAlignment.START
         self.header.add_center(self._crumbs)
         #: The primary action lives in the header, as the overview's new collection.
+        self._years_menu: ft.PopupMenuButton = ft.PopupMenuButton(
+            content=IconButton(
+                icon=ft.Icons.CALENDAR_MONTH,
+                bgcolor=DARK_BLUE_GREY,
+            ),
+            items=[],
+            tooltip=_("collections.years_label"),
+            menu_position=ft.PopupMenuPosition.UNDER,
+            visible=False,
+        )
+        self.header.add_right(self._years_menu)
         self.header.add_right(
             IconButton(
                 icon=ft.Icons.ADD,
@@ -223,7 +244,7 @@ class CollectionSeriesPage(StandardPage):
             total=0,
             on_page_change=self._on_page_change,
             on_page_size_change=self._on_page_size_change,
-            page_size_options=[15, 30, 50],
+            page_size_options=[5, 10, 15, 30, 50],
             label=_("pagination.series_per_page"),
         )
         self._pagination.visible = False
@@ -365,10 +386,11 @@ class CollectionSeriesPage(StandardPage):
         await self.load()
 
     async def load(self) -> None:
-        """Load the collection and its series."""
+        """Load the collection, its years and its series."""
         await self._load_collection()
         if self._collection is None:
             return
+        await self._load_years()
         await self.load_series()
 
     async def _load_collection(self) -> None:
@@ -431,6 +453,108 @@ class CollectionSeriesPage(StandardPage):
             await self._expire_session()
             return None
         return response.json().get("data") or None
+
+    async def _load_years(self) -> None:
+        """Read the years of the collection and paint the strip.
+
+        The indicator is not the screen's purpose, so a failure hides it instead
+        of painting an error over the list.
+        """
+        if self._collection_service is None:
+            return
+
+        response = await self._collection_service.get_years(self._collection_id)
+        if response is None or response.status_code not in (200, 403):
+            self._years_menu.visible = False
+            return
+        if response.status_code == 403:
+            await self._expire_session()
+            return
+
+        self._years = (response.json().get("data") or {}).get("years") or []
+        self._build_years_menu()
+
+    def _build_years_menu(self) -> None:
+        """Fill the header's years menu, or hide it when there are none."""
+        selected = self._single_year()
+        incomplete = sum(
+            1 for row in self._years if not self.__year_complete(row)
+        )
+        self._years_menu.items = [
+            ft.PopupMenuItem(
+                content=self.__year_item(row),
+                checked=int(row.get("year") or 0) == selected,
+                on_click=lambda event, value=int(
+                    row.get("year") or 0
+                ): self._on_year_select(value),
+            )
+            for row in self._years
+        ]
+        self._years_menu.tooltip = _(
+            "collections.years_summary",
+            complete=len(self._years) - incomplete,
+            total=len(self._years),
+        )
+        self._years_menu.visible = bool(self._years)
+        self.main_page.update()
+
+    def __year_item(self, row: dict) -> ft.Control:
+        """One year in the menu: its number, a dot and how complete it is."""
+        missing = max(
+            0, int(row.get("series") or 0) - int(row.get("owned") or 0)
+        )
+        complete = missing == 0
+        return ft.Row(
+            controls=[
+                ft.Text(
+                    str(int(row.get("year") or 0)),
+                    size=FONT_SIZE_DEFAULT,
+                    weight=ft.FontWeight.BOLD,
+                ),
+                ft.Container(
+                    width=7,
+                    height=7,
+                    border_radius=999,
+                    bgcolor=MINT_INK if complete else AMBER_INK,
+                ),
+                ft.Text(
+                    (
+                        _("collections.year_complete")
+                        if complete
+                        else _("collections.missing_count", count=missing)
+                    ),
+                    size=FONT_SIZE_XS,
+                    color=MINT_INK if complete else AMBER_INK,
+                ),
+            ],
+            spacing=6,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+
+    @staticmethod
+    def __year_complete(row: dict) -> bool:
+        """Whether the collection holds every series of the year."""
+        return int(row.get("owned") or 0) >= int(row.get("series") or 0)
+
+    def _on_year_select(self, year: Optional[int]) -> None:
+        """Filter the list by one year; choosing the active year clears it."""
+        if year is not None and year == self._single_year():
+            year = None
+        value = str(year) if year is not None else ""
+        self._from_year.value = value
+        self._to_year.value = value
+        self._year_filter = self.year_filter(value, value)
+        self._page_number = 1
+        self._build_years_menu()
+        self.main_page.run_task(self.load_series)
+
+    def _single_year(self) -> Optional[int]:
+        """The year both boxes name, or None when they name none or a range."""
+        start = self.__year(self._from_year.value)
+        end = self.__year(self._to_year.value)
+        if start is not None and start == end:
+            return start
+        return None
 
     def _build_valuation(self) -> None:
         """Paint the collapsed bar; it is the door to the series screen."""
@@ -587,6 +711,7 @@ class CollectionSeriesPage(StandardPage):
             self._from_year.value, self._to_year.value
         )
         self._page_number = 1
+        self._build_years_menu()
         await self.load_series()
 
     @staticmethod
@@ -703,6 +828,7 @@ class CollectionSeriesPage(StandardPage):
         """Reload the series and the collection's figures behind the dialog."""
         self._page_number = 1
         self.main_page.run_task(self._load_collection)
+        self.main_page.run_task(self._load_years)
         self.main_page.run_task(self.load_series)
 
     def _ask_remove(self, row: dict) -> None:
@@ -729,6 +855,7 @@ class CollectionSeriesPage(StandardPage):
             _("collections.series_removed", count=deleted), Severity.SUCCESS
         )
         self._page_number = 1
+        await self._load_years()
         await self.load_series()
 
     def _open_issue(self, issue_id: int) -> None:

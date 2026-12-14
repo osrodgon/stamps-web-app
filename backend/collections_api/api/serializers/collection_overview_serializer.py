@@ -43,8 +43,10 @@ class CollectionOverviewSerializer(serializers.Serializer):
     covers = CollectionCoverSerializer(
         many=True,
         help_text=(
-            "Up to three stamps with a picture code: one from each of the "
-            "first three series, the first repeated when there are two, and up "
-            "to three of them when there is one."
+            "Up to three stamps with a picture code: one from the first, one "
+            "from the middle and one from the last series of the collection, "
+            "the first repeated when there are two, and up to three of them "
+            "when there is one. Series that are not stamps (blocks, booklets, "
+            "sets) do not contribute."
         ),
     )

@@ -6,12 +6,14 @@ phase C reads.
 """
 
 from decimal import Decimal
+from datetime import date
 
 import pytest
 from rest_framework import status
 
 from _backend.settings import COLLECTIONS_URL_V1
 from collection_items_api.models import AcquisitionDate, CollectionItem
+from collections_api.models import Collection
 from collections_api.services.collection_items_bulk_service import (
     CollectionItemsBulkService,
 )
@@ -219,6 +221,47 @@ class TestTheCommonValues:
         )
         assert item.price_paid == Decimal("0.018")
         assert result["priced"] == 1
+
+    def test_a_year_gets_the_values_the_prices_and_the_quarter(
+        self, collection_issues_catalogue, condition_types_table, locations_table
+    ):
+        """A whole year shares the values and follows its series' dates."""
+        other = Collection.objects.create(
+            user=collection_issues_catalogue["collection"].user,
+            name="Whole year",
+        )
+        priced = Stamp.objects.filter(
+            issue=collection_issues_catalogue["first"]
+        ).first()
+
+        result = Service.add(
+            {"collection": other},
+            "year",
+            year=collection_issues_catalogue["year"],
+            condition_type=condition_types_table[0],
+            location=locations_table[1],
+            quantity=2,
+            prices={str(priced.pk): Decimal("0.018")},
+        )
+
+        items = CollectionItem.objects.filter(collection=other)
+        by_name = {item.stamp.name: item for item in items}
+
+        assert result["created"] == 6
+        assert result["priced"] == 1
+        assert all(
+            item.condition_type == condition_types_table[0] for item in items
+        )
+        assert all(item.location == locations_table[1] for item in items)
+        assert all(item.quantity == 2 for item in items)
+        assert by_name["A1"].price_paid == Decimal("0.018")
+        assert (
+            items.exclude(stamp=priced).filter(price_paid__isnull=False).count()
+            == 0
+        )
+        # The first series is dated 1900-01-01, the aardvark 1900-04-01.
+        assert by_name["A1"].acquisition_date == date(1900, 4, 1)
+        assert by_name["Z1"].acquisition_date == date(1900, 7, 1)
 
     def test_a_long_series_is_one_write_and_every_copy_gets_the_price(
         self, collection_issues_catalogue, condition_types_table, locations_table

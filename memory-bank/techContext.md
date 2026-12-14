@@ -48,7 +48,9 @@ The five that cost the most time, so they are not rediscovered:
 - **A fresh `TablePagination` echoes its page size when it mounts.** If the screen that hosts it
   treats that event as a choice and rebuilds itself, it builds another paginator — a fetch loop
   with the controls flashing. The paginator now ignores a value equal to its size (and a blank
-  one); a screen that rebuilds its card should also paint it once the lists have answered.
+  one); a screen that rebuilds its card should also paint it once the lists have answered. It
+  listens to `on_select` and reads the key from `event.data`: `on_text_change` is the text input,
+  not the choice, and wiring the size selector to it left it dead (fixed 2026-12-14).
 
 ### Django Best Practices
 - **REST API Design**: Following REST conventions with proper HTTP methods and status codes
