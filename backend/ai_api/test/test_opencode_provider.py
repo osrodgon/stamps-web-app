@@ -244,6 +244,46 @@ class TestWorkflow:
         assert complete.call_count == 4
         assert len(result["stamps"]) == 3
 
+    @patch("ai_api.services.opencode_provider.OpenCodeProvider._complete")
+    def test_a_batch_cut_off_is_retried_in_halves(self, complete, provider) -> None:
+        """A batch that hits the token limit is split, not lost."""
+        from ai_api.services.base_llm_provider import AnswerTruncated
+
+        stamps = [{"id": index} for index in range(3)]
+        clean_data = json.dumps(
+            {"serie_info": {"título serie": "Grande"}, "stamps": stamps}
+        )
+        complete.side_effect = [
+            {"issue_name": "Grande"},
+            AnswerTruncated("cut"),
+            {"stamps": [{"edifil_code": "1"}]},
+            {"stamps": [{"edifil_code": "2"}]},
+            {"stamps": [{"edifil_code": "3"}]},
+        ]
+
+        with patch("ai_api.services.base_llm_provider.LLM_BATCH_SIZE", 2):
+            result = provider.series_extract("Grande", "1992", clean_data)
+
+        assert [stamp["edifil_code"] for stamp in result["stamps"]] == [
+            "1",
+            "2",
+            "3",
+        ]
+        assert complete.call_count == 5
+
+    @patch("ai_api.services.opencode_provider.requests.post")
+    def test_a_deadline_with_no_time_left_stops_before_the_request(
+        self, post, provider
+    ) -> None:
+        from ai_api.sources.errors import SourceUnavailable
+
+        provider.set_deadline(0)
+
+        with pytest.raises(SourceUnavailable, match="ran out of time"):
+            provider._single_extract('{"serie_info": {}}')
+
+        post.assert_not_called()
+
     def test_empty_input_is_refused(self, provider):
         with pytest.raises(ValueError, match="No input data provided"):
             provider.series_extract("Castillos", "2007", "   ")

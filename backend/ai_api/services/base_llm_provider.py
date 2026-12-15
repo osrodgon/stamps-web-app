@@ -27,12 +27,17 @@ Usage:
 """
 import re
 import json
+import time
 from abc import ABC, abstractmethod
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from common.api.messages import Messages
 from common.log.logger import Logger
 from _backend.settings import LLM_BATCH_SIZE
-from ai_api.sources.errors import SourceError
+from ai_api.sources.errors import SourceError, SourceUnavailable
+
+
+class AnswerTruncated(ValueError):
+    """The model hit its token limit and the JSON answer was cut off."""
 
 
 class BaseLLMProvider(Logger, ABC):
@@ -65,6 +70,20 @@ class BaseLLMProvider(Logger, ABC):
         """
         super().__init__()
         self.prompt_template = None
+        #: Absolute `time.monotonic()` time the whole extraction must end by, or
+        #: None when the caller gave no total budget. A batch loop checks it
+        #: before each call so N calls cannot multiply the budget (2026-12-15).
+        self.deadline: Optional[float] = None
+
+    def set_deadline(self, seconds: float) -> None:
+        """Cap the whole extraction, batches included, to `seconds` from now."""
+        self.deadline = time.monotonic() + max(float(seconds), 0.0)
+
+    def _remaining(self) -> Optional[float]:
+        """Seconds left of the whole extraction, or None without a deadline."""
+        if self.deadline is None:
+            return None
+        return self.deadline - time.monotonic()
     
     def series_extract(
         self,
@@ -111,7 +130,19 @@ class BaseLLMProvider(Logger, ABC):
                 return self._batch_extract(name, date, serie_info, stamps)
             
             self.log.debug(f"Single extraction for {len(stamps)} stamps")
-            return self._single_extract(clean_data)
+            try:
+                return self._single_extract(clean_data)
+            except AnswerTruncated:
+                if len(stamps) <= 1:
+                    raise
+                # The answer was cut off: ask again as header plus smaller
+                # batches, which can be split further when one of them cuts
+                # too (2026-12-15).
+                self.log.warning(
+                    f"Single answer was cut off ({len(stamps)} stamps); "
+                    "retrying in batches"
+                )
+                return self._batch_extract(name, date, serie_info, stamps)
             
         except ValueError:
             # A contract problem (empty answer, JSON that does not parse) keeps
@@ -420,12 +451,43 @@ class BaseLLMProvider(Logger, ABC):
         
         for i, batch in enumerate(batches, start=1):
             self.log.debug(f"Processing batch {i}/{total_batches} with {len(batch)} stamps")
-            batch_result = self._extract_batch(serie_info, batch, i, total_batches)
-            batch_stamps = batch_result.get("stamps", [])
-            all_stamps.extend(batch_stamps)
+            all_stamps.extend(
+                self._batch_stamps(serie_info, batch, i, total_batches)
+            )
         
         # Step 3: Merge results
         header_result["stamps"] = all_stamps
         self.log.debug(f"Batch extraction completed with {len(all_stamps)} stamps total")
         
         return header_result
+
+    def _batch_stamps(
+        self,
+        serie_info: Dict[str, Any],
+        batch: List[Dict[str, Any]],
+        number: int,
+        total: int,
+    ) -> List[Dict[str, Any]]:
+        """Stamps of one batch; a batch cut off by the token limit is split."""
+        remaining = self._remaining()
+        if remaining is not None and remaining < 3:
+            raise SourceUnavailable(
+                "The research ran out of time before the model could finish "
+                "its answer."
+            )
+        try:
+            batch_result = self._extract_batch(serie_info, batch, number, total)
+        except AnswerTruncated:
+            if len(batch) <= 1:
+                raise
+            middle = len(batch) // 2
+            self.log.warning(
+                f"Batch {number}/{total} was cut off with {len(batch)} stamps; "
+                "retrying in halves"
+            )
+            return self._batch_stamps(
+                serie_info, batch[:middle], number, total
+            ) + self._batch_stamps(
+                serie_info, batch[middle:], number, total
+            )
+        return batch_result.get("stamps", [])

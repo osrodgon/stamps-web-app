@@ -207,7 +207,7 @@ row in `sources` and the rest of the answer stands.
 | `OPENCODE_MODEL` | — | Model id, sent in the request body. Required. |
 | `OPENCODE_BASE_URL` | `https://opencode.ai/inference/openai/v1` | API root. |
 | `OPENCODE_TIMEOUT` | `120` | Seconds per LLM call. |
-| `OPENCODE_MAX_TOKENS` | `8192` | Answer budget per call. |
+| `OPENCODE_MAX_TOKENS` | `16384` | Answer budget per call. |
 | `LLM_BATCH_SIZE` | `5` | Stamps per LLM call; calls are made in series. |
 | `SERPER_API_KEY` / `SERPER_URL` | — | Search backend for the allowed-site prices. |
 | `AI_SOURCE_ALLOWED_HOSTS` | Fesofi, filatelia.online, TodoColeccion, eBay, Serper | Hosts the module may reach, comma-separated. Subdomains are allowed. |

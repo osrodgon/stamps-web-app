@@ -902,10 +902,11 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         assert response.status_code == status.HTTP_200_OK
         data = response.json()["data"]
 
-        assert data["issue_date"] is None
+        # The invented date is dropped; the source's own date is what travels.
+        assert data["issue_date"] == "2007-09-10"
         assert data["stamps"][0]["edifil_code"] is None
         fields = [gap["field"] for gap in data["gaps"]]
-        assert {"issue_date", "stamp.edifil_code"} <= set(fields)
+        assert "stamp.edifil_code" in fields
 
     def test_a_supported_date_written_another_way_survives(
         self,

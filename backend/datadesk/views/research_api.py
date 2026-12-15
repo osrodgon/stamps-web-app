@@ -51,10 +51,12 @@ class ResearchOneJsonView(JsonPostView, Logger):
         # resolved to its series before the pipeline is asked (2026-12-04).
         research = SeriesResearch()
         code = query if query.isdigit() else ""
+        target = None
         if not code:
+            # Research comes first: the line is asked as typed. The series holding
+            # a stamp with that name is only the fallback when the store has
+            # nothing for it (2026-12-15).
             target = IssueSearch.series_for(query)
-            if target is not None:
-                query = target.name
             duplicates = self.__same_name(query)
             if len(duplicates) > 1:
                 # One line is one series: a title and year that name two must not
@@ -82,6 +84,9 @@ class ResearchOneJsonView(JsonPostView, Logger):
             # then researches each emission by its own code (2026-12-14).
             name, year = self.__split_year(query)
             emissions = research.emissions(name, str(year or ""))
+            if not emissions and target is not None and target.name != name:
+                name, year = self.__split_year(target.name)
+                emissions = research.emissions(name, str(year or ""))
             if not isinstance(emissions, list):
                 emissions = []
             # Two dates under one title are two series only if the database says
@@ -102,21 +107,33 @@ class ResearchOneJsonView(JsonPostView, Logger):
                         "url": "",
                     },
                 )
-        try:
-            answer = research.research("" if code else query, "", code)
-        except SourceNotFound as error:
-            return self.__skipped(_("Not in the catalogue"), str(error))
-        except SourceError as error:
-            self.log.warning(f"Batch research failed for {query}: {error}")
-            return self.__failed(_("The sources could not be reached"), str(error))
-        except Exception as error:  # noqa: BLE001 — the pipeline raises its own errors
-            self.log.error(f"Batch research failed for {query}: {error}")
-            return self.__failed(
-                _("The research could not be completed"),
-                _("The model answer could not be used."),
-            )
+        attempts = [query] if code else [query] + (
+            [target.name] if target is not None else []
+        )
+        answer: Any = None
+        for index, asked in enumerate(attempts):
+            try:
+                answer = research.research("" if code else asked, "", code)
+                if not code:
+                    query = asked
+                break
+            except SourceNotFound as error:
+                if index + 1 < len(attempts):
+                    continue
+                return self.__skipped(_("Not in the catalogue"), str(error))
+            except SourceError as error:
+                self.log.warning(f"Batch research failed for {query}: {error}")
+                return self.__failed(
+                    _("The sources could not be reached"), str(error)
+                )
+            except Exception as error:  # noqa: BLE001 — the pipeline raises its own errors
+                self.log.error(f"Batch research failed for {query}: {error}")
+                return self.__failed(
+                    _("The research could not be completed"),
+                    _("The model answer could not be used."),
+                )
 
-        match = SeriesMatch(answer, allow_name=not code)
+        match = SeriesMatch(answer, allow_name=not code, code=code)
         candidates = match.candidates()
         if not candidates:
             # The catalogue did identify a series, so its codes are known even

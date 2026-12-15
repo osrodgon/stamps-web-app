@@ -163,6 +163,215 @@ class TestMotive:
         assert asked[0] == "pa_titulo-serie"
 
 
+class TestSharedTitle:
+    """A generic title can hold two series in the same year."""
+
+    @staticmethod
+    def product(
+        code: str,
+        edifil: str,
+        date: str,
+        motive: str,
+        size: str,
+        title: str = "Centenario",
+        year: str = "1989",
+    ) -> dict:
+        return {
+            "name": code,
+            "sku": code,
+            "attributes": [
+                {"name": "Título Serie", "terms": [{"name": title}]},
+                {"name": "Año de Emisión", "terms": [{"name": year}]},
+                {"name": "Fecha De Emisión", "terms": [{"name": date}]},
+                {"name": "Número EDIFIL", "terms": [{"name": edifil}]},
+                {"name": "Número Fesofi", "terms": [{"name": code}]},
+                {"name": "Motivo Sello", "terms": [{"name": motive}]},
+                {"name": "Valores De La Serie", "terms": [{"name": size}]},
+            ],
+        }
+
+    def test_a_motive_match_keeps_its_own_series_under_a_generic_title(self):
+        pelon = self.product(
+            "3051", "3024", "2 octubre 1989", "Alfonso XIII (Pelón)", "1"
+        )
+        correos = self.product(
+            "3024", "2998", "11 marzo 1989", "Uniformes de Correos", "1"
+        )
+        by_term = {903: [], 11282: [pelon], 500: [correos, pelon]}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path.endswith("/attributes/22/terms"):
+                return httpx.Response(200, json=[{"id": 22644, "name": "1989"}])
+            if path.endswith("/attributes/5/terms"):
+                word = request.url.params.get("search", "")
+                terms = {
+                    "alfonso": [{"id": 903, "name": "Alfonso XIII"}],
+                    "centenario": [{"id": 500, "name": "Centenario"}],
+                }
+                return httpx.Response(200, json=terms.get(word, []))
+            if path.endswith("/attributes/6/terms"):
+                word = request.url.params.get("search", "")
+                terms = {
+                    "alfonso": [{"id": 11282, "name": "Alfonso XIII (Pelón)"}]
+                }
+                return httpx.Response(200, json=terms.get(word, []))
+            if path.endswith("/products"):
+                term_id = int(request.url.params.get("attributes[0][term_id]", "0"))
+                return httpx.Response(200, json=by_term.get(term_id, []))
+            return httpx.Response(404)
+
+        match = fesofi(handler).identify("alfonso xiii", "1989")
+
+        assert [product["name"] for product in match.products] == ["3051"]
+
+    def test_a_series_with_two_dates_keeps_both_when_it_declares_two(self):
+        """Navidad 1986: two stamps, two days, `Valores De La Serie = 2`."""
+
+        def navidad(code: str, date: str) -> dict:
+            return self.product(
+                code, code, date, "Motivo", "2", title="Navidad", year="1986"
+            )
+
+        first = navidad("2883", "19 noviembre 1986")
+        second = navidad("2884", "16 noviembre 1986")
+        by_term = {14930: [first], 4111: [first, second]}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path.endswith("/attributes/22/terms"):
+                return httpx.Response(200, json=[{"id": 22648, "name": "1986"}])
+            if path.endswith("/attributes/5/terms"):
+                word = request.url.params.get("search", "").lower()
+                terms = {"navidad": [{"id": 4111, "name": "Navidad"}]}
+                return httpx.Response(200, json=terms.get(word, []))
+            if path.endswith("/attributes/6/terms"):
+                word = request.url.params.get("search", "")
+                terms = {"motivo": [{"id": 14930, "name": "Motivo"}]}
+                return httpx.Response(200, json=terms.get(word, []))
+            if path.endswith("/products"):
+                term_id = int(request.url.params.get("attributes[0][term_id]", "0"))
+                return httpx.Response(200, json=by_term.get(term_id, []))
+            return httpx.Response(404)
+
+        match = fesofi(handler).identify("motivo", "1986")
+
+        assert sorted(product["name"] for product in match.products) == [
+            "2883",
+            "2884",
+        ]
+
+    @staticmethod
+    def barcelona_handler() -> object:
+        """A store whose 1989 has the two Olympic series and Expo 92."""
+        march = [
+            TestSharedTitle.product(
+                str(3020 + i),
+                str(2994 + i),
+                "7 marzo 1989",
+                motive,
+                "4",
+                title="Juegos Olímpicos Barcelona",
+            )
+            for i, motive in enumerate(["Balonmano", "Boxeo", "Ciclismo", "Equitación"])
+        ]
+        october = [
+            TestSharedTitle.product(
+                str(3052 + i),
+                str(3025 + i),
+                "3 octubre 1989",
+                motive,
+                "3",
+                title="Juegos Olímpicos de Barcelona",
+            )
+            for i, motive in enumerate(["Esgrima", "Fútbol", "Gimnasia"])
+        ]
+        expo = [
+            TestSharedTitle.product(
+                str(3016 + i),
+                str(2990 + i),
+                "9 febrero 1989",
+                "Exposición",
+                "4",
+                title="Expo 92 Sevilla",
+            )
+            for i in range(4)
+        ]
+        by_term = {11170: march, 11286: october, 10676: expo, 11766: []}
+        by_sku = {product["sku"]: [product] for product in march + october + expo}
+        title_terms = {
+            "barcelona": [
+                {"id": 11170, "name": "Juegos Olímpicos Barcelona", "count": 4},
+                {"id": 11286, "name": "Juegos Olímpicos de Barcelona", "count": 15},
+                {"id": 11766, "name": "Barcelona 92", "count": 12},
+            ],
+            "92": [
+                {"id": 11766, "name": "Barcelona 92", "count": 12},
+                {"id": 10676, "name": "Expo 92 Sevilla", "count": 45},
+            ],
+            "2": [],
+            "juegos olímpicos barcelona": [
+                {"id": 11170, "name": "Juegos Olímpicos Barcelona", "count": 4}
+            ],
+            "juegos olímpicos de barcelona": [
+                {"id": 11286, "name": "Juegos Olímpicos de Barcelona", "count": 15}
+            ],
+        }
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path.endswith("/attributes/22/terms"):
+                return httpx.Response(200, json=[{"id": 22644, "name": "1989"}])
+            if path.endswith("/attributes/5/terms"):
+                word = request.url.params.get("search", "").lower()
+                return httpx.Response(200, json=title_terms.get(word, []))
+            if path.endswith("/attributes/6/terms"):
+                return httpx.Response(200, json=[])
+            if path.endswith("/products"):
+                params = dict(request.url.params)
+                if "sku" in params:
+                    return httpx.Response(200, json=by_sku.get(params["sku"], []))
+                term_id = int(params.get("attributes[0][term_id]", "0"))
+                return httpx.Response(200, json=by_term.get(term_id, []))
+            return httpx.Response(404)
+
+        return handler
+
+    def test_two_titles_of_the_same_year_travel_together(self):
+        """'Barcelona 2 1989' finds the two Olympic series, not Expo 92."""
+        match = fesofi(self.barcelona_handler()).identify("Barcelona 2", "1989")
+
+        assert match.found
+        skus = [product["sku"] for product in match.products]
+        assert set(skus) == {
+            *[str(3020 + i) for i in range(4)],
+            *[str(3052 + i) for i in range(3)],
+        }
+
+    def test_a_number_does_not_win_over_the_letter_word(self):
+        """'Barcelona 92' does not land on Expo 92 Sevilla."""
+        catalogue = fesofi(self.barcelona_handler())
+
+        match = catalogue.identify("Barcelona 92", "1989")
+        emissions = catalogue.emissions(match.products)
+
+        assert match.found
+        assert [row["date"] for row in emissions] == ["7 marzo 1989", "3 octubre 1989"]
+        assert [row["code"] for row in emissions] == ["3020", "3052"]
+
+    def test_researching_by_code_keeps_its_own_series(self):
+        """The Fesofi code 3020 is the March series, not the October one."""
+        match = fesofi(self.barcelona_handler()).by_code("3020")
+
+        assert match.found
+        assert {product["sku"] for product in match.products} == {
+            "3020",
+            "3021",
+            "3022",
+            "3023",
+        }
+
+
 class TestIdentify:
     """The match is scored, and a tie is a gap instead of a coin toss."""
 
@@ -368,11 +577,46 @@ class TestFacts:
         assert rows == [
             {
                 "date": "16 noviembre 1986",
-                "code": "2868",
-                "codes": ["2868"],
+                "code": "2884",
+                "codes": ["2884"],
                 "stamps": 1,
             },
             {"date": "17-jul-87", "code": "2900", "codes": ["2900"], "stamps": 1},
+        ]
+
+    def test_emissions_of_one_series_on_two_days_are_one(self):
+        """Navidad 1986: two stamps, two days, `Valores De La Serie = 2`."""
+        other = {
+            **self.PRODUCT,
+            "name": "2883",
+            "attributes": [
+                {**a, "terms": [{"name": "19 noviembre 1986"}]}
+                if a["name"] == "Fecha de Emisión"
+                else {**a, "terms": [{"name": "2867"}]}
+                if a["name"] == "Número EDIFIL"
+                else {**a, "terms": [{"name": "2883"}]}
+                if a["name"] == "Número Fesofi"
+                else a
+                for a in self.PRODUCT["attributes"]
+            ],
+        }
+        product = {
+            **self.PRODUCT,
+            "attributes": [
+                *self.PRODUCT["attributes"],
+                {"name": "Valores De La Serie", "terms": [{"name": "2"}]},
+            ],
+        }
+
+        rows = fesofi(router()).emissions([product, other])
+
+        assert rows == [
+            {
+                "date": "19 noviembre 1986",
+                "code": "2883",
+                "codes": ["2883", "2884"],
+                "stamps": 2,
+            }
         ]
 
     def test_no_products_is_an_empty_dict(self):

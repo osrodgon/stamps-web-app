@@ -74,6 +74,11 @@ class LLMService(Logger):
         if hasattr(self.provider, "timeout"):
             self.provider.timeout = seconds
 
+    def set_deadline(self, seconds: float) -> None:
+        """Cap the whole extraction, batches included, to `seconds` from now."""
+        if hasattr(self.provider, "set_deadline"):
+            self.provider.set_deadline(seconds)
+
     def series_extract(
         self,
         name: str,

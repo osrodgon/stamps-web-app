@@ -1263,8 +1263,8 @@ msgstr "La respuesta no trae fecha, así que la serie no tiene año."
 msgid "That series already exists."
 msgstr "Esa serie ya existe."
 
-msgid "no face value: it will be created empty"
-msgstr "sin facial: se creará vacío"
+msgid "no face value: Falta valor facial will be written"
+msgstr "sin facial: se escribirá «Falta valor facial»"
 
 msgid "The series was created with %(count)s stamps."
 msgid_plural "The series was created with %(count)s stamps."

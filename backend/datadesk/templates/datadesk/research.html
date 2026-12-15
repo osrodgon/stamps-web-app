@@ -167,6 +167,7 @@
         </div>
       {% endif %}
 
+      {% if not emissions_only %}
       {% if creation %}
         {% comment %}
           Nothing matched, so the answer can become a series (R3). The same tables as
@@ -213,9 +214,12 @@
 
           <div class="dd-research-head">
             <div>
-              <h2 class="dd-research-series">{{ issue.name }}</h2>
+              <h2 class="dd-research-series">{{ proposal.name }}</h2>
               <p class="dd-hint">
-                {{ issue.year.year }}{% if issue.date %} · {{ issue.date|date:"j M Y" }}{% endif %}
+                {% if proposal.name != issue.name %}
+                  {% translate "In the catalogue now" %}: {{ issue.name }} ·
+                {% endif %}
+                {% if proposal.date %}{{ proposal.date|date:"j M Y" }}{% else %}{{ issue.year.year }}{% endif %}
                 · {{ stamps|length }} {% translate "stamps in the answer" %}
               </p>
               <p class="dd-research-chips">
@@ -288,6 +292,7 @@
             {% endfor %}
           </ul>
         </div>
+      {% endif %}
       {% endif %}
 
     {% endif %}

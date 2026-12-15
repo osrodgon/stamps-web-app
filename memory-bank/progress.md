@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-14): **backend 2.284 · frontend 1.195**. The tree is uncommitted.
+Suites at the last run (2026-12-15): **backend 2.306 · frontend 1.195**. The tree is uncommitted.
 
 ---
 
@@ -177,7 +177,49 @@ answer to the matched series' codes (`AnswerScope`) and merges the emission grou
 database knows as one series (`SeriesEmissions`). A term reused by several years is the
 **first emission's year** ("Centenarios": 84 products, 1978–2013; the whole term cut the
 model's answer at the token limit, and the provider now says it ran out of tokens instead of
-"Invalid JSON response"). 25 tests, backend **2.284**.
+"Invalid JSON response"). A match by code is guarded by the answer's **year**
+(`SeriesMatch`): Fesofi code 3000 belongs both to the 1988 stamp 2975 and to a 2019 stamp,
+so "enrique iii 1988" landed on JUVENIA 2019; the match now looks at Edifil and Fesofi codes
+in the answer's year, and a series name the model paraphrased (dropped by `check_support`)
+falls back to the source title. A new stamp takes its **motive** as its name (`StampName`,
+the series' name only as a fallback), in creations and in missing stamps of a series, and
+`check_support` ignores quotes and punctuation so the model's «Santo Entierro» matches the
+source's "Santo Entierro" instead of dropping the motive. The proposal's **Name** row now
+gets the answer's `issue_name` (`AnswerFields` returned only `name`, so it was empty and
+"villamediana 1989" showed only issue 781's wrong title "Centenario de la Exposición
+Universal de Barcelona" instead of *Día del Sello*; ticking the row renames the series).
+The pipeline fills a missing/`n/a` name and a missing or dropped date from the source
+`serie_info`, so `Creation.missing` no longer refuses a new series at random. A motive match
+widened to a shared title keeps only its own emission when the title lists more products
+than `Valores De La Serie` declares (`_same_series`): "Centenario" 1989 holds two one-stamp
+series — Cuerpo de Correos (2998, 11 March) and Alfonso XIII (3024, 2 October) — and
+"alfonso xiii 1989" now brings only its own; Navidad 1986 (two stamps declared, two days)
+keeps both. The search ranks whole words, not substrings, drops terms that match
+only a number when the query has letters ("Barcelona 92" no longer lands on "Expo 92
+Sevilla"), checks up to 30 terms, and lets two tied titles of one year travel
+together ("Juegos Olímpicos Barcelona" 7 March and "Juegos Olímpicos de Barcelona"
+3 October as two emissions). Emission codes are the **Fesofi** code `by_code`
+looks up (3020, 3052 — not the Edifil 2994, which is a 1988 sku), and a series on
+two days within its declared size is one emission (Navidad 1986). **Research comes
+first**: `AnswerScope` is gone, so the answer is not trimmed to the database's
+codes; the pipeline scopes by emission (motive widening and `by_code`), the
+proposal heading leads with the name research brought and shows `In the catalogue
+now: <DB name>` when it differs, and the Name row stays unticked to review. A requested
+Fesofi code is matched on `fesofi_code` first, in the answer's year, with Edifil only as
+the fallback: 3020 is the March 1989 stamp's Fesofi code and the Edifil code of two June
+series, so "Research this one" landed on three candidates and did nothing; it now opens
+the proposal for 3020's March series (issue 779) and 3052's October one (issue 792).
+**Review fixes (2026-12-15)**: a stamp without face value is written with `Falta valor
+facial` instead of the rejected empty string (panel note updated); `Proposal.cover_offers`
+takes the name, date and stamp motives research brought (DB only as fallback); the header
+meta shows research's date; «Research this one» for two emissions or two tied titles is
+said before spending a model call (`emissions_only`, the emissions card without a mixed
+answer); a stamp name typed in the single or batch box asks the store as typed and uses
+the DB series holding the stamp only when the store has nothing (`series_for` fallback);
+`SeriesMatch` caches candidates/reason and `CoverOffers` its rows; prompts drop the stale
+8192-token limit and ask for shorter descriptions; the provider has a total deadline across
+batches and splits a cut-off batch in halves (a single cut answer falls back to batches).
+47 tests, backend **2.306**.
 
 ### Buttons and air on the two new screens (2026-12-01, step C)
 

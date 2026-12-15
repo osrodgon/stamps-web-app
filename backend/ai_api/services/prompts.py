@@ -6,7 +6,7 @@ Act as a professional philatelic expert and data architect specialized in Spanis
 2. CLEANING: Correct any grammatical errors or typos in the source text. If a piece of data is logically inconsistent (e.g., a year that doesn't match the series), mark it as null.
 3. TEXT WORK: The description and the notes are written from the input data only: what the emission commemorates, what it shows, how it was printed and what the catalogue says. Do not add historical context, anecdotes, rarity claims or values from memory. If the input has nothing to say, keep it short instead of filling it in.
 4. NO VALUATION: Do not estimate market values, do not search for prices and do not invent them. Prices come from recorded observations elsewhere, not from this report.
-5. IMPORTANT: Your output limit is 8192 tokens. Do not truncate the JSON. Ensure every stamp in the batch is fully described before closing the JSON object.
+5. IMPORTANT: Keep the JSON complete and do not truncate it. Keep every description short (one or two sentences from the input data) so the whole JSON fits the answer budget.
 
 ### INPUT DATA:
 {{ input_data }}
@@ -46,7 +46,7 @@ Act as a professional philatelic expert and data architect specialized in Spanis
 2. CLEANING: Correct any grammatical errors or typos in the source text. If a piece of data is logically inconsistent (e.g., a year that doesn't match the series), mark it as null.
 3. TEXT WORK: The description and the notes are written from the input data only: what the emission commemorates, what it shows, how it was printed and what the catalogue says. Do not add historical context, anecdotes, rarity claims or values from memory. If the input has nothing to say, keep it short instead of filling it in.
 4. NO VALUATION: Do not estimate market values, do not search for prices and do not invent them. Prices come from recorded observations elsewhere, not from this report.
-5. IMPORTANT: Your output limit is 8192 tokens. Do not truncate the JSON. Ensure the JSON object is complete before closing it.
+5. IMPORTANT: Keep the JSON complete and do not truncate it. Keep the description short (one or two sentences from the input data) so the JSON fits the answer budget.
 
 ### INPUT DATA (Series Info Only):
 {{ input_data }}
@@ -75,7 +75,7 @@ Act as a professional philatelic expert and data architect specialized in Spanis
 2. CLEANING: Correct any grammatical errors or typos in the source text.
 3. TEXT WORK: Each stamp description is written from the input data of that stamp: its motif, its face value, its colour, what the series says about it. Do not add historical context, anecdotes, rarity claims or values from memory.
 4. NO VALUATION: Do not estimate market values, do not search for prices and do not invent them. Prices come from recorded observations elsewhere, not from this report.
-5. IMPORTANT: Your output limit is 8192 tokens. Do not truncate the JSON. Ensure every stamp in the batch is fully described before closing the JSON object.
+5. IMPORTANT: Keep the JSON complete and do not truncate it. Keep every description short (one or two sentences from the input data) so the whole JSON fits the answer budget.
 
 ### SERIES CONTEXT:
 {{ series_context }}
