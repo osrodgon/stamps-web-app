@@ -89,26 +89,61 @@ exposed.
     (`1080/1079SPD` → `SPD1080`), the code the user will use for the pictures.
   - A cover already in the catalogue is a **stamp carrying its `SPDxxxx` code**, not an
     `Issue` of that name: the series' name is the covered series', so the name cannot tell.
+  - Every stamp a research creates — in a creation or as a missing stamp of a series —
+    takes its **motive** (`motive` in the answer, `Motivo Sello` in the store) as its name
+    (`StampName`; the series' name only when the answer carries no motive), and
+    `check_support` ignores quotes and punctuation, because the model writes «Santo
+    Entierro» where the source writes "Santo Entierro" (2026-12-15).
 - **D4. Drop the date group; use the series' codes.** `facts` returns every product of
   the term's **first emission year** again. A term is reused by several years
   ("Centenarios" holds 84 products from 1978 to 2013), and each year is a series: sending
   all of them asks the model for 84 stamps and its answer is cut at the token limit
   (measured 2026-12-14: batch 2/6 hit 16.384 tokens, 14.213 of them reasoning). Within that
   year every product travels, because a series can go out on more than one day (Navidad
-  1986). The DataDesk side restricts the answer to the matched series:
-  - a research **by code** that matches a DB series keeps only the answer's stamps whose
-    Edifil/Fesofi codes belong to that series (`SeriesMatch(answer, code=<requested>)`);
-  - a research **by name** with one DB series (name+year) keeps that series' codes; with
-    two candidates it stays as today (named, not chosen) and *Research this one* sends the
-    code;
-  - a **creation** (no DB match) asked by code keeps the emission that code dates: the
-    stamp's `issue_date` travels from the facts, and `AnswerScope.by_code` keeps the
-    stamps of that date. An answer whose stamps carry no code of the series is not
-    emptied.
-  - the emission menu (`SeriesEmissions.collapse`) merges the date groups that the
-    database knows as **one** series, so Navidad 1986 is one row and not two buttons.
+  1986). **Research comes first (2026-12-15)**: the database can be wrong — issue 779
+  (*Centenario de la Muerte de Mariano Fortuny*) holds the Olympic 2994–2997 and issue 792
+  (*EXFILNA 89 - Sevilla*) the October 3025–3027 — so the answer is **not** trimmed to the
+  codes a matched DB series carries (`AnswerScope` was removed). The pipeline scopes the
+  series itself:
+  - `by_code` widens the product to its title and, when the title holds more products than
+    `Valores De La Serie` declares, keeps only its emission date (Uniformes 2236 -> five
+    Jan stamps); Navidad 1986, two stamps declared over two days, keeps both;
+  - `identify` ranks whole words (`_coverage`), not substrings, drops terms that match only
+    a number when the query has letters ("Barcelona 92" no longer lands on "Expo 92
+    Sevilla"), checks up to 30 terms (the two Olympic series were past ten short names),
+    and lets two tied titles of one year travel together as two emissions ("Juegos
+    Olímpicos Barcelona" 7 March and "Juegos Olímpicos de Barcelona" 3 October);
+  - emission codes are the **Fesofi** code `by_code` looks up (3020, 3052), not Edifil
+    (2994 is a 1988 sku); the emission menu (`SeriesEmissions.collapse`) merges the date
+    groups the database knows as one series, and a title whose products fit its declared
+    size is one emission (Navidad 1986);
+  - the proposal heading leads with the name research found and shows `In the catalogue
+    now: <DB name>` when it differs; the Name row stays unticked for review (decision of
+    the user), as every field that already has a value;
+  - a requested **Fesofi** code (the emission button sends one) is matched on
+    `fesofi_code` first, in the answer's year: 3020 is the March 1989 stamp's Fesofi code
+    and the Edifil code of two June series, which made "Research this one" land on three
+    candidates and show nothing; Edifil is only the fallback when no Fesofi carries the
+    code (2026-12-15);
+  - a code match is guarded by the **answer's year** (`SeriesMatch` looks at Edifil and
+    Fesofi codes in that year): Fesofi code 3000 belongs both to the 1988 stamp 2975 and
+    to a 2019 stamp, so "enrique iii 1988" landed on JUVENIA 2019 before (2026-12-15).
+  - when the model paraphrases the series title ("VI Cª" → "VI Centenario…"), answers
+    `"n/a"` or leaves the date null and `check_support` drops it, the pipeline falls back
+    to the source's `serie_info.issue_name` and `serie_info.issue_date` (`IssueDates.iso`),
+    so `Creation.missing` does not refuse a new series at random (2026-12-15).
+  - the proposal's Name row reads the answer's `issue_name` (`AnswerFields` mapped only
+    `name`, so the row was empty): a series the catalogue misnamed — issue 781, whose
+    stamps 2999/3025 are *Día del Sello* — now offers "Día del Sello" and ticking it
+    renames the series (2026-12-15).
+  - when a motive match is widened to its title (`_whole_series`) and that title lists more
+    products than `Valores De La Serie` declares, only the matched stamp's emission date is
+    kept: "Centenario" 1989 carries two one-stamp series (Cuerpo de Correos 2998, 11 March;
+    Alfonso XIII 3024, 2 October) and "alfonso xiii 1989" used to bring both. A genuine
+    series over two dates (Navidad 1986, two stamps declared) keeps both (2026-12-15).
   Tests: Navidad 1986 keeps 2867 **and** 2868; Uniformes 1975 by code 2236 keeps the five
-  Jan stamps; 2277 keeps the five July stamps.
+  Jan stamps; 2277 keeps the five July stamps; a repeated Fesofi code in another year does
+  not match; a paraphrased title keeps the source name.
 - **D5. The answer gains `covers`.** `SeriesExtractionResponseSerializer` gets a
   `covers` list (added by the pipeline after the model, like `observations`; the model is
   not asked about covers). Each row: `code` (`SPDxxxx`), `codes` (the Edifil codes it
@@ -150,7 +185,7 @@ exposed.
   2867 **and** 2868.
 - **D5 — check**: the panel renders the covers table with its boxes (screen test renders
   the template). No headless browser in this devcontainer, so no screenshot; the user adds
-  the pictures, `<year>/SPDxxxx.webp`. Backend **2.284** green, `check` and
+  the pictures, `<year>/SPDxxxx.webp`. Backend **2.306** green, `check` and
   `makemigrations --check` clean.
 - Spanish catalogue: the seven new strings are in `datadesk/locale/es/.../django.po`
   and the `.mo` is compiled.
@@ -168,3 +203,14 @@ exposed.
 6. The cover series takes the **covered series' name and date**; its stamp takes the
    **name of the stamp it refers to**; `SPDxxxx` stays the code and the picture only
    (2026-12-14).
+7. **Research takes priority over the database** (2026-12-15): the answer is not trimmed
+   to the DB's codes and the panel leads with the name research found; a field whose
+   value differs from the DB stays **unticked** so the editor reviews it before applying.
+8. **Review pass** (2026-12-15): a stamp with no face value is written as `Falta valor
+   facial` (the writer refuses the empty string); covers take the name, date and stamp
+   motives research brought; the header meta shows research's date; a title with more than
+   one emission is offered as its emissions card before any model call (`emissions_only`);
+   a typed stamp name asks the store as typed and the DB series is only the fallback
+   (`series_for`); prompts stop claiming an 8192-token limit and ask for short
+   descriptions; the model provider has a total deadline and splits a truncated batch in
+   halves.

@@ -36,10 +36,11 @@ SEARCH_ATTRIBUTES = (
 YEAR_ATTRIBUTE = 22
 YEAR_TAXONOMY = "pa_ano-de-emision"
 
-# A term search can return dozens of terms; after the top ones the year has
-# almost always told us which is the right series, and every candidate costs a
-# request.
-MAX_CANDIDATES = 10
+# A term search can return dozens of terms. A term has to match at least one
+# letter word of the query (when it has letters), and the top ones are checked
+# against the year; the cap keeps a one-word query from asking for every term in
+# the store (the "Barcelona" series were past ten short names).
+MAX_CANDIDATES = 30
 
 # What a product carries, named the way the rest of the pipeline already speaks
 # (`clean_scraped_data` produces the same keys, so the caller can swap one for the
@@ -132,9 +133,10 @@ class FesofiCatalogue(StoreCatalogue):
         The name can be the series title or the motive of one of its stamps; the
         year is used as a filter and never as a word. A term that covers more of
         the words wins, and an exact word-for-word name beats one that merely
-        contains them. Two candidates tied on both are reported as a gap instead of
-        picked at random — that is the difference between "the catalogue says so"
-        and "we guessed".
+        contains them. Two different titles of the same year that match the words
+        alike travel together (the emissions menu offers each); two terms with
+        the same name are reported as a gap instead of picked at random
+        (2026-12-15).
         """
         year = self._year_of(f"{name} {date}")
         words = self._words(name)
@@ -151,26 +153,27 @@ class FesofiCatalogue(StoreCatalogue):
 
         year_term = self._year_term(year) if year else None
         hits = []
-        best_coverage = 0
+        best: Optional[tuple] = None
         for term in candidates:
             coverage = self._coverage(query, term.get("name", ""))
-            # The candidates come ordered by coverage, so once one hit is found,
-            # anything below it cannot tie with it and is not worth a request.
-            if hits and coverage < best_coverage:
-                break
+            if best is not None:
+                # The candidates come ordered by coverage, then series title
+                # before motive: once a hit exists, a lower coverage cannot win
+                # or tie, and a motive cannot tie with a title of the same cover.
+                if coverage < best[0]:
+                    break
+                if coverage == best[0] and int(term.get("attribute") or 0) > int(
+                    best[2] or 0
+                ):
+                    continue
             products = self._products(term, year_term)
             if not products:
                 continue
-            hits.append(
-                (
-                    coverage,
-                    self._is_exact(query, term.get("name", "")),
-                    term.get("attribute"),
-                    term,
-                    products,
-                )
-            )
-            best_coverage = max(best_coverage, coverage)
+            exact = self._is_exact(query, term.get("name", ""))
+            hits.append((coverage, exact, term.get("attribute"), term, products))
+            key = (coverage, exact, -int(term.get("attribute") or 0))
+            if best is None or key > (best[0], best[1], -int(best[2] or 0)):
+                best = (coverage, exact, term.get("attribute"))
 
         if not hits:
             where = f" in {year}" if year else ""
@@ -184,16 +187,39 @@ class FesofiCatalogue(StoreCatalogue):
         hits.sort(key=lambda hit: (-hit[0], not hit[1], hit[2]))
         best_coverage, best_exact, best_attribute, term, products = hits[0]
 
-        rivals = [
-            hit[3].get("name", "")
+        tied = [
+            hit
             for hit in hits[1:]
             if (hit[0], hit[1], hit[2]) == (best_coverage, best_exact, best_attribute)
         ]
-        if rivals:
-            names = ", ".join([term.get("name", "")] + rivals)
+        if tied:
+            names = [term.get("name", "")] + [hit[3].get("name", "") for hit in tied]
+            if len({self._normalise(name) for name in names}) == 1:
+                return Match(
+                    gap=(
+                        f"{', '.join(names)} match the same words; the year does "
+                        "not separate them."
+                    ),
+                    candidates=names,
+                )
+            # Two different titles of the same year that match the words alike
+            # are two series ("Juegos Olímpicos Barcelona" and "Juegos Olímpicos
+            # de Barcelona" 1989): both travel and the emissions menu offers
+            # each (2026-12-15).
+            combined: List[dict] = []
+            seen: set = set()
+            for hit in [hits[0], *tied]:
+                for product in hit[4]:
+                    key = product.get("sku") or product.get("name")
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    combined.append(product)
+            products = self._whole_series(combined, year_term, best_attribute)
             return Match(
-                gap=f"{names} match the same words; the year does not separate them.",
-                candidates=[term.get("name", "")] + rivals,
+                products=products,
+                term=term,
+                score=round(best_coverage / len(query), 2),
             )
 
         return Match(
@@ -271,6 +297,7 @@ class FesofiCatalogue(StoreCatalogue):
             }
             wider = self._products(series_term, year_term)
             if len(wider) > len(products):
+                wider = self._same_series(products, wider)
                 self.log.debug(
                     f"motive match widened to the series '{title}' "
                     f"({len(products)} -> {len(wider)} products)"
@@ -279,21 +306,62 @@ class FesofiCatalogue(StoreCatalogue):
 
         return products
 
+    def _same_series(self, matched: List[dict], widened: List[dict]) -> List[dict]:
+        """The part of a widened title that belongs to the matched stamp's series.
+
+        A title can be generic enough to hold two series of one year: "Centenario"
+        1989 carries the Cuerpo de Correos stamp (2998, 11 March) and the Alfonso
+        XIII one (3024, 2 October), each declaring `Valores De La Serie = 1`. When
+        the title lists more products than a series' declared size and the matched
+        products carry an emission date, only the matched stamp's emission is its
+        series (2026-12-15). A genuine series on several dates (Navidad 1986, two
+        stamps declared) keeps them all.
+        """
+        if not matched or not widened:
+            return widened
+        size = self.__series_size(widened[0])
+        if size is None or size <= 0 or len(widened) <= size:
+            return widened
+        date_key = self._normalise("Fecha De Emisión")
+        dates = {
+            self._attributes(product).get(date_key)
+            for product in matched
+            if self._attributes(product).get(date_key)
+        }
+        if not dates:
+            return widened
+        same = [
+            product
+            for product in widened
+            if self._attributes(product).get(date_key) in dates
+        ]
+        return same or widened
+
+    def __series_size(self, product: Dict[str, Any]) -> Optional[int]:
+        """The number of stamps the product's series declares, when it says it."""
+        raw = str(
+            self._attributes(product).get(self._normalise("Valores De La Serie"))
+            or ""
+        ).strip()
+        return int(raw) if raw.isdigit() else None
+
     def emissions(self, products: List[dict]) -> List[dict]:
-        """The emissions of one title, one per date, each with its codes.
+        """The emissions of one title, one per date, each with its Fesofi codes.
 
         A store term can hold two series under one title ("Uniformes militares"
         1975: 2236–2240 and 2277–2281). The single research takes the first group;
         the batch asks for every group so a line can fill both, and DataDesk merges
-        the groups the database knows as one series (2026-12-14).
+        the groups the database knows as one series (2026-12-14). A series whose
+        stamps went out on different days (Navidad 1986, two stamps declared) is
+        one emission, not two.
 
         Args:
             products: The products the catalogue returned for the term.
 
         Returns:
-            One dict per emission date with `date`, `code` (the lowest catalogue
-            code of the group), `codes` (every code of the group) and `stamps`,
-            ordered by code.
+            One dict per emission date with `date`, `code` (the lowest Fesofi
+            code of the group — the sku `by_code` looks up), `codes` (every Fesofi
+            code of the group) and `stamps`, ordered by code.
         """
         grouped: Dict[str, List[dict]] = {}
         for product in products:
@@ -301,23 +369,32 @@ class FesofiCatalogue(StoreCatalogue):
             date = attributes.get(self._normalise("Fecha De Emisión")) or ""
             grouped.setdefault(date, []).append(product)
 
+        # A title whose stamps went out on several days but whose declared size
+        # fits them all is one series (Navidad 1986: two stamps, two days).
+        if len(grouped) > 1 and products:
+            title_key = self._normalise("Título Serie")
+            titles = {self._attributes(p).get(title_key) for p in products}
+            size = self.__series_size(products[0])
+            if len(titles) == 1 and size and len(products) <= size:
+                first = sorted(products, key=self.__product_order)[0]
+                date = (
+                    self._attributes(first).get(self._normalise("Fecha De Emisión"))
+                    or ""
+                )
+                grouped = {date: products}
+
         rows = []
         for date, items in grouped.items():
-            codes = [
-                self.__code(self._attributes(product)) for product in items
-            ]
-            codes = [code for code in codes if code]
-            code = min(
-                codes,
+            codes = sorted(
+                {self.__code(self._attributes(product)) for product in items} - {""},
                 key=lambda value: self._order(
                     {"edifil_code": value, "fesofi_code": value}
                 ),
-                default="",
             )
             rows.append(
                 {
                     "date": date,
-                    "code": code,
+                    "code": codes[0] if codes else "",
                     "codes": codes,
                     "stamps": len(items),
                 }
@@ -330,11 +407,26 @@ class FesofiCatalogue(StoreCatalogue):
         return rows
 
     def __code(self, attributes: Dict[str, Any]) -> str:
-        """The catalogue code of one product, Edifil first and Fesofi after."""
+        """The code that identifies a product for `by_code`: its Fesofi code.
+
+        The Store API's `sku` — what `by_code` looks up — is the Fesofi code. In
+        1989 the Edifil and Fesofi numbers differ (2994 vs 3020) and an Edifil
+        code can be another year's sku (2026-12-15).
+        """
         return str(
-            attributes.get(self._normalise("Número EDIFIL"))
-            or attributes.get(self._normalise("Número Fesofi"))
+            attributes.get(self._normalise("Número Fesofi"))
+            or attributes.get(self._normalise("Número EDIFIL"))
             or ""
+        )
+
+    def __product_order(self, product: Dict[str, Any]) -> tuple:
+        """The catalogue position of one product, Edifil first."""
+        attributes = self._attributes(product)
+        return self._order(
+            {
+                "edifil_code": attributes.get(self._normalise("Número EDIFIL")),
+                "fesofi_code": attributes.get(self._normalise("Número Fesofi")),
+            }
         )
 
     def covers(self, codes: List[str]) -> List[dict]:
@@ -391,9 +483,10 @@ class FesofiCatalogue(StoreCatalogue):
         from 1978 to 2013 — and each year is a series. The one a research is about
         is the **first emission's year**: the other years are other series, which
         the emissions menu offers by their code. Within that year every product
-        travels, because a series can go out on more than one day (Navidad 1986:
-        2867 on 19 November and 2868 on 16) and deciding which codes belong to
-        which series is the database's job (2026-12-14).
+        travels: a series can go out on more than one day (Navidad 1986: 2867 on 19
+        November and 2868 on 16), and the pipeline scopes the series by emission
+        (`_same_series`, `by_code` and `emissions`), not the database
+        (2026-12-15).
         """
         if not products:
             return {}
@@ -452,13 +545,21 @@ class FesofiCatalogue(StoreCatalogue):
         if not seen:
             return []
 
+        query = set(words)
+        alpha = {word for word in words if any(char.isalpha() for char in word)}
         scored = []
         for key, term in seen.items():
-            name = self._normalise(term.get("name", ""))
-            coverage = sum(1 for word in words if word in name)
-            if coverage == 0:
+            name = term.get("name", "")
+            covers = query & self._word_set(name)
+            if not covers:
                 continue
-            scored.append((coverage, order[key], len(name), key[1], term))
+            # A number is a weak token: "Barcelona 92" must not land on "Expo 92
+            # Sevilla" for the word 92 when the query carries letters (2026-12-15).
+            if alpha and not (covers & alpha):
+                continue
+            scored.append(
+                (len(covers), order[key], len(self._normalise(name)), key[1], term)
+            )
 
         # More words covered first; then the series title before a motive; then
         # the shortest name (the closest to what was asked) and the id, so the

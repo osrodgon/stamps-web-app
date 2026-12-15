@@ -177,10 +177,20 @@ def _haystack(facts: Dict[str, Any]) -> str:
 
 
 def _text(value: Any) -> str:
-    """Lowercase, no accents, no HTML, single spaces."""
+    """Lowercase, no accents, no punctuation, single spaces.
+
+    Quotes and punctuation are not data: the model writes «Santo Entierro»
+    where the source writes "Santo Entierro", and a difference of quotes must
+    not drop a real motive (2026-12-15).
+    """
     from ai_api.sources.store import StoreCatalogue  # one normaliser, not two
 
-    return StoreCatalogue._normalise(strip_html(str(value or "")))
+    text = StoreCatalogue._normalise(strip_html(str(value or "")))
+    text = _PUNCTUATION.sub(" ", text)
+    return " ".join(text.split())
+
+
+_PUNCTUATION = re.compile(r"[\"«»“”‘’'.,;:()\[\]{}¿?¡!·-]+")
 
 
 _NUMBER = re.compile(r"\d[\d.,]*")
@@ -194,6 +204,16 @@ def _number(value: Any) -> Optional[str]:
         return None
     digits = re.sub(r"\D", "", match.group(0))
     return digits or None
+
+
+class IssueDates:
+    """Reads the date a source gives as the ISO date the contract speaks."""
+
+    @staticmethod
+    def iso(value: Any) -> Optional[str]:
+        """`4 abril 1989` -> `1989-04-04`; None when it is not a date."""
+        parsed = _as_date(value)
+        return parsed.isoformat() if parsed else None
 
 
 def _as_date(value: Any) -> Optional[date]:

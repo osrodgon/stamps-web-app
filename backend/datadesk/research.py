@@ -17,9 +17,11 @@ Two rules live here and nowhere else:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
 from django.db.models import Q
+from django.utils.dateparse import parse_date
 from django.utils.translation import gettext_lazy as _
 from datadesk.ordering import StampOrder
 from datadesk.texts import date_text
@@ -54,6 +56,11 @@ class AnswerFields:
     @staticmethod
     def incoming(answer: Dict[str, Any], key: str) -> Optional[str]:
         """The value the sources bring for one field of the series."""
+        if key == "name":
+            # The answer calls the series' name `issue_name`; without this
+            # mapping the panel never offered the name a research had found
+            # (2026-12-15).
+            return offered(answer.get("issue_name"))
         if key == "description":
             return offered(answer.get("description"))
         if key == "note":
@@ -64,6 +71,20 @@ class AnswerFields:
             # The sources are Spanish; a series with no country is Spain's.
             return offered(answer.get("country")) or DEFAULT_COUNTRY
         return offered(answer.get(key))
+
+
+class StampName:
+    """The name a research gives a stamp: the motive the catalogue carries.
+
+    The sources call it `Motivo Sello` and the answer carries it as `motive`; the
+    stamp's name is that, not the series' title, which would repeat on every row
+    (2026-12-15). When the answer has no motive, the series' name is the fallback.
+    """
+
+    @staticmethod
+    def of(stamp: Dict[str, Any], series_name: str = "") -> str:
+        """The stamp's name: its motive, or `series_name` when it has none."""
+        return offered(stamp.get("motive")) or series_name
 
 
 @dataclass(frozen=True)
@@ -225,6 +246,7 @@ class SeriesMatch:
         self.answer = answer
         self.allow_name = allow_name
         self.requested = str(code or "").strip()
+        self._resolved: Optional[tuple] = None
 
     def codes(self) -> List[str]:
         """The Fesofi codes the answer carries, in order and without repeats."""
@@ -235,6 +257,21 @@ class SeriesMatch:
                 codes.append(code)
         return codes
 
+    def __resolved_match(self) -> tuple:
+        """The candidates and the reason, computed once."""
+        if self._resolved is None:
+            if self.requested:
+                rows = self.__requested()
+                why = "code" if rows else ""
+            else:
+                rows = self.__by_code()
+                why = "code" if rows else ""
+                if not rows and self.allow_name:
+                    rows = self.__by_name()
+                    why = "name" if rows else ""
+            self._resolved = (rows, why)
+        return self._resolved
+
     def candidates(self) -> List[Issue]:
         """The series it could be: the asked code, a code, or a year and name.
 
@@ -244,19 +281,7 @@ class SeriesMatch:
         that matches nothing is a series the database does not have yet, not the
         one its name happens to hit.
         """
-        if self.requested:
-            return list(
-                Issue.objects.filter(
-                    Q(stamps__fesofi_code=self.requested)
-                    | Q(stamps__edifil_code=self.requested)
-                )
-                .distinct()
-                .order_by("pk")[:5]
-            )
-        by_code = self.__by_code()
-        if by_code:
-            return by_code
-        return self.__by_name() if self.allow_name else []
+        return list(self.__resolved_match()[0])
 
     def issue(self) -> Optional[Issue]:
         """The series, when there is exactly one; two candidates are not a match."""
@@ -265,23 +290,59 @@ class SeriesMatch:
 
     def reason(self) -> str:
         """`code`, `name` or empty — what decided the match, for the panel."""
-        if self.requested:
-            return "code" if self.candidates() else ""
-        if self.__by_code():
-            return "code"
-        if self.allow_name and self.__by_name():
-            return "name"
-        return ""
+        return self.__resolved_match()[1]
 
     def __by_code(self) -> List[Issue]:
-        codes = self.codes()
-        if not codes:
+        """The series that carries one of the answer's codes, in the answer's year.
+
+        A Fesofi code repeats across the catalogue: the 1988 stamp 2975 carries
+        Fesofi code 3000 and a 2019 series has a stamp with the same 3000
+        (2026-12-15). The year the answer carries tells them apart; without one,
+        every series carrying the code is offered.
+        """
+        fesofi = self.codes()
+        edifil = [
+            code
+            for code in (
+                offered(stamp.get("edifil_code"))
+                for stamp in self.answer.get("stamps") or []
+            )
+            if code
+        ]
+        if not fesofi and not edifil:
             return []
-        return list(
-            Issue.objects.filter(stamps__fesofi_code__in=codes)
-            .distinct()
-            .order_by("pk")[:5]
+        found = Issue.objects.filter(
+            Q(stamps__fesofi_code__in=fesofi)
+            | Q(stamps__edifil_code__in=edifil)
         )
+        year = self.__year()
+        if year is not None:
+            found = found.filter(year__year=year)
+        return list(found.distinct().order_by("pk")[:5])
+
+    def __requested(self) -> List[Issue]:
+        """The series the asked code names, in the answer's year when it has one.
+
+        The code typed or sent by an emission button is a **Fesofi** code (the
+        store's sku), and a Fesofi code can equal another stamp's Edifil code:
+        3020 is the March 1989 stamp's Fesofi code and the Edifil code of two
+        June series (2026-12-15). Fesofi is asked first; Edifil is only the
+        fallback for a code no Fesofi carries.
+        """
+        year = self.__year()
+        for field in ("fesofi_code", "edifil_code"):
+            found = Issue.objects.filter(**{f"stamps__{field}": self.requested})
+            if year is not None:
+                found = found.filter(year__year=year)
+            rows = list(found.distinct().order_by("pk")[:5])
+            if rows:
+                return rows
+        return []
+
+    def __year(self) -> Optional[int]:
+        """The year of the answer's date, when it carries one."""
+        year = (offered(self.answer.get("issue_date")) or "")[:4]
+        return int(year) if year.isdigit() else None
 
     def __by_name(self) -> List[Issue]:
         name = offered(self.answer.get("issue_name"))
@@ -289,90 +350,10 @@ class SeriesMatch:
             return []
 
         found = Issue.objects.filter(name__iexact=name)
-        year = (offered(self.answer.get("issue_date")) or "")[:4]
-        if year.isdigit():
-            found = found.filter(year__year=int(year))
+        year = self.__year()
+        if year is not None:
+            found = found.filter(year__year=year)
         return list(found.order_by("pk")[:5])
-
-
-class AnswerScope:
-    """The part of a research answer that belongs to one series.
-
-    The store's term can hold two series under one title ("Uniformes militares"
-    1975: 2236–2240 and 2277–2281). The database says which codes are the series'
-    when one is matched; a series we do not have yet, asked by a code, keeps the
-    emission date of that code (2026-12-14).
-    """
-
-    @staticmethod
-    def restrict(answer: Dict[str, Any], issue: Issue) -> Dict[str, Any]:
-        """Keep the stamps and covers whose codes belong to `issue`."""
-        edifil = set(
-            issue.stamps.exclude(edifil_code__isnull=True)
-            .exclude(edifil_code="")
-            .values_list("edifil_code", flat=True)
-        )
-        fesofi = set(
-            issue.stamps.exclude(fesofi_code__isnull=True)
-            .exclude(fesofi_code="")
-            .values_list("fesofi_code", flat=True)
-        )
-        kept = [
-            stamp
-            for stamp in answer.get("stamps") or []
-            if stamp.get("edifil_code") in edifil
-            or stamp.get("fesofi_code") in fesofi
-        ]
-        # An answer that carries no code of the series is not emptied: only the
-        # rows another series of the title owns are dropped.
-        if kept:
-            answer["stamps"] = kept
-        answer["covers"] = AnswerScope.__covers(answer.get("covers") or [], edifil)
-        return answer
-
-    @staticmethod
-    def by_code(answer: Dict[str, Any], code: str) -> Dict[str, Any]:
-        """Keep the emission that carries `code` (a series the DB does not have)."""
-        stamps = answer.get("stamps") or []
-        target = next(
-            (
-                stamp
-                for stamp in stamps
-                if code
-                in (
-                    str(stamp.get("fesofi_code") or ""),
-                    str(stamp.get("edifil_code") or ""),
-                )
-            ),
-            None,
-        )
-        if target is None:
-            return answer
-        date = target.get("issue_date")
-        if not date:
-            return answer
-        group = [
-            stamp
-            for stamp in stamps
-            if stamp.get("issue_date") in (None, "", date)
-        ]
-        answer["stamps"] = group
-        edifil = {
-            str(stamp.get("edifil_code"))
-            for stamp in group
-            if stamp.get("edifil_code")
-        }
-        answer["covers"] = AnswerScope.__covers(answer.get("covers") or [], edifil)
-        return answer
-
-    @staticmethod
-    def __covers(covers: List[dict], edifil: Set[str]) -> List[dict]:
-        """The covers whose covered codes belong to the series."""
-        return [
-            cover
-            for cover in covers
-            if {str(code) for code in (cover.get("codes") or [])} & edifil
-        ]
 
 
 #: The stamp type a cover's own series carries (a lookup row).
@@ -422,9 +403,12 @@ class CoverOffers:
         self.series_name = series_name
         self.date = date
         self.names = names or {}
+        self._rows: Optional[List[dict]] = None
 
     def rows(self) -> List[dict]:
         """One row per cover, with its names and whether it exists already."""
+        if self._rows is not None:
+            return self._rows
         rows = []
         for cover in self.answer.get("covers") or []:
             if not isinstance(cover, dict):
@@ -447,6 +431,7 @@ class CoverOffers:
                     "ticked": self.ticked and not exists,
                 }
             )
+        self._rows = rows
         return rows
 
     def payload(self, code: str) -> Optional[Dict[str, Any]]:
@@ -596,7 +581,7 @@ class Creation:
                     "index": index,
                     "edifil": offered(stamp.get("edifil_code")) or "",
                     "fesofi": offered(stamp.get("fesofi_code")) or "",
-                    "name": self.name,
+                    "name": StampName.of(stamp, self.name),
                     "description": offered(stamp.get("description")),
                     "face_value": offered(stamp.get("face_value")) or "",
                     "color": offered(stamp.get("color")),
@@ -613,7 +598,7 @@ class Creation:
     def cover_offers(self) -> CoverOffers:
         """The covers of the would-be series, as a series of their own each."""
         names = {
-            str(stamp.get("edifil_code")): offered(stamp.get("motive")) or ""
+            str(stamp.get("edifil_code")): StampName.of(stamp)
             for stamp in self.answer.get("stamps") or []
             if stamp.get("edifil_code")
         }
@@ -659,9 +644,9 @@ class Creation:
     def payload(self, facts: Set[str], stamps: Set[int]) -> Dict[str, Any]:
         """The body of `create_series`, built from the ticks.
 
-        The stamps take the series' name: the answer carries long descriptions and
-        no short name, and a series' `mode=new` prefills them the same way. The
-        editor renames them in the workspace if they want.
+        Each stamp takes its own motive as its name (the series' name when the
+        answer carries none), so the rows of a series can be told apart in the
+        catalogue and the workspace (2026-12-15).
         """
         issue: Dict[str, Any] = {"year": self.year, "name": self.name}
         for fact in self.facts():
@@ -676,8 +661,8 @@ class Creation:
             if row["index"] not in stamps:
                 continue
             stamp: Dict[str, Any] = {
-                "name": self.name,
-                "face_value": row["face_value"],
+                "name": row["name"] or self.name,
+                "face_value": row["face_value"] or NO_FACE_VALUE,
             }
             if row["edifil"]:
                 stamp["edifil_code"] = row["edifil"]
@@ -710,8 +695,6 @@ class Creation:
                 return int(float(fact.incoming or 0))
             except (TypeError, ValueError):
                 return None
-        if fact.key == "name":
-            return fact.incoming
         return fact.incoming
 
 
@@ -736,9 +719,25 @@ class Proposal:
         self.issue = issue
         self.resolve = resolve
 
+    @property
+    def name(self) -> str:
+        """The name research brings, else the series' own.
+
+        The sources come first: when the catalogue has the series misnamed,
+        the panel leads with what research found and shows the catalogue's name
+        beside it (2026-12-15).
+        """
+        return offered(self.answer.get("issue_name")) or self.issue.name
+
+    @property
+    def date(self) -> Optional[date]:
+        """The date research brings, else the series' own."""
+        parsed = parse_date(offered(self.answer.get("issue_date")) or "")
+        return parsed or self.issue.date
+
     # ------------------------------------------------------------------
     # What the panel shows
-    # ------------------------------------------------------------------
+    # -------------------------------------------------------------------
 
     def facts(self) -> List[Fact]:
         """The series fields, each with its value, its current value and its box."""
@@ -778,10 +777,17 @@ class Proposal:
                     "row": match,
                     "edifil": codes[0] or "",
                     "fesofi": codes[1] or "",
-                    # The rows of the catalogue are what a person reads here; the
+                    # The rows of the catalogue are what a person reads here; a
+                    # stamp the series lacks takes its motive as its name, and the
                     # description the sources bring goes underneath (and can be a
                     # paragraph, which the panel clamps).
-                    "name": (match.name if match else offered(stamp.get("description")) or ""),
+                    "name": (
+                        match.name
+                        if match
+                        else StampName.of(stamp)
+                        or offered(stamp.get("description"))
+                        or ""
+                    ),
                     # The model tends to repeat the series' text in every stamp; it
                     # is one description and showing it five times is noise.
                     "description": self.__stamp_description(stamp),
@@ -808,19 +814,30 @@ class Proposal:
         ]
 
     def cover_offers(self) -> CoverOffers:
-        """The covers of the series, as a series of their own each."""
+        """The covers of the series, as a series of their own each.
+
+        Research comes first: the covered series' name and date and the covered
+        stamps' motives are those the answer brought; the catalogue's values are
+        only the fallback when the answer has none (2026-12-15).
+        """
         names = {
             str(stamp.edifil_code): stamp.name
             for stamp in self.issue.stamps.all()
-            if stamp.edifil_code
+            if stamp.edifil_code and stamp.name
         }
+        for stamp in self.answer.get("stamps") or []:
+            code = offered(stamp.get("edifil_code"))
+            motive = StampName.of(stamp)
+            if code and motive:
+                names[code] = motive
+        research_date = parse_date(offered(self.answer.get("issue_date")) or "")
         return CoverOffers(
             self.answer,
             ticked=False,
-            year=self.issue.year.year,
+            year=research_date.year if research_date else self.issue.year.year,
             resolve=self.resolve,
-            series_name=self.issue.name,
-            date=self.issue.date,
+            series_name=offered(self.answer.get("issue_name")) or self.issue.name,
+            date=research_date or self.issue.date,
             names=names,
         )
 
@@ -939,14 +956,14 @@ class Proposal:
     def __new_stamp(self, row: Dict[str, Any]) -> Dict[str, Any]:
         """The row of a stamp the series does not have, as `create` takes it.
 
-        It follows the creation of a whole series: the stamp takes the series'
-        name (the answer carries long descriptions and no short name) and keeps
-        its own face value, codes, description, colour and prices.
+        The stamp takes the name the row shows (its motive, or the series' name
+        when the answer has none) and keeps its own face value, codes,
+        description, colour and prices.
         """
         patch: Dict[str, Any] = {
             "issue": self.issue.pk,
-            "name": self.issue.name,
-            "face_value": row["face_value"] or "",
+            "name": row["name"] or self.issue.name,
+            "face_value": row["face_value"] or NO_FACE_VALUE,
         }
         if row["edifil"]:
             patch["edifil_code"] = row["edifil"]

@@ -4,7 +4,7 @@ Fixed facts, no network and no database: what the sources said, what the model
 wrote, and what survives.
 """
 
-from ai_api.validation import check_support
+from ai_api.validation import IssueDates, check_support
 
 
 FACTS = {
@@ -248,6 +248,28 @@ class TestStamps:
 
         assert data["stamps"][0]["description"] == "Natividad de Toledo."
 
+    def test_a_different_quote_does_not_drop_the_motive(self):
+        """The model writes «Santo Entierro» for the source's "Santo Entierro"."""
+        facts = {
+            **FACTS,
+            "stamps": [
+                {
+                    **FACTS["stamps"][0],
+                    "motive": 'Tríptico. "Santo Entierro" por Juan de Juni',
+                }
+            ],
+        }
+        data = result()
+        data["stamps"][0]["motive"] = "Tríptico. «Santo Entierro» por Juan de Juni"
+
+        gaps = check_support(data, facts)
+
+        assert (
+            data["stamps"][0]["motive"]
+            == "Tríptico. «Santo Entierro» por Juan de Juni"
+        )
+        assert "stamp.motive" not in [gap["field"] for gap in gaps]
+
 
 class TestGaps:
     """What was dropped is said, without flooding the response."""
@@ -264,3 +286,16 @@ class TestGaps:
         gaps = check_support(result(stamps=stamps), FACTS)
 
         assert len(gaps) <= 20
+
+
+class TestIssueDates:
+    """The date a source gives, as the ISO date the contract speaks."""
+
+    def test_a_spanish_date_is_read_as_iso(self):
+        assert IssueDates.iso("4 abril 1989") == "1989-04-04"
+
+    def test_a_short_shop_date_is_read_as_iso(self):
+        assert IssueDates.iso("17-jul-75") == "1975-07-17"
+
+    def test_something_that_is_not_a_date_is_none(self):
+        assert IssueDates.iso("n/a") is None

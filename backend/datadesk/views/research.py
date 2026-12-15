@@ -21,7 +21,6 @@ from django.views.generic import TemplateView
 from common.log.logger import Logger
 from datadesk.mixins import DataDeskAccessMixin
 from datadesk.research import (
-    AnswerScope,
     CodeRange,
     CoverOffers,
     Creation,
@@ -74,14 +73,36 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
                 {"stage": "ask", "error": _("Write the name of a series.")}
             )
 
-        # A stamp's name is how a series is remembered when its title is not: the
-        # research is asked about the series that holds it (2026-12-04).
+        # Research comes first: the text typed is asked as it is. A stamp's name
+        # is how a series is remembered when its title is not in the store, so
+        # the series holding that stamp is only tried as a fallback (2026-12-15).
         target = IssueSearch.series_for(name)
-        if target is not None:
-            name = target.name
 
+        # A title the store has as more than one series (two emissions, or two
+        # tied titles of one year) is said before spending a model call: the
+        # emissions card offers each by its Fesofi code (2026-12-15).
+        emissions = self.__emissions(code, name, date)
+        if len(emissions) > 1:
+            return self.render_to_response(
+                {
+                    "stage": "proposal",
+                    "name": name,
+                    "date": date,
+                    "code": code,
+                    "emissions": emissions,
+                    "emissions_only": True,
+                }
+            )
+
+        asked = name
         try:
-            answer = SeriesResearch().research(name, date, code)
+            try:
+                answer = SeriesResearch().research(name, date, code)
+            except SourceNotFound:
+                if target is None:
+                    raise
+                asked = target.name
+                answer = SeriesResearch().research(target.name, date, code)
         except SourceNotFound as error:
             return self.render_to_response(
                 {
@@ -129,12 +150,6 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
 
         match = SeriesMatch(answer, allow_name=not code, code=code)
         candidates: List[Issue] = match.candidates()
-        # One series in the database is the one the answer belongs to: the codes
-        # the others of a shared title carry do not travel with it (2026-12-14).
-        if len(candidates) == 1:
-            answer = AnswerScope.restrict(answer, candidates[0])
-        elif not candidates and code:
-            answer = AnswerScope.by_code(answer, code)
         context: Dict[str, Any] = {
             "stage": "proposal",
             "name": name,
@@ -142,7 +157,11 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             "answer": answer,
             "candidates": candidates,
             "candidate_rows": self.__candidate_rows(candidates),
-            "emissions": self.__emissions(code, name, date),
+            "emissions": (
+                emissions
+                if asked == name
+                else self.__emissions(code, asked, date)
+            ),
             "reason": match.reason(),
             "sources": Proposal(answer, candidates[0]).sources()
             if candidates
@@ -418,7 +437,8 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             "sources": proposal.sources(),
             "gaps": proposal.gaps(),
             "candidates": [issue],
-            "reason": "code",
+            "reason": SeriesMatch(answer).reason() or "code",
+            "count": proposal.count(*proposal.ticks()),
             "error": error,
         }
         return self.render_to_response(context)

@@ -123,6 +123,76 @@ class TestTheService:
             }
         ]
 
+    def test_a_paraphrased_title_keeps_the_source_name(
+        self, collaborators, series_extraction_cleaned_data
+    ) -> None:
+        """The model expands 'VI Cª' and the support check would drop the name."""
+        collaborators["scavenger"].clean_scraped_data.return_value = {
+            **series_extraction_cleaned_data,
+            "serie_info": {
+                "issue_name": "VI Cª Creación del Titulo de Príncipe de Asturias",
+                "issue_date": "1988-10-26",
+            },
+            "stamps": [{"edifil_code": "2975", "fesofi_code": "3000"}],
+        }
+        collaborators["model"].series_extract.return_value = {
+            "issue_name": (
+                "VI Centenario de la Creación del Título de Príncipe de Asturias"
+            ),
+            "description": "n/a",
+            "issue_date": "1988-10-26",
+            "artist": "n/a",
+            "printer": "n/a",
+            "print_type": "n/a",
+            "perforation": "n/a",
+            "paper_type": "n/a",
+            "stamp_type": "n/a",
+            "notes": "n/a",
+            "total_printed": None,
+            "stamps": [
+                {"edifil_code": "2975", "fesofi_code": "3000", "face_value": None}
+            ],
+        }
+
+        answer = SeriesResearch().research("enrique iii", "1988")
+
+        assert answer["issue_name"] == (
+            "VI Cª Creación del Titulo de Príncipe de Asturias"
+        )
+        assert all(gap["field"] != "issue_name" for gap in answer["gaps"])
+
+    def test_a_missing_name_and_date_fall_back_to_the_source(
+        self, collaborators, series_extraction_cleaned_data
+    ) -> None:
+        """The model answers "n/a" and null: the source still has both."""
+        collaborators["scavenger"].clean_scraped_data.return_value = {
+            **series_extraction_cleaned_data,
+            "serie_info": {"issue_name": "Día del Sello", "issue_date": "4 abril 1989"},
+            "stamps": [{"edifil_code": "2999", "fesofi_code": "3025"}],
+        }
+        collaborators["model"].series_extract.return_value = {
+            "issue_name": "n/a",
+            "description": "n/a",
+            "issue_date": None,
+            "artist": "n/a",
+            "printer": "n/a",
+            "print_type": "n/a",
+            "perforation": "n/a",
+            "paper_type": "n/a",
+            "stamp_type": "n/a",
+            "notes": "n/a",
+            "total_printed": None,
+            "stamps": [{"edifil_code": "2999", "fesofi_code": "3025"}],
+        }
+
+        answer = SeriesResearch().research("villamediana", "1989")
+
+        assert answer["issue_name"] == "Día del Sello"
+        assert answer["issue_date"] == "1989-04-04"
+        gaps = [gap["field"] for gap in answer["gaps"]]
+        assert "issue_name" not in gaps
+        assert "issue_date" not in gaps
+
     def test_a_stamp_keeps_the_emission_date_of_its_code(
         self, collaborators, series_extraction_cleaned_data
     ) -> None:

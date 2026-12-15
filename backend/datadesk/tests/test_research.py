@@ -14,13 +14,13 @@ import pytest
 from django.test import Client
 
 from datadesk.research import (
-    AnswerScope,
     CodeRange,
     Creation,
     Proposal,
     SeriesEmissions,
     SeriesMatch,
 )
+from ai_api.sources.errors import SourceNotFound
 from countries_api.models import Country
 from issues_api.models import Issue
 from stamps_api.models import Stamp
@@ -116,6 +116,87 @@ class TestTheMatch:
         match = SeriesMatch(answer)
 
         assert match.issue() == series["issue"]
+        assert match.reason() == "code"
+
+    def test_an_edifil_code_also_matches_the_series(self, series) -> None:
+        answer = {
+            "issue_date": "2007-09-10",
+            "stamps": [{"edifil_code": "4349", "fesofi_code": "9999"}],
+        }
+
+        assert SeriesMatch(answer).issue() == series["issue"]
+
+    def test_a_fesofi_code_that_repeats_in_another_year_does_not_match(
+        self, series
+    ) -> None:
+        """The 1988 stamp 2975 carries Fesofi code 3000, as does a 2019 stamp."""
+        other = Issue.objects.create(
+            year=Year.objects.create(year=2019),
+            name="JUVENIA 2019. Burgos",
+            date=date(2019, 1, 1),
+        )
+        Stamp.objects.create(
+            issue=other,
+            name="Catedral",
+            face_value="1",
+            edifil_code="5400",
+            fesofi_code="3000",
+        )
+        answer = {
+            "issue_name": "VI Cª Creación del Titulo de Príncipe de Asturias",
+            "issue_date": "1988-10-26",
+            "stamps": [{"edifil_code": "2975", "fesofi_code": "3000"}],
+        }
+
+        match = SeriesMatch(answer)
+
+        assert match.candidates() == []
+        assert match.reason() == ""
+
+    def test_a_requested_code_in_another_year_is_not_the_series(self, series) -> None:
+        answer = {
+            "issue_date": "2019-01-01",
+            "stamps": [{"fesofi_code": "7001"}],
+        }
+
+        match = SeriesMatch(answer, allow_name=False, code="7001")
+
+        assert match.candidates() == []
+
+    def test_a_fesofi_code_does_not_match_another_stamps_edifil_code(self) -> None:
+        """3020 is the March stamp's Fesofi code and two June series' Edifil."""
+        year = Year.objects.create(year=1989)
+        march = Issue.objects.create(
+            year=year,
+            name="Centenario de la Muerte de Mariano Fortuny",
+            date=date(1989, 3, 7),
+        )
+        Stamp.objects.create(
+            issue=march,
+            name="Balonmano",
+            face_value="1",
+            edifil_code="2994",
+            fesofi_code="3020",
+        )
+        for name in ("Europa CEPT - Naturaleza", "Artesanía Española Encajes"):
+            other = Issue.objects.create(
+                year=year, name=name, date=date(1989, 6, 20)
+            )
+            Stamp.objects.create(
+                issue=other,
+                name="Castilla",
+                face_value="1",
+                edifil_code="3020",
+                fesofi_code="3046",
+            )
+        answer = {
+            "issue_date": "1989-03-07",
+            "stamps": [{"edifil_code": "2994", "fesofi_code": "3020"}],
+        }
+
+        match = SeriesMatch(answer, allow_name=False, code="3020")
+
+        assert match.candidates() == [march]
         assert match.reason() == "code"
 
     def test_by_year_and_name_when_no_code_matches(self, series, answer) -> None:
@@ -284,6 +365,27 @@ class TestTheProposal:
 
         assert changes[0]["patch"] == {"perforation": "13 1/4 x 13"}
 
+    def test_the_name_the_sources_bring_is_offered_and_can_rename(
+        self, series, answer
+    ) -> None:
+        """The answer calls it `issue_name`: the panel offered no name at all."""
+        series["issue"].name = "Centenario de la Exposición Universal de Barcelona"
+        series["issue"].save()
+        answer["issue_name"] = "Día del Sello"
+
+        proposal = Proposal(answer, series["issue"])
+
+        facts = {fact.key: fact for fact in proposal.facts()}
+        assert facts["name"].incoming == "Día del Sello"
+        assert (
+            facts["name"].current
+            == "Centenario de la Exposición Universal de Barcelona"
+        )
+        assert facts["name"].ticked is False
+        assert proposal.changes({"name"}, set())[0]["patch"] == {
+            "name": "Día del Sello"
+        }
+
     def test_a_missing_stamp_is_created_when_ticked(self, series, answer) -> None:
         answer["stamps"] = [
             {
@@ -307,7 +409,7 @@ class TestTheProposal:
                 "op": "create",
                 "patch": {
                     "issue": series["issue"].pk,
-                    "name": "Castillos",
+                    "name": "Sello verde",
                     "face_value": "1 pta",
                     "edifil_code": "0005",
                     "fesofi_code": "0005",
@@ -316,6 +418,67 @@ class TestTheProposal:
                 },
             }
         ]
+
+    def test_a_stamp_research_finds_and_the_series_lacks_is_offered(
+        self, series, answer
+    ) -> None:
+        """The answer is not trimmed to the codes the database carries."""
+        answer["stamps"].append(
+            {
+                "edifil_code": "8888",
+                "fesofi_code": "8888",
+                "motive": "Nuevo",
+                "face_value": "1 pta",
+                "description": None,
+            }
+        )
+
+        rows = Proposal(answer, series["issue"]).stamps()
+
+        assert [row["name"] for row in rows] == ["Alcázar", "Nuevo"]
+        assert rows[1]["row"] is None
+        assert rows[1]["ticked"] is False
+
+    def test_a_missing_stamp_takes_its_motive_as_its_name(
+        self, series, answer
+    ) -> None:
+        answer["stamps"] = [
+            {
+                "edifil_code": "0005",
+                "fesofi_code": "0005",
+                "face_value": "1 pta",
+                "motive": "Castillo de Loarre",
+                "description": "Sello verde",
+                "color": "verde",
+                "market_value_mnh": None,
+                "market_value_used": None,
+            }
+        ]
+
+        proposal = Proposal(answer, series["issue"], lambda key, name: 9)
+
+        assert proposal.stamps()[0]["name"] == "Castillo de Loarre"
+        changes = proposal.changes(set(), set(), {0})
+        assert changes[0]["patch"]["name"] == "Castillo de Loarre"
+
+    def test_a_missing_stamp_without_face_value_gets_falta_valor_facial(
+        self, series, answer
+    ) -> None:
+        answer["stamps"] = [
+            {
+                "edifil_code": "0005",
+                "fesofi_code": "0005",
+                "face_value": None,
+                "motive": "Castillo de Loarre",
+                "description": "Sello verde",
+            }
+        ]
+
+        changes = Proposal(
+            answer, series["issue"], lambda key, name: 9
+        ).changes(set(), set(), {0})
+
+        assert changes[0]["patch"]["face_value"] == "Falta valor facial"
 
 
 @pytest.mark.django_db
@@ -337,17 +500,21 @@ class TestTheBatch:
     def test_a_stamp_name_researches_its_series(
         self, staff_client, series, answer
     ) -> None:
-        """The box takes a stamp's name and the pipeline is asked about its series."""
+        """The typed text is asked first; the stamp's series only as a fallback."""
         with patch("datadesk.views.research.SeriesResearch") as research:
-            research.return_value.research.return_value = answer
+            research.return_value.research.side_effect = [
+                SourceNotFound("not in the store"),
+                answer,
+            ]
             staff_client.post(
                 RESEARCH_URL,
                 {"action": "research", "name": "Alcázar", "date": "", "code": ""},
             )
 
-        research.return_value.research.assert_called_once_with(
-            "Castillos", "", ""
-        )
+        assert [call.args for call in research.return_value.research.call_args_list] == [
+            ("Alcázar", "", ""),
+            ("Castillos", "", ""),
+        ]
 
     def test_a_series_name_is_not_rewritten(
         self, staff_client, series, answer
@@ -367,16 +534,22 @@ class TestTheBatch:
         self, staff_client, series, answer
     ) -> None:
         with patch("datadesk.views.research_api.SeriesResearch") as research:
-            research.return_value.research.return_value = answer
+            research.return_value.research.side_effect = [
+                SourceNotFound("not in the store"),
+                answer,
+            ]
             staff_client.post(
                 BATCH_URL,
                 data=json.dumps({"query": "Alcázar"}),
                 content_type="application/json",
             )
 
-        research.return_value.research.assert_called_once_with(
-            "Castillos", "", ""
-        )
+        assert [
+            call.args for call in research.return_value.research.call_args_list
+        ] == [
+            ("Alcázar", "", ""),
+            ("Castillos", "", ""),
+        ]
 
     def test_an_unmatched_name_is_skipped_not_created(
         self, staff_client, answer
@@ -653,6 +826,8 @@ class TestTheCreation:
     def test_every_value_is_offered_and_ticked(self, answer) -> None:
         facts = {fact.key: fact for fact in Creation(answer).facts()}
 
+        assert facts["name"].incoming == "Castillos"
+        assert facts["name"].ticked is True
         assert facts["printer"].ticked is True
         assert facts["printer"].current == ""
         assert "artist" not in facts
@@ -669,9 +844,25 @@ class TestTheCreation:
         assert payload["issue"]["printer"] == 9
         assert len(payload["stamps"]) == 1
         stamp = payload["stamps"][0]
-        assert stamp["name"] == "Castillos"
+        assert stamp["name"] == "Alcázar"
         assert stamp["edifil_code"] == "4349"
         assert stamp["market_value_mnh"] == "2.50"
+
+    def test_a_stamp_without_motive_takes_the_series_name(self, answer) -> None:
+        answer["stamps"][0].pop("motive")
+
+        payload = Creation(answer, lambda key, name: 9).payload({"name"}, {0})
+
+        assert payload["stamps"][0]["name"] == "Castillos"
+
+    def test_a_stamp_without_face_value_gets_falta_valor_facial(
+        self, answer
+    ) -> None:
+        answer["stamps"][0]["face_value"] = ""
+
+        payload = Creation(answer, lambda key, name: 9).payload({"name"}, {0})
+
+        assert payload["stamps"][0]["face_value"] == "Falta valor facial"
 
     def test_the_date_the_country_and_the_type_reach_a_new_series(
         self, answer
@@ -720,6 +911,27 @@ class TestTheScreen:
 
         assert answer.status_code == 200
         assert answer.context["stage"] == "ask"
+
+    def test_the_panel_leads_with_the_name_research_found(
+        self, staff_client, series, answer
+    ) -> None:
+        """The catalogue may have the series misnamed: research comes first."""
+        series["issue"].name = "Centenario de la Muerte de Mariano Fortuny"
+        series["issue"].save()
+        answer["issue_name"] = "Juegos Olímpicos Barcelona"
+        answer["issue_date"] = "2007-09-11"
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                RESEARCH_URL, {"name": "juegos olimpicos", "date": "2007"}
+            )
+
+        content = page.content.decode()
+        assert page.context["proposal"].name == "Juegos Olímpicos Barcelona"
+        assert "<h2 class=\"dd-research-series\">Juegos Olímpicos Barcelona" in content
+        assert "In the catalogue now" in content
+        assert "Centenario de la Muerte de Mariano Fortuny" in content
+        assert "11 Sep 2007" in content
 
     def test_the_research_renders_the_proposal(self, staff_client, series, answer) -> None:
         with patch(
@@ -857,7 +1069,7 @@ class TestTheScreen:
 
         created = series["issue"].stamps.get(fesofi_code="0005")
         assert result.context["stage"] == "result"
-        assert created.name == "Castillos"
+        assert created.name == "Sello verde"
         assert created.face_value == "1 pta"
 
     def test_a_model_that_returns_nothing_says_so(self, staff_client) -> None:
@@ -889,8 +1101,10 @@ class TestTheScreen:
 
         content = page.content.decode()
         assert page.context["emissions"] == emissions
+        assert page.context["emissions_only"] is True
         assert 'value="2236"' in content
         assert 'value="2277"' in content
+        research.return_value.research.assert_not_called()
 
     def test_two_candidates_offer_their_code_and_a_research_button(
         self, staff_client, series, answer
@@ -952,6 +1166,7 @@ class TestTheScreen:
         assert page.context["stage"] == "result"
         assert page.context["created"] is True
         assert created.stamps.count() == 1
+        assert created.stamps.first().name == "Alcázar"
         assert created.stamps.first().edifil_code == "4349"
         assert DataDeskChange.objects.filter(object_id=str(created.pk)).exists()
 
@@ -1103,73 +1318,25 @@ class TestTheCovers:
 
         assert covers.payload("SPD9999") is None
 
+    def test_the_cover_takes_the_name_date_and_motive_the_answer_brought(
+        self, series, cover_answer
+    ) -> None:
+        cover_answer["issue_name"] = "Día del Sello"
+        cover_answer["issue_date"] = "2007-09-11"
+        cover_answer["stamps"][0]["motive"] = "Otro motivo"
+
+        payload = Proposal(
+            cover_answer, series["issue"], lambda key, name: 9
+        ).cover_offers().payload("SPD4349")
+
+        assert payload["issue"]["name"] == "Día del Sello"
+        assert payload["issue"]["date"] == date(2007, 9, 11)
+        assert payload["stamps"][0]["name"] == "Otro motivo"
+
 
 @pytest.mark.django_db
-class TestTheScope:
-    """A title can hold two series: the codes the database carries decide."""
-
-    def test_both_stamps_of_one_series_survive_even_on_different_days(
-        self, series
-    ) -> None:
-        """Navidad 1986: 2867 on 19 November and 2868 on 16 are one series."""
-        answer = {
-            "stamps": [
-                {"edifil_code": "4349", "fesofi_code": "7001"},
-                {"edifil_code": "4350", "fesofi_code": "7002"},
-            ],
-            "covers": [
-                {"code": "SPD4349", "codes": ["4349"]},
-                {"code": "SPD4350", "codes": ["4350"]},
-            ],
-        }
-        Stamp.objects.create(
-            issue=series["issue"],
-            name="Otra",
-            face_value="1",
-            edifil_code="4350",
-            fesofi_code="7002",
-        )
-
-        scoped = AnswerScope.restrict(answer, series["issue"])
-
-        assert [row["edifil_code"] for row in scoped["stamps"]] == ["4349", "4350"]
-        assert [row["code"] for row in scoped["covers"]] == ["SPD4349", "SPD4350"]
-
-    def test_a_code_of_another_series_does_not_travel(self, series, answer) -> None:
-        answer["stamps"].append({"edifil_code": "8888", "fesofi_code": "8888"})
-
-        scoped = AnswerScope.restrict(answer, series["issue"])
-
-        assert [row["edifil_code"] for row in scoped["stamps"]] == ["4349"]
-
-    def test_an_answer_without_codes_is_not_emptied(self, series) -> None:
-        answer = {"stamps": [{"name": "Sin código"}], "covers": []}
-
-        scoped = AnswerScope.restrict(answer, series["issue"])
-
-        assert scoped["stamps"] == [{"name": "Sin código"}]
-
-    def test_a_series_the_database_lacks_keeps_the_emission_of_its_code(self) -> None:
-        answer = {
-            "stamps": [
-                {
-                    "edifil_code": "2236",
-                    "fesofi_code": "2236",
-                    "issue_date": "07-ene-75",
-                },
-                {
-                    "edifil_code": "2277",
-                    "fesofi_code": "2277",
-                    "issue_date": "17-jul-75",
-                },
-            ],
-            "covers": [{"code": "SPD2236", "codes": ["2236"]}],
-        }
-
-        scoped = AnswerScope.by_code(answer, "2277")
-
-        assert [row["edifil_code"] for row in scoped["stamps"]] == ["2277"]
-        assert scoped["covers"] == []
+class TestTheEmissions:
+    """The emission menu merges the date groups the database knows as one."""
 
     def test_date_groups_of_one_series_are_one_emission(self, series) -> None:
         Stamp.objects.create(

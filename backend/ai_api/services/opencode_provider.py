@@ -36,7 +36,7 @@ from typing import Any, Dict, List
 import requests
 from django.conf import settings
 
-from ai_api.services.base_llm_provider import BaseLLMProvider
+from ai_api.services.base_llm_provider import AnswerTruncated, BaseLLMProvider
 from ai_api.sources.errors import SourceUnavailable
 from ai_api.services.prompts import (
     SERIES_EXTRACTION_PROMPT_TEMPLATE,
@@ -142,6 +142,15 @@ class OpenCodeProvider(BaseLLMProvider):
         )
 
         started = time.perf_counter()
+        timeout = self.timeout
+        remaining = self._remaining()
+        if remaining is not None:
+            if remaining < 3:
+                raise SourceUnavailable(
+                    "The research ran out of time before the model could finish "
+                    "its answer."
+                )
+            timeout = min(timeout, remaining)
         try:
             response = requests.post(
                 f"{self.base_url}/chat/completions",
@@ -150,14 +159,14 @@ class OpenCodeProvider(BaseLLMProvider):
                     "Content-Type": "application/json",
                 },
                 json=payload,
-                timeout=self.timeout,
+                timeout=timeout,
             )
         except requests.Timeout as error:
             # A timeout is the model's, not a broken source: say how long it had
             # and let the caller show it instead of a generic failure (2026-12-14).
-            self.log.error(f"{label} request timed out after {self.timeout:g}s")
+            self.log.error(f"{label} request timed out after {timeout:g}s")
             raise SourceUnavailable(
-                f"The model did not answer within {self.timeout:g} s."
+                f"The model did not answer within {timeout:g} s."
             ) from error
         except requests.RequestException as error:
             self.log.error(f"{label} request failed: {error}")
@@ -188,7 +197,7 @@ class OpenCodeProvider(BaseLLMProvider):
             self.log.error(
                 f"{label} answer was cut off at {self.max_tokens} tokens"
             )
-            raise ValueError(
+            raise AnswerTruncated(
                 "The model ran out of tokens before finishing its answer. "
                 "Try a smaller series or a year."
             )

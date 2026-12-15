@@ -10,7 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-04)
 
-- Suites: **backend 2.284 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.306 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
 - Page sizes changed by the user (2026-12-13): the series screen defaults to **5** per page with
   `5 · 10 · 15 · 30 · 50` in the selector (`CollectionListState.size` follows), and the two
   valuation tabs default to **15** with `10 · 15 · 25 · 50`. The three tests that pinned the old
@@ -103,8 +103,37 @@ maintaining the catalogue by hand.
   (`SeriesEmissions`). A term reused by several years is the **first emission's year**
   ("Centenarios" has 84 products from 1978 to 2013; sending all of them cut the model's
   answer at the token limit — it now researches 1978), and a cut answer says it ran out of
-  tokens instead of "Invalid JSON response". Plan: `research-fdc-plan.md`; 25 tests,
-  backend **2.283**.
+  tokens instead of "Invalid JSON response". A match by code is guarded by the answer's
+  **year** (`SeriesMatch`): Fesofi code 3000 belongs both to the 1988 stamp 2975 and to a
+  2019 stamp, so "enrique iii 1988" landed on JUVENIA 2019; now it offers the creation with
+  the source title when the model paraphrased the name (`check_support` dropped it). The
+  name of a new stamp is its **motive** (`StampName`, the series' name only as fallback), in
+  creations and missing stamps, and `check_support` ignores quotes and punctuation so the
+  model's «Santo Entierro» matches the source's. The panel's **Name** row now gets the
+  answer's `issue_name` (`AnswerFields` returned only `name`, so the row was empty and a
+  misnamed series — issue 781, whose stamps 2999/3025 are *Día del Sello* — showed only the
+  catalogue's old title); ticking it renames the series. The pipeline fills a missing or
+  `n/a` name and a missing/dropped date from the source `serie_info`, so a creation is not
+  refused at random. A motive match widened to a shared title keeps only its own emission
+  when the title holds more products than `Valores De La Serie` declares (`_same_series`):
+  "Centenario" 1989 carries two one-stamp series — Cuerpo de Correos (2998, 11 March) and
+  Alfonso XIII (3024, 2 October) — and "alfonso xiii 1989" now brings only its own; Navidad
+  1986 (two stamps declared, two days) keeps both. **Research comes first**: `AnswerScope`
+  is gone (the answer is not trimmed to the database's codes; the pipeline scopes by
+  emission), the proposal heading leads with the name research found with `In the catalogue
+  now: <DB name>` beside it when they differ (Name row still unticked), and the search ranks
+  whole words, drops number-only terms when the query has letters, checks 30 terms and lets
+  two tied titles of one year travel as two emissions; emission codes are the Fesofi sku
+  (3020/3052, not Edifil 2994) and a series on two days within `Valores De La Serie` is one
+  emission. "Research this one" matches the requested Fesofi code first (3020 is the March
+  stamp's Fesofi and two June series' Edifil; Edifil is only the fallback), so the code
+  button opens the proposal instead of a three-candidate list. Review pass (2026-12-15): a
+  stamp without face value writes `Falta valor facial`; covers take name/date/motive from
+  research; the header meta shows research's date; multi-emission titles are offered before
+  any model call (`emissions_only`); a typed stamp name asks the store first (`series_for`
+  only as fallback, single and batch); prompts drop the stale 8192 limit; the provider has
+  a total deadline and splits a cut-off batch in halves. Plan: `research-fdc-plan.md`;
+  47 tests, backend **2.306**.
 - The working tree is **uncommitted** and carries a lot: the collection screens close-out, the
   bilingual condition/location tables, `Esc` and the acquisition date, D5b (migrations, backups,
   maintenance commands) and the fixes of the last two days.

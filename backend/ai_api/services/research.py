@@ -43,7 +43,7 @@ from ai_api.sources.search_prices import SearchPrices
 from ai_api.services.llm_service import LLMService
 from ai_api.services.scraping_service import ScrapingService
 from ai_api.services.search_service import SearchService
-from ai_api.validation import check_support
+from ai_api.validation import IssueDates, check_support
 from ai_api.valuation import MINIMUM_SAMPLE, value
 from common.log.logger import Logger
 
@@ -378,6 +378,7 @@ class SeriesResearch(Logger):
                 "Try again: the sources are cached."
             )
         llm_service.set_timeout(model_timeout)
+        llm_service.set_deadline(model_timeout)
         llm_result = llm_service.series_extract(
             name=serie_info.get("issue_name"),
             date=serie_info.get("issue_date"),
@@ -397,6 +398,30 @@ class SeriesResearch(Logger):
         # A field the sources do not support is dropped and said (A9): an invented
         # code looks exactly like a real one.
         unsupported = check_support(validated, clean_data)
+
+        # The model paraphrases the title from the facts ("VI Cª" becomes
+        # "VI Centenario de la Creación"), leaves it empty or answers "n/a"; the
+        # support check drops a name it cannot match, and the source's title is
+        # what a new series carries — without one the creation is refused
+        # (2026-12-15).
+        proposed_name = str(validated.get("issue_name") or "").strip()
+        if (
+            not proposed_name
+            or proposed_name.lower() in ("n/a", "na", "none", "-")
+        ) and serie_info.get("issue_name"):
+            validated["issue_name"] = serie_info["issue_name"]
+            unsupported = [
+                gap for gap in unsupported if gap.get("field") != "issue_name"
+            ]
+
+        # Same for the date: a dropped date leaves a creation with no year.
+        if not validated.get("issue_date") and serie_info.get("issue_date"):
+            iso = IssueDates.iso(serie_info["issue_date"])
+            if iso:
+                validated["issue_date"] = iso
+                unsupported = [
+                    gap for gap in unsupported if gap.get("field") != "issue_date"
+                ]
 
         # Every value comes from an observation: whatever the provider wrote is
         # overwritten with what the sources support, or with null.
