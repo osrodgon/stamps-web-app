@@ -219,16 +219,12 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
         new_stamps.discard(None)
         changes = proposal.changes(facts, stamps, new_stamps)
 
-        # A cover is a series of its own, not a change to this one: it is created
-        # after the write, in its own commit (2026-12-14).
+        # The ticked covers are one series of their own, not a change to this one:
+        # they are created after the write, in their own commit.
         covers = proposal.cover_offers()
-        wanted_covers = [
-            code
-            for code in request.POST.getlist("cover")
-            if covers.payload(code) is not None
-        ]
+        wanted_covers = request.POST.getlist("cover")
 
-        if not changes and not wanted_covers:
+        if not changes and covers.payload(wanted_covers) is None:
             return self.__researched(
                 request, issue, _("Nothing was ticked, so nothing was written.")
             )
@@ -257,14 +253,11 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
     def __create_covers(
         self, covers: CoverOffers, codes: List[str], user: Any
     ) -> List[Issue]:
-        """Creates the ticked covers, each its own audited series."""
-        created: List[Issue] = []
-        for code in codes:
-            payload = covers.payload(code)
-            if payload is None:
-                continue
-            created.append(create_series(payload, user).issue)
-        return created
+        """Creates the ticked covers as one audited series, one stamp per cover."""
+        payload = covers.payload(codes)
+        if payload is None:
+            return []
+        return [create_series(payload, user).issue]
 
     # ------------------------------------------------------------------
     # Range
@@ -313,10 +306,10 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
                 }
             )
 
-        creation = Creation(answer, self.__resolve)
+        creation = Creation.from_post(answer, request.POST, self.__resolve)
         facts = set(request.POST.getlist("fact"))
         stamps = {self.__int(value) for value in request.POST.getlist("stamp")}
-        payload = creation.payload(facts, stamps)
+        stamps.discard(None)
 
         context = {
             "stage": "proposal",
@@ -327,6 +320,13 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             "covers": creation.covers(),
             "count": len(facts) + len(stamps),
         }
+
+        errors = creation.errors()
+        if errors:
+            context["error"] = errors[0]
+            return self.render_to_response(context)
+
+        payload = creation.payload(facts, stamps)
 
         if creation.missing():
             context["error"] = creation.missing()

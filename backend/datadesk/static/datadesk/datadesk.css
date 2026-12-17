@@ -2953,6 +2953,44 @@ textarea.dd-input {
   overflow: hidden;
 }
 
+/* The creation panel is editable: the values research brings are the starting
+ * point, and the house fields fit in a table row. */
+.dd-research-input {
+  min-height: 30px;
+  height: auto;
+  padding: 4px 8px;
+  font-weight: 400;
+}
+
+.dd-research-input.dd-research-money-input {
+  text-align: right;
+}
+
+textarea.dd-research-input {
+  min-height: 30px;
+  padding: 4px 8px;
+  resize: vertical;
+}
+
+.dd-research-name-cell .dd-research-input {
+  display: block;
+}
+
+.dd-research-name-cell .dd-research-desc {
+  margin-top: 4px;
+  font-size: var(--dd-text-xs);
+}
+
+.dd-research-mini {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.dd-research-mini .dd-hint {
+  font-size: var(--dd-text-xs);
+}
+
 .dd-research-gaps {
   margin: 0;
   padding-left: 18px;

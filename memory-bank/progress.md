@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-17): **backend 2.318 · frontend 1.195**. The tree is uncommitted.
+Suites at the last run (2026-12-17): **backend 2.327 · frontend 1.195**. The tree is uncommitted.
 
 ---
 
@@ -138,6 +138,17 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 
 Dates are the day the step closed. Detail (files, decisions, measurements, what broke) is in
 `archive/progress-log.md`.
+
+### Covers as one series and editable creation in research (2026-12-17)
+
+`CoverOffers.payload(codes)` builds one series for all ticked first-day covers of a series (one
+stamp per cover, name/date of the covered series, cover stamp type, Spain), skipping covers
+already in the catalogue or not offered; the view creates it with one `create_series` call/commit.
+The creation panel makes series facts and stamp rows editable inputs (`fact_<key>`,
+`stamp_<n>_<field>` for name, description, face value, colour and prices); `Creation.from_post()`
+reads the overrides, resolves lookups via `LookupResolver`, validates date and numeric prices
+(re-rendering with the typed values on error) and uses the edited name/date for duplicate and
+missing checks. 9 tests, backend **2.327**; `.po`/`.mo` updated.
 
 ### Lookup duplicates and research stamp type (2026-12-17)
 

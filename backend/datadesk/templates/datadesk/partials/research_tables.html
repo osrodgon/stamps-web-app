@@ -22,11 +22,27 @@
         <tr>
           <td class="dd-research-field">{{ fact.label }}</td>
           <td class="dd-research-incoming{% if not fact.incoming %} is-empty{% endif %}{% if fact.incoming and not fact.ticked %} is-kept{% endif %}">
-            {{ fact.incoming|default:"—" }}
+            {% if creation %}
+              {% if fact.key == "date" %}
+                <input class="dd-input dd-research-input" type="date"
+                       name="fact_date" value="{{ fact.incoming|default:'' }}">
+              {% elif fact.key == "description" or fact.key == "note" %}
+                <textarea class="dd-input dd-research-input"
+                          name="fact_{{ fact.key }}" rows="2">{{ fact.incoming|default:"" }}</textarea>
+              {% elif fact.key == "total_printed" %}
+                <input class="dd-input dd-research-input" type="number" step="1"
+                       name="fact_total_printed" value="{{ fact.incoming|default:'' }}">
+              {% else %}
+                <input class="dd-input dd-research-input" type="text"
+                       name="fact_{{ fact.key }}" value="{{ fact.incoming|default:'' }}">
+              {% endif %}
+            {% else %}
+              {{ fact.incoming|default:"—" }}
+            {% endif %}
           </td>
           <td class="dd-research-current">{{ fact.current|default:"—" }}</td>
           <td class="dd-research-tick">
-            {% if fact.incoming %}
+            {% if creation or fact.incoming %}
               <input type="checkbox" class="dd-check" name="fact"
                      value="{{ fact.key }}" id="fact-{{ fact.key }}"
                      {% if fact.ticked %}checked{% endif %}>
@@ -75,29 +91,65 @@
           <td class="dd-mono">{{ row.edifil|default:"—" }}</td>
           <td class="dd-mono">{{ row.fesofi|default:"—" }}</td>
           <td class="dd-research-name-cell">
-            {{ row.name|default:"—" }}
-            {% if row.description %}
-              <small class="dd-hint dd-clamp" title="{{ row.description }}">{{ row.description }}</small>
-            {% endif %}
             {% if creation %}
+              <input class="dd-input dd-research-input" type="text"
+                     name="stamp_{{ row.index }}_name"
+                     value="{{ row.name|default:'' }}">
+              <textarea class="dd-input dd-research-input dd-research-desc"
+                        name="stamp_{{ row.index }}_description" rows="1"
+                        placeholder="{% translate 'Description' %}">{{ row.description|default:"" }}</textarea>
+              <label class="dd-research-mini">
+                <span class="dd-hint">{% translate "Face value" %}</span>
+                <input class="dd-input dd-research-input" type="text"
+                       name="stamp_{{ row.index }}_face_value"
+                       value="{{ row.face_value|default:'' }}">
+              </label>
               {% if not row.face_value %}
                 <small class="dd-hint">{% translate "no face value: Falta valor facial will be written" %}</small>
               {% endif %}
-            {% elif not row.row %}
-              <small class="dd-hint">{% translate "not in the series yet" %}</small>
+            {% else %}
+              {{ row.name|default:"—" }}
+              {% if row.description %}
+                <small class="dd-hint dd-clamp" title="{{ row.description }}">{{ row.description }}</small>
+              {% endif %}
+              {% if not row.row %}
+                <small class="dd-hint">{% translate "not in the series yet" %}</small>
+              {% endif %}
             {% endif %}
           </td>
-          <td>{{ row.color|default:"—" }}</td>
-          <td class="dd-research-money">
-            {{ row.mnh|default_if_none:"—" }}
-            {% if row.current_mnh is not None %}
-              <small class="dd-hint">{{ row.current_mnh }}</small>
+          <td>
+            {% if creation %}
+              <input class="dd-input dd-research-input" type="text"
+                     name="stamp_{{ row.index }}_color"
+                     value="{{ row.color|default:'' }}">
+            {% else %}
+              {{ row.color|default:"—" }}
             {% endif %}
           </td>
           <td class="dd-research-money">
-            {{ row.used|default_if_none:"—" }}
-            {% if row.current_used is not None %}
-              <small class="dd-hint">{{ row.current_used }}</small>
+            {% if creation %}
+              <input class="dd-input dd-research-input dd-research-money-input"
+                     type="number" step="0.01"
+                     name="stamp_{{ row.index }}_mnh"
+                     value="{{ row.mnh|default_if_none:'' }}">
+            {% else %}
+              {{ row.mnh|default_if_none:"—" }}
+              {% if row.current_mnh is not None %}
+                <small class="dd-hint">{{ row.current_mnh }}</small>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td class="dd-research-money">
+            {% if creation %}
+              <input class="dd-input dd-research-input dd-research-money-input"
+                     type="number" step="0.01"
+                     name="stamp_{{ row.index }}_used"
+                     value="{{ row.used|default_if_none:'' }}">
+            {% else %}
+              {{ row.used|default_if_none:"—" }}
+              {% if row.current_used is not None %}
+                <small class="dd-hint">{{ row.current_used }}</small>
+              {% endif %}
             {% endif %}
           </td>
         </tr>
@@ -153,7 +205,7 @@
       </tbody>
     </table>
     <p class="dd-hint">
-      {% translate "A cover becomes a series of its own with one stamp: it takes the covered series' name and date, its stamp the name of the stamp it refers to, and SPDxxxx stays its code and its picture (<year>/SPDxxxx.webp). The store gives no face value or colour." %}
+      {% translate "The ticked covers become one series of their own, with one stamp per cover: it takes the covered series' name and date, each stamp the name of the stamp it refers to, and SPDxxxx stays its code and its picture (<year>/SPDxxxx.webp). The store gives no face value or colour." %}
     </p>
   </div>
 {% endif %}

@@ -16,6 +16,7 @@ Two rules live here and nowhere else:
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set
@@ -434,22 +435,30 @@ class CoverOffers:
         self._rows = rows
         return rows
 
-    def payload(self, code: str) -> Optional[Dict[str, Any]]:
-        """The body of `create_series` for one cover, or None when not offered.
+    def payload(self, codes: Sequence[str]) -> Optional[Dict[str, Any]]:
+        """The body of `create_series` for the ticked covers, or None when none.
 
-        The cover becomes a series named after the series it covers, with the same
-        date, and one stamp named after the stamp it refers to. `SPDxxxx` stays the
-        stamp's Fesofi code — the picture's file name — because a cover has no
-        catalogue code of its own. The source gives no face value or colour, so the
-        stamp says what the ones already in the catalogue say.
+        All the ticked covers of a series become **one** series named after the
+        series they cover, with the same date, and one stamp per cover named
+        after the stamp it refers to. `SPDxxxx` stays each stamp's Fesofi code —
+        the picture's file name — because a cover has no catalogue code of its
+        own. The source gives no face value or colour, so the stamps say what the
+        ones already in the catalogue say.
         """
-        row = next((row for row in self.rows() if row["code"] == code), None)
-        if row is None or row["exists"] or self.year is None:
+        if isinstance(codes, str):
+            codes = [codes]
+        wanted = {str(code) for code in codes}
+        rows = [
+            row
+            for row in self.rows()
+            if row["code"] in wanted and not row["exists"]
+        ]
+        if not rows or self.year is None:
             return None
-        stamp_name = row["stamp_name"] or row["code"]
+        first = rows[0]
         issue: Dict[str, Any] = {
             "year": self.year,
-            "name": self.series_name or stamp_name,
+            "name": self.series_name or first["stamp_name"] or first["code"],
         }
         if self.date:
             issue["date"] = self.date
@@ -460,10 +469,11 @@ class CoverOffers:
             "issue": issue,
             "stamps": [
                 {
-                    "name": stamp_name,
+                    "name": row["stamp_name"] or row["code"],
                     "fesofi_code": row["code"],
                     "face_value": NO_FACE_VALUE,
                 }
+                for row in rows
             ],
         }
 
@@ -525,40 +535,139 @@ class Creation:
 
     The panel is the proposal with nothing to compare: every value the sources
     bring is offered ticked, because there is no current value to respect, and an
-    untick is still the editor's.
+    untick is still the editor's. The values can be edited in the panel before
+    the series is written; the typed values are the overrides.
 
     Args:
         answer: The research response.
         resolve: Callable `(lookup_key, name) -> pk`, same as `Proposal`.
+        overrides: Typed series values, by field key (``fact_<key>`` in the post).
+        stamp_overrides: Typed stamp values by answer index (``stamp_<n>_<field>``).
     """
+
+    STAMP_FIELDS: tuple[str, ...] = (
+        "name",
+        "description",
+        "face_value",
+        "color",
+        "mnh",
+        "used",
+    )
+    STAMP_FIELD_PATTERN = re.compile(
+        r"^stamp_(?P<index>\d+)_"
+        r"(?P<field>name|description|face_value|color|mnh|used)$"
+    )
 
     def __init__(
         self,
         answer: Dict[str, Any],
         resolve: Optional[Callable[[str, str], int]] = None,
+        overrides: Optional[Dict[str, Any]] = None,
+        stamp_overrides: Optional[Dict[Any, Dict[str, Any]]] = None,
     ) -> None:
         self.answer = answer
         self.resolve = resolve
+        self.overrides = {
+            str(key): str(value if value is not None else "").strip()
+            for key, value in (overrides or {}).items()
+        }
+        self.stamp_overrides: Dict[int, Dict[str, str]] = {
+            int(index): {
+                str(field): str(value if value is not None else "").strip()
+                for field, value in values.items()
+            }
+            for index, values in (stamp_overrides or {}).items()
+        }
+
+    @classmethod
+    def from_post(
+        cls,
+        answer: Dict[str, Any],
+        post: Any,
+        resolve: Optional[Callable[[str, str], int]] = None,
+    ) -> "Creation":
+        """Builds a creation carrying the values typed in the creation form."""
+        overrides: Dict[str, Any] = {}
+        for key, _label, _lookup in FACT_FIELDS:
+            field = f"fact_{key}"
+            if field in post:
+                overrides[key] = post.get(field, "")
+        stamp_overrides: Dict[int, Dict[str, Any]] = {}
+        for field in post.keys():
+            match = cls.STAMP_FIELD_PATTERN.match(field)
+            if match is None:
+                continue
+            index = int(match.group("index"))
+            stamp_overrides.setdefault(index, {})[
+                match.group("field")
+            ] = post.get(field, "")
+        return cls(answer, resolve, overrides, stamp_overrides)
 
     @property
     def name(self) -> str:
-        """The name the series would take, or empty when the answer has none."""
+        """The name the series would take, edited when typed in the panel."""
+        if "name" in self.overrides:
+            return self.overrides["name"]
         return offered(self.answer.get("issue_name")) or ""
+
+    def date_text(self) -> str:
+        """The series' date as the panel shows it, overridden when edited."""
+        if "date" in self.overrides:
+            return self.overrides["date"]
+        return offered(self.answer.get("issue_date")) or ""
 
     @property
     def year(self) -> Optional[int]:
-        """The year of the answer: a series is created with one, always."""
-        date = offered(self.answer.get("issue_date")) or ""
-        return int(date[:4]) if date[:4].isdigit() else None
+        """The year of the series' date: a series is created with one, always."""
+        text = self.date_text()
+        parsed = parse_date(text)
+        if parsed is not None:
+            return parsed.year
+        return int(text[:4]) if text[:4].isdigit() else None
+
+    def errors(self) -> List[Any]:
+        """The typed values that cannot be understood, before writing anything."""
+        errors: List[Any] = []
+        if "date" in self.overrides and self.overrides["date"]:
+            if parse_date(self.overrides["date"]) is None:
+                errors.append(_("The date must be YYYY-MM-DD."))
+        for index, values in self.stamp_overrides.items():
+            for field in ("mnh", "used"):
+                if field not in values or values[field] == "":
+                    continue
+                ok, _number = self.number(values[field])
+                if not ok:
+                    errors.append(
+                        _(
+                            "Stamp %(row)s has a value that is not a number."
+                        )
+                        % {"row": index + 1}
+                    )
+        return errors
+
+    @staticmethod
+    def number(value: Any) -> tuple[bool, Optional[float]]:
+        """Reads a typed price: ``(True, None)`` for blank, ``(False, None)`` bad."""
+        raw = str(value if value is not None else "").strip().replace(",", ".")
+        if raw == "":
+            return True, None
+        try:
+            return True, float(raw)
+        except ValueError:
+            return False, None
 
     def facts(self) -> List[Fact]:
-        """The fields of the new series: all offered, ticked, with no current value."""
+        """The fields of the new series: all offered, ticked, with typed values."""
         rows = []
         for key, label, lookup in FACT_FIELDS:
-            incoming = self.__incoming(key)
-            if incoming is None:
+            source = self.__incoming(key)
+            if key in self.overrides:
+                incoming: Optional[str] = self.overrides[key]
+            elif source is not None:
+                incoming = source
+            else:
                 continue
-            if key == "name" and not incoming:
+            if key == "name" and not incoming and key not in self.overrides:
                 continue
             rows.append(
                 Fact(
@@ -581,12 +690,28 @@ class Creation:
                     "index": index,
                     "edifil": offered(stamp.get("edifil_code")) or "",
                     "fesofi": offered(stamp.get("fesofi_code")) or "",
-                    "name": StampName.of(stamp, self.name),
-                    "description": offered(stamp.get("description")),
-                    "face_value": offered(stamp.get("face_value")) or "",
-                    "color": offered(stamp.get("color")),
-                    "mnh": stamp.get("market_value_mnh"),
-                    "used": stamp.get("market_value_used"),
+                    "name": self.__stamp_value(
+                        index, "name", StampName.of(stamp, self.name)
+                    ),
+                    "description": self.__stamp_value(
+                        index,
+                        "description",
+                        offered(stamp.get("description")),
+                    ),
+                    "face_value": self.__stamp_value(
+                        index,
+                        "face_value",
+                        offered(stamp.get("face_value")) or "",
+                    ),
+                    "color": self.__stamp_value(
+                        index, "color", offered(stamp.get("color"))
+                    ),
+                    "mnh": self.__stamp_value(
+                        index, "mnh", stamp.get("market_value_mnh")
+                    ),
+                    "used": self.__stamp_value(
+                        index, "used", stamp.get("market_value_used")
+                    ),
                     "ticked": True,
                 }
             )
@@ -596,7 +721,7 @@ class Creation:
         )
 
     def cover_offers(self) -> CoverOffers:
-        """The covers of the would-be series, as a series of their own each."""
+        """The covers of the would-be series, as one series of their own."""
         names = {
             str(stamp.get("edifil_code")): StampName.of(stamp)
             for stamp in self.answer.get("stamps") or []
@@ -608,7 +733,7 @@ class Creation:
             year=self.year,
             resolve=self.resolve,
             series_name=self.name,
-            date=offered(self.answer.get("issue_date")),
+            date=self.date_text() or None,
             names=names,
         )
 
@@ -626,9 +751,10 @@ class Creation:
         if not self.name:
             return None
         found = Issue.objects.filter(name__iexact=self.name)
-        date = offered(self.answer.get("issue_date"))
-        if date:
-            return found.filter(date=date).first()
+        date_text = self.date_text()
+        parsed = parse_date(date_text) if date_text else None
+        if parsed is not None:
+            return found.filter(date=parsed).first()
         if self.year is None:
             return None
         return found.filter(year__year=self.year).first()
@@ -686,15 +812,33 @@ class Creation:
         """The value the sources bring for one field, already as text."""
         return AnswerFields.incoming(self.answer, key)
 
+    def __stamp_value(self, index: int, field: str, original: Any) -> Any:
+        """One stamp value from the answer, or the value typed for it."""
+        values = self.stamp_overrides.get(index)
+        if not values or field not in values:
+            return original
+        raw = values[field]
+        if field in ("mnh", "used"):
+            ok, number = self.number(raw)
+            return number if ok else None
+        if raw == "":
+            return None if field in ("description", "color") else ""
+        return raw
+
     def __value(self, fact: Fact) -> Any:
         """The value as the writer takes it: an id for a lookup, the value otherwise."""
-        if fact.lookup and fact.incoming and self.resolve:
+        if not fact.incoming:
+            return None
+        if fact.lookup and self.resolve:
             return self.resolve(fact.lookup, fact.incoming)
         if fact.key == "total_printed":
             try:
-                return int(float(fact.incoming or 0))
+                return int(float(fact.incoming))
             except (TypeError, ValueError):
                 return None
+        if fact.key == "date":
+            parsed = parse_date(fact.incoming)
+            return parsed.isoformat() if parsed else fact.incoming
         return fact.incoming
 
 

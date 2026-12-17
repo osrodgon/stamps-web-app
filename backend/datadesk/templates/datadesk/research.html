@@ -181,7 +181,7 @@
             <div>
               <h2 class="dd-research-series">{{ creation.name|default:_("New series") }}</h2>
               <p class="dd-hint">
-                {% translate "Not in the database: this would create the series and its stamps." %}
+                {% translate "Not in the database: edit the values if needed and create the series and its stamps." %}
               </p>
               <p class="dd-research-chips">
                 <span class="dd-chip dd-chip-amber">{% translate "new series" %}</span>
@@ -330,7 +330,7 @@
             {% for cover in covers %}
               <li>
                 <a href="{% url 'datadesk:issue_workspace' cover.pk %}">↗ {{ cover.name }}</a>
-                <span class="dd-hint">{% translate "first-day cover, as its own series" %}</span>
+                <span class="dd-hint">{% translate "first-day covers, as one series" %}</span>
               </li>
             {% endfor %}
           </ul>

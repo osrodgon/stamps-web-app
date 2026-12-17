@@ -10,7 +10,13 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-04)
 
-- Suites: **backend 2.318 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.327 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
+- **Covers as one series and editable creation** (2026-12-17): the ticked first-day covers of
+  a research become **one series** (`CoverOffers.payload(codes)`), with one stamp per cover and
+  one `create_series` commit; existing/unknown covers are skipped. In a creation the panel's
+  facts and stamp rows are editable inputs (`fact_<key>`, `stamp_<n>_<field>`), parsed by
+  `Creation.from_post()` — lookup names resolve through `LookupResolver`, date/price errors are
+  shown keeping what was typed, and duplicate/missing checks use the edited name and date.
 - **Lookups from research no longer duplicate by case** (2026-12-17): `create_lookup`
   finds an existing row with `__iexact` before creating (the source's `negro` reuses `Negro`),
   and a new text lookup is saved with its first letter in uppercase. Research fills a missing
@@ -101,10 +107,10 @@ maintaining the catalogue by hand.
   **valuation's two screens** (V7–V9) and the search by stamp name without accents.
 - **First-day covers in research** (2026-12-14): the store's covers (`1080/1079SPD`, a format and
   nothing else) are found by the series' Edifil codes (`FesofiCatalogue.covers`), offered in a
-  third table of the panel — unticked in a series, ticked in a creation — and each ticked one is
-  created with `create_series` as **a series of its own** that takes the covered series' name and
-  date, with one stamp named after the stamp it refers to and the picture at
-  `<year>/SPDxxxx.webp` (the user adds the images). `facts` no longer cuts the term by date
+  third table of the panel — unticked in a series, ticked in a creation — and the ticked ones of
+  a series are created with one `create_series` as **one series of their own** that takes the
+  covered series' name and date, with one stamp per cover named after the stamp it refers to and
+  the picture at `<year>/SPDxxxx.webp` (the user adds the images). `facts` no longer cuts the term by date
   (Navidad 1986 keeps 2867 and 2868), the answer is restricted to the matched series' codes
   (`AnswerScope`) and the emission menu merges the date groups of one series
   (`SeriesEmissions`). A term reused by several years is the **first emission's year**

@@ -898,6 +898,78 @@ class TestTheCreation:
     def test_an_existing_name_and_year_is_a_duplicate(self, series, answer) -> None:
         assert Creation(answer).duplicate() == series["issue"]
 
+    def test_the_typed_values_replace_the_answer_before_creating(self, answer) -> None:
+        resolved = []
+        creation = Creation.from_post(
+            answer,
+            {
+                "fact_name": "Serie editada",
+                "fact_date": "1999-05-05",
+                "fact_country": "Francia",
+                "fact_printer": "Iberia",
+                "stamp_0_name": "Otro motivo",
+                "stamp_0_face_value": "2 PTA",
+                "stamp_0_description": "Descripción editada",
+                "stamp_0_color": "Rojo",
+                "stamp_0_mnh": "3,50",
+                "stamp_0_used": "1",
+            },
+            lambda key, name: resolved.append((key, name)) or 9,
+        )
+
+        payload = creation.payload(
+            {"name", "date", "country", "printer"}, {0}
+        )
+
+        assert creation.name == "Serie editada"
+        assert creation.year == 1999
+        assert payload["issue"]["name"] == "Serie editada"
+        assert payload["issue"]["date"] == "1999-05-05"
+        assert payload["issue"]["year"] == 1999
+        assert ("country", "Francia") in resolved
+        assert ("printer", "Iberia") in resolved
+        stamp = payload["stamps"][0]
+        assert stamp["name"] == "Otro motivo"
+        assert stamp["face_value"] == "2 PTA"
+        assert stamp["description"] == "Descripción editada"
+        assert stamp["market_value_mnh"] == "3.50"
+        assert stamp["market_value_used"] == "1.00"
+        assert ("color", "Rojo") in resolved
+
+    def test_an_edited_name_and_date_are_what_the_duplicate_check_sees(
+        self, series, answer
+    ) -> None:
+        creation = Creation(
+            answer,
+            overrides={"name": "Castillos", "date": "2007-09-10"},
+        )
+
+        assert creation.duplicate() == series["issue"]
+
+    def test_an_invalid_typed_date_is_reported(self, answer) -> None:
+        creation = Creation(answer, overrides={"date": "no es una fecha"})
+
+        assert creation.errors()
+
+    def test_a_non_numeric_price_is_reported_and_blank_clears_it(
+        self, answer
+    ) -> None:
+        bad = Creation(
+            answer, stamp_overrides={0: {"mnh": "mucho"}}
+        )
+        assert bad.errors()
+
+        good = Creation(
+            answer,
+            stamp_overrides={0: {"mnh": "", "used": "2,5"}},
+            resolve=lambda key, name: 9,
+        )
+        payload = good.payload(set(), {0})
+
+        assert good.errors() == []
+        assert payload["stamps"][0]["market_value_used"] == "2.50"
+        assert "market_value_mnh" not in payload["stamps"][0]
+
 
 @pytest.mark.django_db
 class TestTheScreen:
@@ -1170,6 +1242,81 @@ class TestTheScreen:
         assert created.stamps.first().edifil_code == "4349"
         assert DataDeskChange.objects.filter(object_id=str(created.pk)).exists()
 
+    def test_creation_values_are_editable_before_creating(
+        self, staff_client, series, answer
+    ) -> None:
+        answer["issue_name"] = "Serie Nueva"
+        answer["issue_date"] = "1999-05-05"
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(RESEARCH_URL, {"name": "serie nueva"})
+
+        content = page.content.decode()
+        assert 'name="fact_name"' in content
+        assert 'name="fact_date"' in content
+        assert 'name="stamp_0_name"' in content
+        assert 'name="stamp_0_face_value"' in content
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "create",
+                "fact": ["name", "date", "printer"],
+                "stamp": ["0"],
+                "fact_name": "Serie Cambiada",
+                "fact_date": "2000-01-02",
+                "fact_country": "España",
+                "fact_stamp_type": "Sello",
+                "fact_printer": "Iberia",
+                "fact_print_type": "Offset",
+                "fact_perforation": "13 1/4 x 13",
+                "fact_total_printed": "100000",
+                "stamp_0_name": "Motivo editado",
+                "stamp_0_face_value": "2 PTA",
+                "stamp_0_description": "Descripción editada",
+                "stamp_0_color": "Rojo",
+                "stamp_0_mnh": "3,50",
+                "stamp_0_used": "1",
+            },
+        )
+
+        created = Issue.objects.get(name="Serie Cambiada")
+        stamp = created.stamps.first()
+        assert page.context["stage"] == "result"
+        assert created.year.year == 2000
+        assert created.printer.name == "Iberia"
+        assert stamp.name == "Motivo editado"
+        assert stamp.face_value == "2 PTA"
+        assert stamp.description == "Descripción editada"
+        assert stamp.colors.first().name == "Rojo"
+        assert stamp.market_value_mnh == Decimal("3.50")
+        assert stamp.market_value_used == Decimal("1.00")
+
+    def test_an_invalid_typed_date_is_shown_with_what_was_typed(
+        self, staff_client, series, answer
+    ) -> None:
+        answer["issue_name"] = "Serie Nueva"
+        answer["issue_date"] = "1999-05-05"
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            staff_client.post(RESEARCH_URL, {"name": "serie nueva"})
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "create",
+                "fact": ["name", "date"],
+                "stamp": ["0"],
+                "fact_name": "Serie Mala",
+                "fact_date": "no es una fecha",
+            },
+        )
+
+        assert page.context["stage"] == "proposal"
+        assert page.context["error"]
+        assert 'value="Serie Mala"' in page.content.decode()
+        assert not Issue.objects.filter(name="Serie Mala").exists()
+
     def test_a_duplicate_is_refused_and_named(self, staff_client, series, answer) -> None:
         """A series with that name and year appeared: refuse, with a link to it."""
         answer["issue_name"] = "Serie Nueva"
@@ -1333,6 +1480,52 @@ class TestTheCovers:
         assert payload["issue"]["date"] == date(2007, 9, 11)
         assert payload["stamps"][0]["name"] == "Otro motivo"
 
+    def test_all_ticked_covers_become_one_series_with_one_stamp_each(
+        self, cover_answer
+    ) -> None:
+        cover_answer["covers"].append(
+            {
+                "code": "SPD4350",
+                "codes": ["4350"],
+                "format": "180 x 100 mm",
+                "sku": "1950006",
+            }
+        )
+
+        payload = Creation(
+            cover_answer, lambda key, name: 9
+        ).cover_offers().payload(["SPD4349", "SPD4350"])
+
+        assert payload["issue"]["name"] == "Castillos"
+        assert payload["issue"]["date"] == "2007-09-10"
+        assert [stamp["fesofi_code"] for stamp in payload["stamps"]] == [
+            "SPD4349",
+            "SPD4350",
+        ]
+        assert [stamp["name"] for stamp in payload["stamps"]] == [
+            "Alcázar",
+            "Castillos",
+        ]
+        assert all(
+            stamp["face_value"] == "Falta valor facial"
+            for stamp in payload["stamps"]
+        )
+
+    def test_an_existing_or_unknown_cover_is_left_out_of_the_series(
+        self, series, cover_answer
+    ) -> None:
+        Stamp.objects.create(
+            issue=series["issue"],
+            name="Sobre",
+            face_value="1",
+            fesofi_code="SPD4349",
+        )
+        covers = Proposal(
+            cover_answer, series["issue"], lambda key, name: 9
+        ).cover_offers()
+
+        assert covers.payload(["SPD4349", "SPD9999"]) is None
+
 
 @pytest.mark.django_db
 class TestTheEmissions:
@@ -1475,3 +1668,43 @@ class TestTheCoversOnScreen:
         assert created.year.year == 1999
         assert created.stamps.count() == 1
         assert created.stamps.first().fesofi_code == "SPD4349"
+
+    def test_two_ticked_covers_are_created_as_one_series(
+        self, staff_client, series, cover_answer
+    ) -> None:
+        cover_answer["issue_name"] = "Serie Nueva"
+        cover_answer["issue_date"] = "1999-05-05"
+        cover_answer["stamps"][0]["edifil_code"] = "8888"
+        cover_answer["stamps"][0]["fesofi_code"] = "8888"
+        cover_answer["covers"].append(
+            {
+                "code": "SPD4350",
+                "codes": ["4350"],
+                "format": "180 x 100 mm",
+                "sku": "1950006",
+            }
+        )
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = cover_answer
+            staff_client.post(RESEARCH_URL, {"name": "serie nueva"})
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "create",
+                "fact": ["name"],
+                "stamp": ["0"],
+                "cover": ["SPD4349", "SPD4350"],
+            },
+        )
+
+        assert page.context["stage"] == "result"
+        assert len(page.context["covers"]) == 1
+        created = page.context["covers"][0]
+        assert created.stamps.count() == 2
+        assert set(
+            created.stamps.values_list("fesofi_code", flat=True)
+        ) == {"SPD4349", "SPD4350"}
+        assert Issue.objects.filter(
+            stamps__fesofi_code__in=["SPD4349", "SPD4350"]
+        ).distinct().count() == 1
