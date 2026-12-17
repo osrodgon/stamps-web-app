@@ -10,7 +10,14 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-04)
 
-- Suites: **backend 2.306 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
+- Suites: **backend 2.318 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
+- **Lookups from research no longer duplicate by case** (2026-12-17): `create_lookup`
+  finds an existing row with `__iexact` before creating (the source's `negro` reuses `Negro`),
+  and a new text lookup is saved with its first letter in uppercase. Research fills a missing
+  `stamp_type` with `Sello` after `check_support` (Fesofi has no type attribute, so the literal
+  check always dropped it); a specific type the sources support is kept. Production cleanup:
+  `manage.py datadesk_merge_lookups` lists case-duplicates (dry-run); `--apply` merges them with
+  `merge_lookups` (most-used survivor, capitalised on ties, audited with system actor).
 - Page sizes changed by the user (2026-12-13): the series screen defaults to **5** per page with
   `5 · 10 · 15 · 30 · 50` in the selector (`CollectionListState.size` follows), and the two
   valuation tabs default to **15** with `10 · 15 · 25 · 50`. The three tests that pinned the old

@@ -21,7 +21,7 @@ would go blind.
 
 from dataclasses import dataclass
 from math import ceil
-from typing import Any
+from typing import Any, Optional, Sequence
 
 from django.apps import apps
 from django.db import models, transaction
@@ -29,7 +29,7 @@ from django.db.models import Count, QuerySet
 from django.utils import timezone
 
 from datadesk.audit import new_commit_id, record, snapshot
-from datadesk.registry import Lookup, get_lookup
+from datadesk.registry import LOOKUPS, Lookup, get_lookup
 from datadesk.write import WriteError
 
 from colors_api.models import Color
@@ -92,6 +92,93 @@ class MergeResult:
             "deleted": self.source,
             "survivor": self.target,
         }
+
+
+@dataclass(frozen=True)
+class LookupDuplicate:
+    """One row of a reference table that repeats another, ignoring case.
+
+    Attributes:
+        key: Registry key of the lookup.
+        survivor_id: Id of the row that stays.
+        survivor_name: Its name, as written.
+        survivor_usage: How many rows point at it.
+        duplicate_id: Id of the row that is merged and deleted.
+        duplicate_name: Its name, as written.
+        duplicate_usage: How many rows point at it.
+    """
+
+    key: str
+    survivor_id: int
+    survivor_name: str
+    survivor_usage: int
+    duplicate_id: int
+    duplicate_name: str
+    duplicate_usage: int
+
+
+class LookupDuplicates:
+    """Finds reference rows whose names differ only by case or spacing.
+
+    ``create_lookup`` reuses an existing row ignoring case, but rows written
+    before that rule can still repeat each other (``Negro``/``negro``). The
+    survivor is the most used row, preferring the capitalised one, then the
+    oldest; every other row of the group merges into it.
+    """
+
+    @staticmethod
+    def normalise(name: Any) -> str:
+        """Returns the name with case and repeated spaces folded away."""
+        return " ".join(str(name or "").split()).casefold()
+
+    @classmethod
+    def keys(cls, keys: Optional[Sequence[str]] = None) -> list[str]:
+        """Returns the text lookup keys to inspect; years are left out."""
+        chosen = list(keys) if keys else list(LOOKUPS)
+        return [key for key in chosen if not get_lookup(key).numeric]
+
+    @classmethod
+    def find(
+        cls, keys: Optional[Sequence[str]] = None
+    ) -> list[LookupDuplicate]:
+        """Returns one entry per duplicate row, with the row it merges into."""
+        duplicates: list[LookupDuplicate] = []
+        for key in cls.keys(keys):
+            lookup = get_lookup(key)
+            annotations = usage_counts(lookup)
+            rows = list(
+                lookup.model.objects.annotate(**annotations).order_by("pk")
+            )
+            buckets: dict[str, list[Any]] = {}
+            for row in rows:
+                name = str(getattr(row, lookup.name_field))
+                buckets.setdefault(cls.normalise(name), []).append(row)
+            for group in buckets.values():
+                if len(group) < 2:
+                    continue
+                group.sort(
+                    key=lambda row: (
+                        -usage_of(row, annotations),
+                        not str(getattr(row, lookup.name_field))[:1].isupper(),
+                        row.pk,
+                    )
+                )
+                survivor = group[0]
+                survivor_name = str(getattr(survivor, lookup.name_field))
+                survivor_usage = usage_of(survivor, annotations)
+                for row in group[1:]:
+                    duplicates.append(
+                        LookupDuplicate(
+                            key=key,
+                            survivor_id=survivor.pk,
+                            survivor_name=survivor_name,
+                            survivor_usage=survivor_usage,
+                            duplicate_id=row.pk,
+                            duplicate_name=str(getattr(row, lookup.name_field)),
+                            duplicate_usage=usage_of(row, annotations),
+                        )
+                    )
+        return duplicates
 
 
 def usage_counts(lookup: Lookup) -> dict[str, Count]:

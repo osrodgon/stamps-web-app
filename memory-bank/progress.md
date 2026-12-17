@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-15): **backend 2.306 · frontend 1.195**. The tree is uncommitted.
+Suites at the last run (2026-12-17): **backend 2.318 · frontend 1.195**. The tree is uncommitted.
 
 ---
 
@@ -138,6 +138,17 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 
 Dates are the day the step closed. Detail (files, decisions, measurements, what broke) is in
 `archive/progress-log.md`.
+
+### Lookup duplicates and research stamp type (2026-12-17)
+
+`create_lookup` now reuses an existing lookup row ignoring case (`__iexact`) and saves a new
+text lookup with its first letter in uppercase, so research's `negro`/`sello` no longer create
+`Negro`/`negro` or `Sello`/`sello` pairs. Research fills a missing `stamp_type` with `Sello`
+after `check_support` (the sources have no type slot; a specific supported type is kept).
+`manage.py datadesk_merge_lookups [keys] [--apply]` finds rows that differ only by case or
+spacing and, with `--apply`, merges each into the most-used row (capitalised on ties, then
+oldest) using `merge_lookups` — references moved, system audit entry, source deleted.
+12 tests, backend **2.318**.
 
 ### DataDesk — DB maintenance app (2026-11-18 → 2026-11-22)
 

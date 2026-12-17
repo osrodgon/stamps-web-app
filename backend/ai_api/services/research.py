@@ -47,6 +47,9 @@ from ai_api.validation import IssueDates, check_support
 from ai_api.valuation import MINIMUM_SAMPLE, value
 from common.log.logger import Logger
 
+#: What a series with no stamp type from the sources is: an ordinary stamp.
+DEFAULT_STAMP_TYPE = "Sello"
+
 
 class ResearchContractError(ValueError):
     """The model's answer does not fit the contract of the response.
@@ -398,6 +401,17 @@ class SeriesResearch(Logger):
         # A field the sources do not support is dropped and said (A9): an invented
         # code looks exactly like a real one.
         unsupported = check_support(validated, clean_data)
+
+        # The sources have no stamp-type slot (Fesofi's "Formato" is the size),
+        # so the literal support check drops an ordinary series' type. A series
+        # with no type from the model is a stamp series; a specific type the
+        # sources do support is kept.
+        stamp_type = str(validated.get("stamp_type") or "").strip()
+        if not stamp_type or stamp_type.lower() in ("n/a", "na", "none", "-"):
+            validated["stamp_type"] = DEFAULT_STAMP_TYPE
+            unsupported = [
+                gap for gap in unsupported if gap.get("field") != "stamp_type"
+            ]
 
         # The model paraphrases the title from the facts ("VI Cª" becomes
         # "VI Centenario de la Creación"), leaves it empty or answers "n/a"; the

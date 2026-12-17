@@ -537,6 +537,33 @@ class TestCreateLookup:
         assert second.row == first.row
         assert DataDeskChange.objects.count() == 1
 
+    def test_returns_the_existing_row_ignoring_case(self, staff_user) -> None:
+        existing = Color.objects.create(name="Negro")
+
+        result = create_lookup("color", "negro", staff_user)
+
+        assert not result.created
+        assert result.row == existing
+        assert Color.objects.count() == 1
+        assert DataDeskChange.objects.count() == 0
+
+    def test_returns_the_existing_stamp_type_ignoring_case(self, staff_user) -> None:
+        existing = StampType.objects.create(name="Sello")
+
+        result = create_lookup("stamp_type", "sello", staff_user)
+
+        assert not result.created
+        assert result.row == existing
+        assert StampType.objects.count() == 1
+
+    def test_a_new_name_is_saved_with_its_first_letter_in_uppercase(
+        self, staff_user
+    ) -> None:
+        result = create_lookup("color", "azul verdoso", staff_user)
+
+        assert result.created
+        assert result.row.name == "Azul verdoso"
+
     def test_creates_the_numeric_lookup(self, staff_user) -> None:
         result = create_lookup("year", "1975", staff_user)
 
