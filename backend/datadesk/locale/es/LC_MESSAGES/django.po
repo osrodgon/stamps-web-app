@@ -1245,8 +1245,14 @@ msgid_plural ""
 msgstr[0] "Aplicados %(applied)s de %(total)s cambios; lo rechazado va abajo."
 msgstr[1] "Aplicados %(applied)s de %(total)s cambios; lo rechazado va abajo."
 
-msgid "Not in the database: this would create the series and its stamps."
-msgstr "No está en la base: esto crearía la serie y sus sellos."
+msgid "Not in the database: edit the values if needed and create the series and its stamps."
+msgstr "No está en la base: edita los valores si hace falta y crea la serie y sus sellos."
+
+msgid "The date must be YYYY-MM-DD."
+msgstr "La fecha debe tener el formato AAAA-MM-DD."
+
+msgid "Stamp %(row)s has a value that is not a number."
+msgstr "El sello %(row)s tiene un valor que no es un número."
 
 msgid "new series"
 msgstr "serie nueva"
@@ -1906,8 +1912,8 @@ msgstr "En el catálogo ahora"
 msgid "already in the catalogue"
 msgstr "ya está en el catálogo"
 
-msgid "A cover becomes a series of its own with one stamp: it takes the covered series' name and date, its stamp the name of the stamp it refers to, and SPDxxxx stays its code and its picture (<year>/SPDxxxx.webp). The store gives no face value or colour."
-msgstr "Un sobre se crea como una serie propia con un solo sello: toma el nombre y la fecha de la serie que cubre, su sello el nombre del sello al que hace referencia, y SPDxxxx sigue siendo su código y su imagen (<year>/SPDxxxx.webp). La tienda no da facial ni color."
+msgid "The ticked covers become one series of their own, with one stamp per cover: it takes the covered series' name and date, each stamp the name of the stamp it refers to, and SPDxxxx stays its code and its picture (<year>/SPDxxxx.webp). The store gives no face value or colour."
+msgstr "Los sobres marcados se crean como una sola serie propia, con un sello por sobre: toma el nombre y la fecha de la serie que cubre, cada sello el nombre del sello al que hace referencia, y SPDxxxx sigue siendo su código y su imagen (<year>/SPDxxxx.webp). La tienda no da facial ni color."
 
-msgid "first-day cover, as its own series"
-msgstr "sobre de primer día, como serie propia"
+msgid "first-day covers, as one series"
+msgstr "sobres de primer día, como una serie"

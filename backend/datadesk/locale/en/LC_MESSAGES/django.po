@@ -1248,8 +1248,14 @@ msgstr[0] ""
 msgstr[1] ""
 "Applied %(applied)s of %(total)s changes; what was refused is listed below."
 
-msgid "Not in the database: this would create the series and its stamps."
-msgstr "Not in the database: this would create the series and its stamps."
+msgid "Not in the database: edit the values if needed and create the series and its stamps."
+msgstr "Not in the database: edit the values if needed and create the series and its stamps."
+
+msgid "The date must be YYYY-MM-DD."
+msgstr "The date must be YYYY-MM-DD."
+
+msgid "Stamp %(row)s has a value that is not a number."
+msgstr "Stamp %(row)s has a value that is not a number."
 
 msgid "new series"
 msgstr "new series"
@@ -1893,3 +1899,9 @@ msgstr "Code"
 
 msgid "This title holds more than one emission; each is a series:"
 msgstr "This title holds more than one emission; each is a series:"
+
+msgid "The ticked covers become one series of their own, with one stamp per cover: it takes the covered series' name and date, each stamp the name of the stamp it refers to, and SPDxxxx stays its code and its picture (<year>/SPDxxxx.webp). The store gives no face value or colour."
+msgstr "The ticked covers become one series of their own, with one stamp per cover: it takes the covered series' name and date, each stamp the name of the stamp it refers to, and SPDxxxx stays its code and its picture (<year>/SPDxxxx.webp). The store gives no face value or colour."
+
+msgid "first-day covers, as one series"
+msgstr "first-day covers, as one series"
