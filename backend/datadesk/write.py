@@ -32,7 +32,7 @@ unused row that is harmless and reusable.
 
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
 from django.core.exceptions import FieldDoesNotExist
 from django.db import models, transaction
@@ -817,6 +817,16 @@ def create_lookup(key: str, value: Any, user) -> LookupResult:
     commit_id = new_commit_id()
 
     with transaction.atomic():
+        existing = _find_lookup(lookup, name)
+        if existing is not None:
+            return LookupResult(
+                commit_id=commit_id, lookup=lookup, row=existing, created=False
+            )
+        if not lookup.numeric:
+            # The catalogue writes its reference rows with a capital first letter:
+            # `Negro`, `Sello`. A source that brings `negro` for a new row gets the
+            # same shape, and an existing row was already found ignoring case.
+            name = name[:1].upper() + name[1:]
         obj, created = lookup.model.objects.get_or_create(**{lookup.name_field: name})
         if created:
             record(commit_id, user, obj, "create", None, snapshot(obj))
@@ -1199,6 +1209,19 @@ def _lookup(key: str) -> Lookup:
         return get_lookup(key)
     except KeyError as error:
         raise WriteError("Unknown lookup.", status=404) from error
+
+
+def _find_lookup(lookup: Lookup, name: Any) -> Optional[models.Model]:
+    """Returns the lookup row for ``name``, ignoring case for text tables.
+
+    A source or a cell can bring ``negro`` where the catalogue already has
+    ``Negro``; that is the same value and must not create a second row.
+    """
+    if lookup.numeric:
+        rows = lookup.model.objects.filter(**{lookup.name_field: name})
+    else:
+        rows = lookup.model.objects.filter(**{f"{lookup.name_field}__iexact": name})
+    return rows.first()
 
 
 def _lookup_value(lookup: Lookup, value: Any) -> Any:

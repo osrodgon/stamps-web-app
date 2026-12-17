@@ -193,6 +193,38 @@ class TestTheService:
         assert "issue_name" not in gaps
         assert "issue_date" not in gaps
 
+    def test_a_series_without_a_type_is_a_sello(self, collaborators) -> None:
+        """The sources have no type slot, so an ordinary series defaults to Sello."""
+        collaborators["model"].series_extract.return_value = {
+            **collaborators["model"].series_extract.return_value,
+            "stamp_type": "n/a",
+        }
+
+        answer = SeriesResearch().research("castillos 2007", "2007")
+
+        assert answer["stamp_type"] == "Sello"
+        assert all(gap["field"] != "stamp_type" for gap in answer["gaps"])
+
+    def test_a_supported_stamp_type_is_kept(
+        self, collaborators, series_extraction_cleaned_data
+    ) -> None:
+        collaborators["scavenger"].clean_scraped_data.return_value = {
+            **series_extraction_cleaned_data,
+            "serie_info": {
+                "issue_name": "Castillos",
+                "issue_date": "2007-09-10",
+                "notes": "Hoja bloque",
+            },
+        }
+        collaborators["model"].series_extract.return_value = {
+            **collaborators["model"].series_extract.return_value,
+            "stamp_type": "Hoja bloque",
+        }
+
+        answer = SeriesResearch().research("castillos 2007", "2007")
+
+        assert answer["stamp_type"] == "Hoja bloque"
+
     def test_a_stamp_keeps_the_emission_date_of_its_code(
         self, collaborators, series_extraction_cleaned_data
     ) -> None:
