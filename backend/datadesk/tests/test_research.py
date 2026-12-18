@@ -199,6 +199,53 @@ class TestTheMatch:
         assert match.candidates() == [march]
         assert match.reason() == "code"
 
+    def test_a_fesofi_code_does_not_fall_back_to_another_stamps_edifil_code(
+        self,
+    ) -> None:
+        """3222 is the 21 April 1992 stamp's Fesofi code and Exfilna 92's Edifil."""
+        year = Year.objects.create(year=1992)
+        exfilna = Issue.objects.create(
+            year=year, name="Exfilna 92", date=date(1992, 10, 9)
+        )
+        Stamp.objects.create(
+            issue=exfilna,
+            name="Iglesia de San Pablo",
+            face_value="1",
+            edifil_code="3222",
+            fesofi_code="3254",
+        )
+        answer = {
+            "issue_name": "Expo 92 Sevilla",
+            "issue_date": "1992-04-21",
+            "stamps": [
+                {
+                    "edifil_code": "3191",
+                    "fesofi_code": "3222",
+                    "motive": "H.B. La Era de los Descubrimientos",
+                }
+            ],
+        }
+
+        match = SeriesMatch(answer, allow_name=False, code="3222")
+
+        assert match.candidates() == []
+        assert match.reason() == ""
+
+    def test_an_edifil_requested_code_still_falls_back_when_not_fesofi(
+        self, series
+    ) -> None:
+        """A candidate code from a series with no Fesofi code is Edifil."""
+        answer = {
+            "issue_name": "Castillos",
+            "issue_date": "2007-09-10",
+            "stamps": [{"edifil_code": "4349", "fesofi_code": "9999"}],
+        }
+
+        match = SeriesMatch(answer, allow_name=False, code="4349")
+
+        assert match.candidates() == [series["issue"]]
+        assert match.reason() == "code"
+
     def test_by_year_and_name_when_no_code_matches(self, series, answer) -> None:
         answer["stamps"] = [{"edifil_code": "9999"}]
 

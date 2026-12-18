@@ -328,10 +328,16 @@ class SeriesMatch:
         store's sku), and a Fesofi code can equal another stamp's Edifil code:
         3020 is the March 1989 stamp's Fesofi code and the Edifil code of two
         June series (2026-12-15). Fesofi is asked first; Edifil is only the
-        fallback for a code no Fesofi carries.
+        fallback when the answer does not say that the asked code is a Fesofi
+        code. Otherwise a Fesofi code no series carries yet would land on the
+        series carrying it as Edifil: 3222 is the 21 April 1992 stamp's Fesofi
+        code and Exfilna 92's (9 October) Edifil code (2026-12-18).
         """
         year = self.__year()
-        for field in ("fesofi_code", "edifil_code"):
+        fields = ["fesofi_code"]
+        if self.requested not in self.codes():
+            fields.append("edifil_code")
+        for field in fields:
             found = Issue.objects.filter(**{f"stamps__{field}": self.requested})
             if year is not None:
                 found = found.filter(year__year=year)
