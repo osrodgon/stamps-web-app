@@ -10,6 +10,7 @@ maintaining the catalogue by hand.
 
 ## Where we are (2026-12-18)
 
+- **Research includes official proofs** (2026-12-18): `FilateliaCatalogue.proofs` reads the shop's `pruebas-oficiales` category (114) by year, maps artist/luxury proofs to `PO<number>` (e.g. `PO21`), and matches them to the researched series by issue date or title/motives. The answer gains `proofs`; DataDesk shows a Proofs table (always unticked, like covers) and creates only the ticked ones as a series of their own named/dated like the covered series, one stamp per proof, with type `Prueba de artista` / `Prueba de lujo` and `fesofi_code` `POxx`. 5 source tests + pipeline/DataDesk tests; `ai_api` 373 and `datadesk` 877 passed.
 - **Research by code never mixes Fesofi with Edifil** (2026-12-18): `SeriesMatch.__requested` falls back to `edifil_code` only when the answer does not carry the asked code as a `fesofi_code`. The 21 April 1992 emission (Fesofi 3222, Edifil 3191) no longer lands on Exfilna 92 (Edifil 3222, 9 October); it is offered as a new series. 2 tests, `datadesk/tests/test_research.py` 106 passed.
 - Suites: **backend 2.335 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
 - **Frontend tests from the repo root** (2026-12-17): `settings.py` loads `frontend/.env` by

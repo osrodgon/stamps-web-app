@@ -1917,3 +1917,18 @@ msgstr "Los sobres marcados se crean como una sola serie propia, con un sello po
 
 msgid "first-day covers, as one series"
 msgstr "sobres de primer día, como una serie"
+
+msgid "Proofs"
+msgstr "Pruebas"
+
+msgid "Proof"
+msgstr "Prueba"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "The ticked proofs become one series of their own, with one stamp per proof: it takes the covered series' name and date, and PO + the proof number stays its code and its picture (<year>/PO21.webp). The shop gives no face value or colour."
+msgstr "Las pruebas marcadas se crean como una sola serie propia, con un sello por prueba: toma el nombre y la fecha de la serie que cubre, y PO + el número de la prueba sigue siendo su código y su imagen (<year>/PO21.webp). La tienda no da facial ni color."
+
+msgid "proofs, as one series"
+msgstr "pruebas, como una serie"

@@ -210,6 +210,56 @@
   </div>
 {% endif %}
 
+{% if proofs %}
+  <div class="dd-research-block">
+    <h3 class="dd-section-title">{% translate "Proofs" %}</h3>
+    <table class="dd-research-table dd-research-proofs">
+      <thead>
+        <tr>
+          <th class="dd-research-tick">{% translate "Write" %}</th>
+          <th>{% translate "New series" %}</th>
+          <th>{% translate "Proof" %}</th>
+          <th>{% translate "Type" %}</th>
+          <th>{% translate "In the catalogue now" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for proof in proofs %}
+          <tr>
+            <td class="dd-research-tick">
+              {% if proof.exists %}
+                <span class="dd-hint">—</span>
+              {% else %}
+                <input type="checkbox" class="dd-check" name="proof"
+                       value="{{ proof.code }}" {% if proof.ticked %}checked{% endif %}>
+              {% endif %}
+            </td>
+            <td>
+              {{ proof.series_name|default:proof.code }}
+              <small class="dd-hint">
+                {{ proof.stamp_name|default:proof.code }} ·
+                <span class="dd-mono">{{ proof.code }}</span>
+              </small>
+            </td>
+            <td class="dd-mono">{{ proof.code }}</td>
+            <td>{{ proof.type|default:"—" }}</td>
+            <td>
+              {% if proof.exists %}
+                {% translate "already in the catalogue" %}
+              {% else %}
+                <span class="dd-hint">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="dd-hint">
+      {% translate "The ticked proofs become one series of their own, with one stamp per proof: it takes the covered series' name and date, and PO + the proof number stays its code and its picture (<year>/PO21.webp). The shop gives no face value or colour." %}
+    </p>
+  </div>
+{% endif %}
+
 {% if gaps %}
   <div class="dd-research-block">
     <h3 class="dd-section-title">{% translate "What no source supports" %}</h3>

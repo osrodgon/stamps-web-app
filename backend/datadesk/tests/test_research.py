@@ -1460,10 +1460,10 @@ class TestTheCovers:
         assert payload["issue"]["date"] == "2007-09-10"
         assert payload["stamps"][0]["name"] == "Alcázar"
 
-    def test_a_creation_ticks_it_like_every_value(self, cover_answer) -> None:
+    def test_a_creation_leaves_it_unticked(self, cover_answer) -> None:
         rows = Creation(cover_answer, lambda key, name: 9).covers()
 
-        assert rows[0]["ticked"] is True
+        assert rows[0]["ticked"] is False
 
     def test_a_cover_the_catalogue_has_is_not_offered_again(
         self, series, cover_answer
@@ -1572,6 +1572,141 @@ class TestTheCovers:
         ).cover_offers()
 
         assert covers.payload(["SPD4349", "SPD9999"]) is None
+
+
+@pytest.fixture
+def proof_answer(answer) -> dict:
+    """The same answer, with an official proof the shop lists for the series."""
+    answer["proofs"] = [
+        {
+            "code": "PO21",
+            "number": "21",
+            "title": "EXFILNA 90 Zaragoza",
+            "type": "Prueba de artista",
+            "date": "1990-05-25",
+            "sku": "PRUEBA OFICIAL 21",
+        }
+    ]
+    return answer
+
+
+@pytest.mark.django_db
+class TestTheProofs:
+    """An official proof is offered as a series of its own, like a cover."""
+
+    def test_an_existing_series_offers_it_unticked(self, series, proof_answer) -> None:
+        rows = Proposal(proof_answer, series["issue"]).proofs()
+
+        assert rows == [
+            {
+                "code": "PO21",
+                "series_name": "Castillos",
+                "exists": False,
+                "ticked": False,
+                "number": "21",
+                "title": "EXFILNA 90 Zaragoza",
+                "type": "Prueba de artista",
+                "date": "1990-05-25",
+                "sku": "PRUEBA OFICIAL 21",
+                "stamp_name": "EXFILNA 90 Zaragoza",
+            }
+        ]
+
+    def test_a_creation_leaves_it_unticked(self, proof_answer) -> None:
+        rows = Creation(proof_answer, lambda key, name: 9).proofs()
+
+        assert rows[0]["ticked"] is False
+
+    def test_a_proof_the_catalogue_has_is_not_offered_again(
+        self, series, proof_answer
+    ) -> None:
+        Stamp.objects.create(
+            issue=series["issue"],
+            name="Prueba",
+            face_value="1",
+            fesofi_code="PO21",
+        )
+
+        proposal = Proposal(proof_answer, series["issue"], lambda key, name: 9)
+
+        assert proposal.proofs()[0]["exists"] is True
+        assert proposal.proofs()[0]["ticked"] is False
+        assert proposal.proof_offers().payload("PO21") is None
+
+    def test_its_payload_is_its_own_series_with_the_proof_type(
+        self, series, proof_answer
+    ) -> None:
+        proof_answer["issue_name"] = "Exfilna 90"
+        proof_answer["issue_date"] = "1990-05-25"
+        calls = []
+
+        def resolve(key: str, name: str) -> int:
+            calls.append((key, name))
+            return 9
+
+        proofs = Proposal(proof_answer, series["issue"], resolve).proof_offers()
+
+        payload = proofs.payload("PO21")
+
+        assert payload["issue"] == {
+            "year": 1990,
+            "name": "Exfilna 90",
+            "date": date(1990, 5, 25),
+            "stamp_type": 9,
+            "country": 9,
+        }
+        assert payload["stamps"] == [
+            {
+                "name": "EXFILNA 90 Zaragoza",
+                "fesofi_code": "PO21",
+                "face_value": "Falta valor facial",
+            }
+        ]
+        assert ("stamp_type", "Prueba de artista") in calls
+
+    def test_two_ticked_proofs_become_one_series_with_one_stamp_each(
+        self, proof_answer
+    ) -> None:
+        proof_answer["proofs"].append(
+            {
+                "code": "PO26",
+                "number": "26",
+                "title": "OLYMPHILEX 92 Barcelona",
+                "type": "Prueba de artista",
+                "date": "1992-07-29",
+                "sku": "PRUEBA OFICIAL 26",
+            }
+        )
+
+        payload = Creation(
+            proof_answer, lambda key, name: 9
+        ).proof_offers().payload(["PO21", "PO26"])
+
+        assert [stamp["fesofi_code"] for stamp in payload["stamps"]] == [
+            "PO21",
+            "PO26",
+        ]
+        assert [stamp["name"] for stamp in payload["stamps"]] == [
+            "EXFILNA 90 Zaragoza",
+            "OLYMPHILEX 92 Barcelona",
+        ]
+
+    def test_a_luxury_proof_uses_the_luxury_type(self, proof_answer) -> None:
+        proof_answer["proofs"][0]["type"] = "Prueba de lujo"
+        calls = []
+
+        def resolve(key: str, name: str) -> int:
+            calls.append((key, name))
+            return 9
+
+        Creation(proof_answer, resolve).proof_offers().payload("PO21")
+
+        assert ("stamp_type", "Prueba de lujo") in calls
+
+    def test_an_unknown_proof_is_not_created(self, series, proof_answer) -> None:
+        proofs = Proposal(proof_answer, series["issue"]).proof_offers()
+
+        assert proofs.payload("PO9999") is None
 
 
 @pytest.mark.django_db
@@ -1755,3 +1890,83 @@ class TestTheCoversOnScreen:
         assert Issue.objects.filter(
             stamps__fesofi_code__in=["SPD4349", "SPD4350"]
         ).distinct().count() == 1
+
+
+@pytest.mark.django_db
+class TestTheProofsOnScreen:
+    """The panel offers the proofs and the write makes them a series of its own."""
+
+    def test_the_panel_shows_the_proofs_table(
+        self, staff_client, series, proof_answer
+    ) -> None:
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = proof_answer
+            page = staff_client.post(
+                RESEARCH_URL, {"name": "castillos", "date": "2007"}
+            )
+
+        content = page.content.decode()
+        assert page.context["proofs"][0]["code"] == "PO21"
+        assert 'name="proof"' in content
+        assert "Proofs" in content
+        assert "Prueba de artista" in content
+
+    def test_a_ticked_proof_is_created_as_its_own_series(
+        self, staff_client, series, proof_answer
+    ) -> None:
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = proof_answer
+            staff_client.post(RESEARCH_URL, {"name": "castillos", "date": "2007"})
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "apply",
+                "issue": series["issue"].pk,
+                "proof": ["PO21"],
+            },
+        )
+
+        created = Issue.objects.get(stamps__fesofi_code="PO21")
+        stamp = created.stamps.first()
+        assert page.context["stage"] == "result"
+        assert page.context["proofs"] == [created]
+        assert created.name == "Castillos"
+        assert created.date == date(2007, 9, 10)
+        assert created.year.year == 2007
+        assert created.stamp_type.name == "Prueba de artista"
+        assert created.stamps.count() == 1
+        assert stamp.name == "EXFILNA 90 Zaragoza"
+        assert stamp.fesofi_code == "PO21"
+        assert stamp.face_value == "Falta valor facial"
+        assert series["issue"].stamps.count() == 1
+
+    def test_a_creation_creates_its_ticked_proof(
+        self, staff_client, series, proof_answer
+    ) -> None:
+        proof_answer["issue_name"] = "Serie Nueva"
+        proof_answer["issue_date"] = "1999-05-05"
+        proof_answer["stamps"][0]["edifil_code"] = "8888"
+        proof_answer["stamps"][0]["fesofi_code"] = "8888"
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = proof_answer
+            staff_client.post(RESEARCH_URL, {"name": "serie nueva"})
+
+        page = staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "create",
+                "fact": ["name"],
+                "stamp": ["0"],
+                "proof": ["PO21"],
+            },
+        )
+
+        created = Issue.objects.get(stamps__fesofi_code="PO21")
+        assert page.context["stage"] == "result"
+        assert created.name == "Serie Nueva"
+        assert created.date == date(1999, 5, 5)
+        assert created.year.year == 1999
+        assert created.stamp_type.name == "Prueba de artista"
+        assert created.stamps.count() == 1
+        assert created.stamps.first().fesofi_code == "PO21"

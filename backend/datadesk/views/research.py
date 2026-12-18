@@ -22,10 +22,10 @@ from common.log.logger import Logger
 from datadesk.mixins import DataDeskAccessMixin
 from datadesk.research import (
     CodeRange,
-    CoverOffers,
     Creation,
     LookupResolver,
     Proposal,
+    RelatedSeriesOffers,
     SeriesCode,
     SeriesEmissions,
     SeriesMatch,
@@ -175,10 +175,12 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             context["facts"] = creation.facts()
             context["stamps"] = creation.stamps()
             context["covers"] = creation.covers()
+            context["proofs"] = creation.proofs()
             context["count"] = (
                 len(creation.facts())
                 + len(creation.stamps())
                 + len([row for row in creation.covers() if row["ticked"]])
+                + len([row for row in creation.proofs() if row["ticked"]])
             )
             request.session[SESSION_KEY] = json.dumps(answer, default=str)
             return self.render_to_response(context)
@@ -190,6 +192,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             context["facts"] = proposal.facts()
             context["stamps"] = proposal.stamps()
             context["covers"] = proposal.covers()
+            context["proofs"] = proposal.proofs()
             context["count"] = proposal.count(*proposal.ticks())
             request.session[SESSION_KEY] = json.dumps(answer, default=str)
 
@@ -223,15 +226,26 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
         # they are created after the write, in their own commit.
         covers = proposal.cover_offers()
         wanted_covers = request.POST.getlist("cover")
+        proofs = proposal.proof_offers()
+        wanted_proofs = request.POST.getlist("proof")
 
-        if not changes and covers.payload(wanted_covers) is None:
+        if (
+            not changes
+            and covers.payload(wanted_covers) is None
+            and proofs.payload(wanted_proofs) is None
+        ):
             return self.__researched(
                 request, issue, _("Nothing was ticked, so nothing was written.")
             )
 
         try:
             result = apply_changes(changes, request.user) if changes else None
-            created_covers = self.__create_covers(covers, wanted_covers, request.user)
+            created_covers = self.__create_offers(
+                covers, wanted_covers, request.user
+            )
+            created_proofs = self.__create_offers(
+                proofs, wanted_proofs, request.user
+            )
         except WriteError as error:
             return self.__researched(request, issue, str(error))
 
@@ -245,16 +259,20 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
                 "commit_id": result.commit_id if result else "",
                 "changes": changes,
                 "covers": created_covers,
+                "proofs": created_proofs,
                 "refused": bool(result and result.rejected),
             }
         )
         return self.render_to_response(context)
 
-    def __create_covers(
-        self, covers: CoverOffers, codes: List[str], user: Any
+    def __create_offers(
+        self,
+        offers: RelatedSeriesOffers,
+        codes: List[str],
+        user: Any,
     ) -> List[Issue]:
-        """Creates the ticked covers as one audited series, one stamp per cover."""
-        payload = covers.payload(codes)
+        """Creates the ticked covers or proofs as one audited series of their own."""
+        payload = offers.payload(codes)
         if payload is None:
             return []
         return [create_series(payload, user).issue]
@@ -318,6 +336,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             "facts": creation.facts(),
             "stamps": creation.stamps(),
             "covers": creation.covers(),
+            "proofs": creation.proofs(),
             "count": len(facts) + len(stamps),
         }
 
@@ -341,15 +360,26 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             context["duplicate"] = duplicate
             return self.render_to_response(context)
 
-        if not payload["stamps"] and not facts:
+        covers = creation.cover_offers()
+        wanted_covers = request.POST.getlist("cover")
+        proofs = creation.proof_offers()
+        wanted_proofs = request.POST.getlist("proof")
+        if (
+            not payload["stamps"]
+            and not facts
+            and covers.payload(wanted_covers) is None
+            and proofs.payload(wanted_proofs) is None
+        ):
             context["error"] = _("Nothing was ticked, so nothing was written.")
             return self.render_to_response(context)
 
-        covers = creation.cover_offers()
         try:
             created = create_series(payload, request.user)
-            created_covers = self.__create_covers(
-                covers, request.POST.getlist("cover"), request.user
+            created_covers = self.__create_offers(
+                covers, wanted_covers, request.user
+            )
+            created_proofs = self.__create_offers(
+                proofs, wanted_proofs, request.user
             )
         except WriteError as error:
             context["error"] = str(error)
@@ -362,6 +392,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
                 "issue": created.issue,
                 "created_count": len(created.stamps),
                 "covers": created_covers,
+                "proofs": created_proofs,
                 "series_url": reverse(
                     "datadesk:issue_workspace", args=[created.issue.pk]
                 ),
@@ -434,6 +465,7 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             "facts": proposal.facts(),
             "stamps": proposal.stamps(),
             "covers": proposal.covers(),
+            "proofs": proposal.proofs(),
             "sources": proposal.sources(),
             "gaps": proposal.gaps(),
             "candidates": [issue],

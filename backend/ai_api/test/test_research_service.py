@@ -40,6 +40,7 @@ def collaborators(series_extraction_cleaned_data, series_extraction_response_dat
 
     shop = Mock()
     shop.prices.return_value = []
+    shop.proofs.return_value = []
 
     scavenger = Mock()
     scavenger.extract_links.return_value = []
@@ -122,6 +123,47 @@ class TestTheService:
                 "sku": "1950005",
             }
         ]
+
+    def test_the_proofs_are_asked_by_name_date_and_motives(
+        self, collaborators, series_extraction_cleaned_data
+    ) -> None:
+        collaborators["scavenger"].clean_scraped_data.return_value = {
+            **series_extraction_cleaned_data,
+            "stamps": [
+                {"edifil_code": "4349", "motive": "Alcázar"},
+                {"edifil_code": "", "motive": ""},
+            ],
+        }
+        collaborators["shop"].proofs.return_value = [
+            {
+                "code": "PO21",
+                "number": "21",
+                "title": "EXFILNA 90 Zaragoza",
+                "type": "Prueba de artista",
+                "date": "1990-05-25",
+                "sku": "PRUEBA OFICIAL 21",
+            }
+        ]
+
+        answer = SeriesResearch().research("castillos 2007", "2007")
+
+        collaborators["shop"].proofs.assert_called_once()
+        call = collaborators["shop"].proofs.call_args.kwargs
+        assert call["name"] == "Castillos"
+        assert call["date"] == "2007-09-10"
+        assert call["motives"] == ["Alcázar"]
+        assert answer["proofs"][0]["code"] == "PO21"
+
+    def test_a_failed_proof_lookup_does_not_fail_the_research(
+        self, collaborators
+    ) -> None:
+        from ai_api.sources.errors import SourceUnavailable
+
+        collaborators["shop"].proofs.side_effect = SourceUnavailable("down")
+
+        answer = SeriesResearch().research("castillos 2007", "2007")
+
+        assert answer["proofs"] == []
 
     def test_a_paraphrased_title_keeps_the_source_name(
         self, collaborators, series_extraction_cleaned_data

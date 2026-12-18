@@ -133,6 +133,14 @@ class SeriesExtractionResponseSerializer(serializers.Serializer):
         "(SPD + the first Edifil code), the Edifil codes they cover, `format` "
         "and the store `sku`. Filled by the pipeline, not by the model."
     )
+    proofs = serializers.ListField(
+        child=serializers.DictField(),
+        required=False,
+        default=list,
+        help_text="Official proofs of the series the shop lists: `code` "
+        "(PO + the proof number), `number`, `title`, `type`, `date` and `sku`. "
+        "Filled by the pipeline, not by the model."
+    )
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
@@ -176,5 +184,6 @@ class SeriesExtractionResponseSerializer(serializers.Serializer):
             'partial',
             'gaps',
             'stamps',
-            'covers'
+            'covers',
+            'proofs'
         ]
