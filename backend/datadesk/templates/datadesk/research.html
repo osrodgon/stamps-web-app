@@ -335,6 +335,16 @@
             {% endfor %}
           </ul>
         {% endif %}
+        {% if proofs %}
+          <ul class="dd-research-created-proofs">
+            {% for proof in proofs %}
+              <li>
+                <a href="{% url 'datadesk:issue_workspace' proof.pk %}">↗ {{ proof.name }}</a>
+                <span class="dd-hint">{% translate "proofs, as one series" %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
         <div class="dd-research-row">
           <a class="dd-btn" href="{{ series_url }}">↗ {% translate "Open the series" %}</a>
           <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:research' %}">{% translate "Research another" %}</a>

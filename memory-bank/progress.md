@@ -136,6 +136,16 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 
 ## Done — index by area
 
+### Official proofs in research (2026-12-18)
+
+`FilateliaCatalogue.proofs` reads `filatelia.online` category 114 by year, keeps
+`Prueba Oficial de Artista` / `Prueba Oficial de Lujo` (plus generic official proofs),
+extracts `PO<number>` (multi-number proofs like `PO12/13`), issue date and title, and
+matches by date or by name/motives. The research answer carries `proofs`; DataDesk's
+proofs table offers them always unticked (same for first-day covers: never created by
+default), and creates only the ticked ones with the covered series' name/date as their
+own series, one stamp per proof, type `Prueba de artista`/`Prueba de lujo`. `ai_api` 373 and `datadesk` 877 green.
+
 ### Research code matching without Fesofi/Edifil mixing (2026-12-18)
 
 `SeriesMatch.__requested` only tries `edifil_code` when the research answer does not

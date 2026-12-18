@@ -41,6 +41,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
 
         shop = Mock()
         shop.prices.return_value = []
+        shop.proofs.return_value = []
 
         search = Mock()
         search.prices.return_value = []
@@ -538,6 +539,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
 
         shop = Mock()
         shop.prices.side_effect = prices
+        shop.proofs.return_value = []
 
         llm = Mock()
         llm.series_extract.return_value = series_extraction_response_data
@@ -591,6 +593,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
         shop.prices.return_value = [
             Observation(source="filatelia", price=10, condition="used")
         ]
+        shop.proofs.return_value = []
 
         search = Mock()
         search.prices.return_value = [
@@ -697,6 +700,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
             Observation(source="filatelia", price=12, condition="mnh"),
             Observation(source="filatelia", price=13, condition="mnh"),
         ]
+        shop.proofs.return_value = []
 
         llm = Mock()
         llm.series_extract.return_value = series_extraction_response_data
@@ -739,6 +743,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
 
         shop = Mock()
         shop.prices.return_value = []
+        shop.proofs.return_value = []
         search_prices = Mock()
         search_prices.prices.return_value = []
 
@@ -788,6 +793,7 @@ class TestSeriesExtractionAPI(AbstractApiUnitTest):
 
         shop = Mock()
         shop.prices.side_effect = SourceError("the shop is down")
+        shop.proofs.return_value = []
         search_prices = Mock()
         search_prices.prices.return_value = [
             Observation(source="search", price=10, condition="mnh")

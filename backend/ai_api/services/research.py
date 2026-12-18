@@ -476,6 +476,34 @@ class SeriesResearch(Logger):
         ]
         validated["covers"] = catalogue.covers(edifil_codes) if edifil_codes else []
 
+        # Official proofs (luxury/artist) live in the shop's own category, by
+        # year and title; they are a series of their own, like covers.
+        proof_name = str(
+            serie_info.get("issue_name") or validated.get("issue_name") or ""
+        ).strip()
+        proof_date = str(
+            validated.get("issue_date") or serie_info.get("issue_date") or ""
+        ).strip()
+        motives = [
+            str(stamp.get("motive") or "").strip()
+            for stamp in clean_data.get("stamps") or []
+            if stamp.get("motive")
+        ]
+        try:
+            proof_timeout = budget.timeout_for(settings.AI_SOURCE_TIMEOUT)
+        except BudgetExpired:
+            proof_timeout = 0.5
+        try:
+            validated["proofs"] = FilateliaCatalogue().proofs(
+                name=proof_name,
+                date=proof_date,
+                motives=motives,
+                timeout=proof_timeout,
+            )
+        except SourceError as error:
+            self.log.warning(f"Could not look up proofs: {error}")
+            validated["proofs"] = []
+
         # A series is not the sum of its stamps: without an observation of the
         # complete set there is no series value, and adding one up would be
         # inventing it.

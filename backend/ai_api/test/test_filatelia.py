@@ -137,3 +137,135 @@ class TestCondition:
         observations = shop(router(products=[product(estado="")])).prices("100")
 
         assert observations[0].condition == "unknown"
+
+
+def proof_product(
+    sku: str = "PRUEBA OFICIAL 21",
+    name: str = "Prueba Oficial 21 &#8211; EXFILNA 90 Zaragoza &#8211; Año 1990",
+    short: str = "Prueba Oficial de Artista número 21. EXFILNA 1990",
+    description: str = (
+        "<p>Fecha de puesta en circulación: 25 de mayo de 1990</p>"
+    ),
+    edifil: str = "21",
+    year: str = "1990",
+) -> dict:
+    """One official-proof product as the Store API returns it."""
+    return {
+        "id": 1,
+        "sku": sku,
+        "name": name,
+        "permalink": "https://filatelia.online/tienda/sello/prueba/",
+        "short_description": short,
+        "description": description,
+        "attributes": [
+            {"name": "Nº Edifil", "terms": [{"name": edifil}]},
+            {"name": "Año", "terms": [{"name": year}]},
+        ],
+    }
+
+
+def proof_router(products=None, year_term=7):
+    """Answer the year-term and category calls the proofs lookup makes."""
+    products = products if products is not None else [proof_product()]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/attributes/2/terms"):
+            wanted = request.url.params.get("search", "1990")
+            return httpx.Response(
+                200,
+                json=[{"id": year_term, "name": wanted}]
+                if year_term is not None
+                else [],
+            )
+        if request.url.path.endswith("/products"):
+            return httpx.Response(200, json=products)
+        return httpx.Response(404)
+
+    return handler
+
+
+class TestProofs:
+    """Official proofs are looked up in their category by year and date."""
+
+    def test_a_proof_carries_its_po_code_type_and_date(self):
+        rows = shop(proof_router()).proofs("Exfilna 90", "1990-05-25")
+
+        assert rows == [
+            {
+                "code": "PO21",
+                "number": "21",
+                "title": "EXFILNA 90 Zaragoza",
+                "type": "Prueba de artista",
+                "date": "1990-05-25",
+                "sku": "PRUEBA OFICIAL 21",
+            }
+        ]
+
+    def test_the_category_and_year_are_asked(self):
+        seen = {}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path.endswith("/products"):
+                seen.update(dict(request.url.params))
+            return proof_router()(request)
+
+        shop(handler).proofs("Exfilna 90", "1990-05-25")
+
+        assert seen["category"] == "114"
+        assert seen["attributes[0][attribute]"] == "pa_sello-ano"
+        assert seen["attributes[0][term_id]"] == "7"
+
+    def test_lujo_and_artista_are_kept_and_color_is_skipped(self):
+        products = [
+            proof_product(edifil="82", sku="PRUEBA OFICIAL 82",
+                          name="Prueba Oficial 82 &#8211; Centenario &#8211; Año 1990",
+                          short="Prueba Oficial de Lujo nº 20, nº 82."),
+            proof_product(edifil="95", sku="PRUEBA OFICIAL 95",
+                          name="Prueba Oficial 95 &#8211; Vidrieras &#8211; Año 1990",
+                          short="Prueba Oficial de Color número 95."),
+            proof_product(edifil="", sku="PESP",
+                          name="Pruebas Oficiales de España por Años Completos"),
+        ]
+
+        rows = shop(proof_router(products)).proofs(
+            "Centenario", "1990-05-25"
+        )
+
+        assert [(row["code"], row["type"]) for row in rows] == [
+            ("PO82", "Prueba de lujo")
+        ]
+
+    def test_a_proof_for_another_date_is_not_matched(self):
+        product = proof_product(
+            edifil="26",
+            sku="PRUEBA OFICIAL 26",
+            name="Prueba Oficial 26 &#8211; OLYMPHILEX 92 Barcelona &#8211; Año 1990",
+            short="Prueba Oficial de Artista número 26 OLYMPHILEX 92",
+            description="<p>Fecha de puesta en circulación: 29 de julio de 1992</p>",
+        )
+
+        rows = shop(proof_router([product], year_term=60)).proofs(
+            "Barcelona 92", "1992-03-06"
+        )
+
+        assert rows == []
+
+    def test_a_multi_number_proof_keeps_both_numbers_in_the_code(self):
+        product = proof_product(
+            edifil="12, 13",
+            sku="PRUEBA OFICIAL 12-13",
+            name="Prueba Oficial 12/13 &#8211; ESPAMER 87 &#8211; Año 1990",
+            short="Prueba Oficial número 12 y 13.",
+            description="<p>Fecha de puesta en circulación: 2 de octubre de 1990</p>",
+        )
+
+        rows = shop(proof_router([product])).proofs("Espamer 87", "1990-10-02")
+
+        assert rows[0]["code"] == "PO12/13"
+
+    def test_a_year_is_required_to_ask(self):
+        calls = []
+        handler = lambda request: calls.append(request.url) or httpx.Response(200, json=[])
+
+        assert shop(handler).proofs("Exfilna 90", "") == []
+        assert calls == []

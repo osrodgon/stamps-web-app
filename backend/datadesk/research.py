@@ -370,28 +370,18 @@ COVER_STAMP_TYPE = "Sobre primer día de circulación"
 NO_FACE_VALUE = "Falta valor facial"
 
 
-class CoverOffers:
-    """The first-day covers a research proposes to create as their own series.
+class RelatedSeriesOffers:
+    """Shared behaviour of offers that become a series of their own.
 
-    A cover is not a stamp of the series it covers: it becomes a series of its own
-    with one stamp, so the panel shows it in its own table and the apply creates it
-    with `create_series` (2026-12-14). The series carries the covered series' name
-    and date, and its one stamp carries the name of the stamp it refers to — the
-    `SPDxxxx` code is what identifies the cover row and its picture, never the
-    name.
-
-    Args:
-        answer: The research response.
-        ticked: Whether the boxes start ticked — a creation does, an existing
-            series leaves them unticked like a missing stamp.
-        year: The year the cover's series takes: the covered series' own.
-        resolve: Callable `(lookup_key, name) -> pk`, as `Proposal` and
-            `Creation` take; only `payload()` needs it.
-        series_name: The covered series' name, which the cover series takes.
-        date: The covered series' date, which the cover series takes.
-        names: The name of each stamp of the covered series, by Edifil code; the
-            cover's own stamp takes the one it refers to.
+    First-day covers and official proofs are not stamps of the series they
+    refer to: each becomes a series of its own with one stamp per offered row,
+    taking the covered series' name, date and year. The subclasses say which
+    answer key they read, which fields a row carries and which stamp type the
+    created series gets.
     """
+
+    #: Key in the research answer holding the rows.
+    answer_key: str = ""
 
     def __init__(
         self,
@@ -401,7 +391,6 @@ class CoverOffers:
         resolve: Optional[Callable[[str, str], int]] = None,
         series_name: str = "",
         date: Any = None,
-        names: Optional[Dict[str, str]] = None,
     ) -> None:
         self.answer = answer
         self.ticked = ticked
@@ -409,47 +398,48 @@ class CoverOffers:
         self.resolve = resolve
         self.series_name = series_name
         self.date = date
-        self.names = names or {}
         self._rows: Optional[List[dict]] = None
 
     def rows(self) -> List[dict]:
-        """One row per cover, with its names and whether it exists already."""
+        """One row per offer, with whether it exists already."""
         if self._rows is not None:
             return self._rows
         rows = []
-        for cover in self.answer.get("covers") or []:
-            if not isinstance(cover, dict):
+        for item in self.answer.get(self.answer_key) or []:
+            if not isinstance(item, dict):
                 continue
-            code = str(cover.get("code") or "").strip()
+            code = str(item.get("code") or "").strip()
             if not code:
                 continue
-            codes = [str(part) for part in cover.get("codes") or []]
-            # A cover exists when a stamp carries its code: the series' name is
-            # the covered series' and would match the parent (2026-12-14).
+            # The code is what says whether the catalogue already has it: the
+            # series' name is the covered series' and would match the parent.
             exists = Issue.objects.filter(stamps__fesofi_code=code).exists()
-            rows.append(
-                {
-                    "code": code,
-                    "codes": codes,
-                    "format": str(cover.get("format") or ""),
-                    "series_name": self.series_name,
-                    "stamp_name": self.__stamp_name(codes),
-                    "exists": exists,
-                    "ticked": self.ticked and not exists,
-                }
-            )
+            row: Dict[str, Any] = {
+                "code": code,
+                "series_name": self.series_name,
+                "exists": exists,
+                "ticked": self.ticked and not exists,
+            }
+            row.update(self.row_fields(item, code))
+            rows.append(row)
         self._rows = rows
         return rows
 
-    def payload(self, codes: Sequence[str]) -> Optional[Dict[str, Any]]:
-        """The body of `create_series` for the ticked covers, or None when none.
+    def row_fields(self, item: Dict[str, Any], code: str) -> Dict[str, Any]:
+        """The fields a subclass adds to one row."""
+        return {}
 
-        All the ticked covers of a series become **one** series named after the
-        series they cover, with the same date, and one stamp per cover named
-        after the stamp it refers to. `SPDxxxx` stays each stamp's Fesofi code —
-        the picture's file name — because a cover has no catalogue code of its
-        own. The source gives no face value or colour, so the stamps say what the
-        ones already in the catalogue say.
+    def stamp_type(self, rows: List[dict]) -> str:
+        """The lookup name the created series takes."""
+        raise NotImplementedError
+
+    def payload(self, codes: Sequence[str]) -> Optional[Dict[str, Any]]:
+        """The body of `create_series` for the ticked rows, or None when none.
+
+        All the ticked rows of a series become **one** series named after the
+        series they cover, with the same date, and one stamp per row. The code
+        stays each stamp's Fesofi code — the picture's file name — because
+        neither a cover nor a proof has a stamp catalogue code of its own.
         """
         if isinstance(codes, str):
             codes = [codes]
@@ -464,24 +454,76 @@ class CoverOffers:
         first = rows[0]
         issue: Dict[str, Any] = {
             "year": self.year,
-            "name": self.series_name or first["stamp_name"] or first["code"],
+            "name": self.series_name or first.get("stamp_name") or first["code"],
         }
         if self.date:
             issue["date"] = self.date
         if self.resolve:
-            issue["stamp_type"] = self.resolve("stamp_type", COVER_STAMP_TYPE)
+            issue["stamp_type"] = self.resolve("stamp_type", self.stamp_type(rows))
             issue["country"] = self.resolve("country", DEFAULT_COUNTRY)
         return {
             "issue": issue,
             "stamps": [
                 {
-                    "name": row["stamp_name"] or row["code"],
+                    "name": row.get("stamp_name") or row["code"],
                     "fesofi_code": row["code"],
                     "face_value": NO_FACE_VALUE,
                 }
                 for row in rows
             ],
         }
+
+
+class CoverOffers(RelatedSeriesOffers):
+    """The first-day covers a research proposes to create as their own series.
+
+    A cover is not a stamp of the series it covers: it becomes a series of its own
+    with one stamp, so the panel shows it in its own table and the apply creates it
+    with `create_series` (2026-12-14). The series carries the covered series' name
+    and date, and its one stamp carries the name of the stamp it refers to — the
+    `SPDxxxx` code is what identifies the cover row and its picture, never the
+    name.
+
+    Args:
+        answer: The research response.
+        ticked: Whether the boxes start ticked — never by default: covers are
+            only created when the user ticks them.
+        year: The year the cover's series takes: the covered series' own.
+        resolve: Callable `(lookup_key, name) -> pk`, as `Proposal` and
+            `Creation` take; only `payload()` needs it.
+        series_name: The covered series' name, which the cover series takes.
+        date: The covered series' date, which the cover series takes.
+        names: The name of each stamp of the covered series, by Edifil code; the
+            cover's own stamp takes the one it refers to.
+    """
+
+    answer_key = "covers"
+
+    def __init__(
+        self,
+        answer: Dict[str, Any],
+        ticked: bool = False,
+        year: Optional[int] = None,
+        resolve: Optional[Callable[[str, str], int]] = None,
+        series_name: str = "",
+        date: Any = None,
+        names: Optional[Dict[str, str]] = None,
+    ) -> None:
+        super().__init__(answer, ticked, year, resolve, series_name, date)
+        self.names = names or {}
+
+    def row_fields(self, item: Dict[str, Any], code: str) -> Dict[str, Any]:
+        """The cover's codes, format and the name of the stamp it covers."""
+        codes = [str(part) for part in item.get("codes") or []]
+        return {
+            "codes": codes,
+            "format": str(item.get("format") or ""),
+            "stamp_name": self.__stamp_name(codes),
+        }
+
+    def stamp_type(self, rows: List[dict]) -> str:
+        """Every cover of a series takes the first-day cover type."""
+        return COVER_STAMP_TYPE
 
     def __stamp_name(self, codes: List[str]) -> str:
         """The name of the first stamp the cover refers to."""
@@ -490,6 +532,33 @@ class CoverOffers:
             if name:
                 return name
         return self.series_name
+
+
+class ProofOffers(RelatedSeriesOffers):
+    """The official proofs a research proposes to create as their own series.
+
+    The shop lists proofs without stamp codes: each row carries its `PO<number>`
+    code and its own type (Prueba de artista or Prueba de lujo). Ticked proofs
+    become one series named after the covered series, with one stamp per proof.
+    """
+
+    answer_key = "proofs"
+
+    def row_fields(self, item: Dict[str, Any], code: str) -> Dict[str, Any]:
+        """The proof's number, title, type, date and store sku."""
+        title = str(item.get("title") or "").strip()
+        return {
+            "number": str(item.get("number") or ""),
+            "title": title,
+            "type": str(item.get("type") or ""),
+            "date": str(item.get("date") or ""),
+            "sku": str(item.get("sku") or ""),
+            "stamp_name": title or self.series_name,
+        }
+
+    def stamp_type(self, rows: List[dict]) -> str:
+        """The proof type of the first ticked proof."""
+        return next((row["type"] for row in rows if row.get("type")), "")
 
 
 class SeriesEmissions:
@@ -735,7 +804,7 @@ class Creation:
         }
         return CoverOffers(
             self.answer,
-            ticked=True,
+            ticked=False,
             year=self.year,
             resolve=self.resolve,
             series_name=self.name,
@@ -744,8 +813,23 @@ class Creation:
         )
 
     def covers(self) -> List[dict]:
-        """The first-day covers a creation offers, ticked like every value."""
+        """The first-day covers a creation offers, always unticked."""
         return self.cover_offers().rows()
+
+    def proof_offers(self) -> ProofOffers:
+        """The official proofs of the would-be series, as a series of their own."""
+        return ProofOffers(
+            self.answer,
+            ticked=False,
+            year=self.year,
+            resolve=self.resolve,
+            series_name=self.name,
+            date=self.date_text() or None,
+        )
+
+    def proofs(self) -> List[dict]:
+        """The proofs a creation offers, always unticked."""
+        return self.proof_offers().rows()
 
     def duplicate(self) -> Optional[Issue]:
         """The series that already has that name and date, if any.
@@ -994,6 +1078,22 @@ class Proposal:
     def covers(self) -> List[dict]:
         """The first-day covers offered as series of their own."""
         return self.cover_offers().rows()
+
+    def proof_offers(self) -> ProofOffers:
+        """The proofs of the series, as a series of their own each."""
+        research_date = parse_date(offered(self.answer.get("issue_date")) or "")
+        return ProofOffers(
+            self.answer,
+            ticked=False,
+            year=research_date.year if research_date else self.issue.year.year,
+            resolve=self.resolve,
+            series_name=offered(self.answer.get("issue_name")) or self.issue.name,
+            date=research_date or self.issue.date,
+        )
+
+    def proofs(self) -> List[dict]:
+        """The proofs offered as series of their own."""
+        return self.proof_offers().rows()
 
     def sources(self) -> List[Dict[str, Any]]:
         """What each source answered, in the order the API lists them."""

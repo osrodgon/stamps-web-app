@@ -38,6 +38,7 @@ def no_catalogue_match():
 
     shop = _Mock()
     shop.prices.return_value = []
+    shop.proofs.return_value = []
 
     search = _Mock()
     search.prices.return_value = []
