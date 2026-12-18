@@ -8,9 +8,17 @@ three collection screens for a normal user. **DataDesk** (`backend/datadesk/`) i
 server-rendered UI over the same database, at `/datadesk/` behind `DATADESK_ENABLED`, for
 maintaining the catalogue by hand.
 
-## Where we are (2026-12-04)
+## Where we are (2026-12-18)
 
-- Suites: **backend 2.327 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
+- **Research by code never mixes Fesofi with Edifil** (2026-12-18): `SeriesMatch.__requested` falls back to `edifil_code` only when the answer does not carry the asked code as a `fesofi_code`. The 21 April 1992 emission (Fesofi 3222, Edifil 3191) no longer lands on Exfilna 92 (Edifil 3222, 9 October); it is offered as a new series. 2 tests, `datadesk/tests/test_research.py` 106 passed.
+- Suites: **backend 2.335 · frontend 1.195**, both green. `manage.py check` and `spectacular` clean.
+- **Frontend tests from the repo root** (2026-12-17): `settings.py` loads `frontend/.env` by
+  its own path instead of the cwd, so `pytest frontend --cov` behaves like `cd frontend && pytest`.
+- **Database vacuum command** (2026-12-17): `manage.py stamps_db_vacuum` runs
+  `VACUUM (ANALYZE);` (SQLite: `VACUUM;`); `--full` asks before
+  `VACUUM (FULL, ANALYZE);` (locks tables, needs free space; `--noinput` requires
+  `--yes`). Refuses inside a transaction or non-autocommit connection.
+  8 tests, backend **2.335**.
 - **Covers as one series and editable creation** (2026-12-17): the ticked first-day covers of
   a research become **one series** (`CoverOffers.payload(codes)`), with one stamp per cover and
   one `create_series` commit; existing/unknown covers are skipped. In a creation the panel's

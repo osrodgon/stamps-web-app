@@ -26,7 +26,9 @@ from pathlib import Path
 # Load environment variables from .env file for local development
 try:
     from dotenv import load_dotenv
-    load_dotenv()
+    # The file lives beside this module: loading it by cwd would silently skip it
+    # when the tests run from the repository root (`pytest frontend --cov`).
+    load_dotenv(Path(__file__).resolve().parent / ".env")
 except ImportError:
     pass
 

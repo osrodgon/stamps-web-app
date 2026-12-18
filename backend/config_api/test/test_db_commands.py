@@ -15,12 +15,19 @@ from django.apps import apps
 from django.core.management.base import CommandError
 
 from config_api.db_groups import AppGroups
-from config_api.management.commands import stamps_clear_data, stamps_db_backup
+from config_api.management.commands import (
+    stamps_clear_data,
+    stamps_db_backup,
+    stamps_db_vacuum,
+)
 from config_api.management.commands.stamps_clear_data import (
     Command as ClearCommand,
 )
 from config_api.management.commands.stamps_db_backup import Command as BackupCommand
 from config_api.management.commands.stamps_db_restore import Command as RestoreCommand
+from config_api.management.commands.stamps_db_vacuum import (
+    Command as VacuumCommand,
+)
 
 
 @pytest.fixture
@@ -184,6 +191,94 @@ class TestRestore:
 
         with pytest.raises(CommandError):
             RestoreCommand._read_fixture(path)
+
+
+class TestVacuum:
+    """VACUUM ANALYZE by default, VACUUM FULL only after confirmation."""
+
+    @staticmethod
+    def connection(mocker, vendor: str = "postgresql"):
+        connection = mocker.patch.object(stamps_db_vacuum, "connection")
+        connection.vendor = vendor
+        connection.in_atomic_block = False
+        connection.get_autocommit.return_value = True
+        return connection
+
+    def test_plain_vacuum_analyzes_without_asking(self, mocker) -> None:
+        connection = self.connection(mocker)
+        cursor = connection.cursor.return_value.__enter__.return_value
+
+        VacuumCommand(stdout=StringIO()).handle(
+            full=False, noinput=False, yes=False
+        )
+
+        assert cursor.execute.call_args.args[0] == "VACUUM (ANALYZE);"
+
+    def test_full_vacuum_with_noinput_needs_yes(self, mocker) -> None:
+        connection = self.connection(mocker)
+
+        with pytest.raises(CommandError):
+            VacuumCommand(stdout=StringIO()).handle(
+                full=True, noinput=True, yes=False
+            )
+
+        connection.cursor.assert_not_called()
+
+    def test_full_vacuum_runs_the_full_statement(self, mocker) -> None:
+        connection = self.connection(mocker)
+        cursor = connection.cursor.return_value.__enter__.return_value
+
+        VacuumCommand(stdout=StringIO()).handle(full=True, noinput=True, yes=True)
+
+        assert cursor.execute.call_args.args[0] == "VACUUM (FULL, ANALYZE);"
+
+    def test_full_vacuum_interactive_can_be_refused(self, mocker) -> None:
+        connection = self.connection(mocker)
+        mocker.patch("builtins.input", return_value="n")
+
+        with pytest.raises(CommandError):
+            VacuumCommand(stdout=StringIO()).handle(
+                full=True, noinput=False, yes=False
+            )
+
+        connection.cursor.assert_not_called()
+
+    def test_full_vacuum_interactive_runs_on_yes(self, mocker) -> None:
+        connection = self.connection(mocker)
+        mocker.patch("builtins.input", return_value="y")
+
+        VacuumCommand(stdout=StringIO()).handle(full=True, noinput=False, yes=False)
+
+        connection.cursor.assert_called()
+
+    def test_refuses_inside_a_transaction(self, mocker) -> None:
+        connection = self.connection(mocker)
+        connection.in_atomic_block = True
+
+        with pytest.raises(CommandError):
+            VacuumCommand(stdout=StringIO()).handle(
+                full=False, noinput=False, yes=False
+            )
+
+        connection.cursor.assert_not_called()
+
+    def test_sqlite_uses_plain_vacuum(self, mocker) -> None:
+        connection = self.connection(mocker, vendor="sqlite")
+        cursor = connection.cursor.return_value.__enter__.return_value
+
+        VacuumCommand(stdout=StringIO()).handle(
+            full=False, noinput=False, yes=False
+        )
+
+        assert cursor.execute.call_args.args[0] == "VACUUM;"
+
+    def test_an_unsupported_engine_is_refused(self, mocker) -> None:
+        self.connection(mocker, vendor="mysql")
+
+        with pytest.raises(CommandError):
+            VacuumCommand(stdout=StringIO()).handle(
+                full=False, noinput=False, yes=False
+            )
 
 
 class TestClearData:

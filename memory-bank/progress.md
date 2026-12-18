@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-17): **backend 2.327 · frontend 1.195**. The tree is uncommitted.
+Suites at the last run (2026-12-17): **backend 2.335 · frontend 1.195**. The tree is uncommitted.
 
 ---
 
@@ -136,8 +136,22 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 
 ## Done — index by area
 
+### Research code matching without Fesofi/Edifil mixing (2026-12-18)
+
+`SeriesMatch.__requested` only tries `edifil_code` when the research answer does not
+identify the asked code as a Fesofi code; Fesofi 3222 (21 April 1992) no longer matches
+Exfilna 92's Edifil 3222 (9 October), so the panel offers a new series. 2 tests,
+`datadesk/tests/test_research.py` green (106 passed).
+
 Dates are the day the step closed. Detail (files, decisions, measurements, what broke) is in
 `archive/progress-log.md`.
+
+### Database vacuum command (2026-12-17)
+
+`manage.py stamps_db_vacuum` runs `VACUUM (ANALYZE);` on PostgreSQL (plain `VACUUM;`
+on SQLite). `--full` rewrites tables with `VACUUM (FULL, ANALYZE);`: interactive
+confirmation, or `--noinput --yes`; refuses inside a transaction or without
+autocommit. 8 tests, backend **2.335**.
 
 ### Covers as one series and editable creation in research (2026-12-17)
 
