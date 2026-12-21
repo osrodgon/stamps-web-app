@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M2 done 2026-12-21, M2b next.**
+for now on the Flet admin, D3–D10 yes); M0–M2b done 2026-12-21, M3 next.**
 
 ## 1. Scope
 
@@ -241,24 +241,24 @@ Fix plan:
   and signup checked in Chromium at 390×844, 768×1024, 1440×900 and 390×520 (no
   errors, fields/buttons/brand fit and scroll).
 
-### M2b — 404 page (`pages/common/not_found_page.py`)
+### M2b — 404 page (`pages/common/not_found_page.py`) — done 2026-12-21
 
-The 404 page is a plain centred `ft.View` with no header. It already fits on a phone in
-portrait, but its `Column(expand=True)` has no scroll, the «404» is 150 px, the Markdown
-carries a 30 px margin on all sides and `PrimaryButton` is 40 px with `expand=False`.
-On landscape/short viewports the content can clip; on narrow screens (320 px) the 150 px
-digits and 30 px margins leave almost no room.
+The 404 page has no header and now follows the viewport class:
 
-- Make the content scrollable (or wrap it in a bounded scroll column) while keeping it
-  centred when it fits; keep the button as the one clear action back to `/` (root decides
-  admin → `/stamps`, user → `/collections`, no token → `/login`).
-- Responsive sizes: «404» 112 px phone / 150 px tablet-desktop; padding 16 phone / 24
-  tablet; Markdown margin 16 px horizontal and 12 px vertical on phone; button touch
-  height 44 px; text wraps (`you_are_lost`, `page_not_found`) without `no_wrap`.
-- Take safe areas into account when the rest of the shell starts using `on_media_change`.
-- Tests: update `frontend/tests/test_not_found_page.py` (currently pins `padding == 20`;
-  the View padding becomes part of the inner container) and add layout tests for the
-  scrollable column / responsive code size. Mockup: `responsive-auth.html` block 4.
+- The content sits in a `Container(expand=True, alignment=CENTER)` around a
+  `Column(scroll=AUTO, tight=True)`: centred when it fits and scrollable in landscape
+  or short viewports. The View padding is 0; the body carries the padding.
+- Sizes: code 112 px phone / 150 px tablet-desktop; body padding 16 phone / 24 tablet /
+  20 desktop; Markdown margin 16×12 phone, 24×20 tablet, 30 desktop; home button 44 px
+  on phone/tablet and 40 px on desktop; texts wrap and stay centered.
+- `apply_viewport(width, height)` reflows in place only on a layout-class change and is
+  called by the global resize handler. The button still pushes `/`, which redirects
+  according to the session.
+- Tests: `test_not_found_page.py` updated (View padding 0, scrollable body, 14 tests:
+  phone/tablet/desktop sizes, resize, same-class skip, `handle_resize`). Frontend
+  **1.342** green; verified in Chromium at 390×844, 768×1024, 1440×900 and 844×390
+  (scroll reaches the button). Safe areas can be added when `on_media_change` is wired
+  in M10.
 
 ### M3 — Collections overview
 

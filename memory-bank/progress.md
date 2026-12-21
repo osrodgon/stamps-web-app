@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-21): **backend 2.335 · frontend 1.334**. The tree is uncommitted.
+Suites at the last run (2026-12-21): **backend 2.335 · frontend 1.342**. The tree is uncommitted.
 
 ---
 
@@ -16,8 +16,8 @@ Plan: `mobile-plan.md` (decisions D1–D10 confirmed 2026-12-21; D2: Flet admin 
 - [x] **M0 — Responsive foundation** (2026-12-21): `core/viewport.py` (`Breakpoints`, `Viewport`), size tokens in `components/constants.py`, single `handle_resize` in `main.py` (only on layout-class change), `StandardPage` header/padding per viewport with `register_content_area` and `on_viewport_changed`, collection pages updated. Frontend **1.240** green.
 - [x] **M1 — Shell** (2026-12-21): compact header below `md` (current crumb + back button from nearest parent handler), compact `AppHeader` padding, responsive `AppDrawer` width with scrim on narrow screens (closes on scrim, item click and logout), collection pages reflow shell on viewport change; `StandardPage._header_container` keeps the outer bar. Frontend **1.287** green.
 - [x] **M2 — Auth screens** (2026-12-21): `LoginCard`/`SignupCard` bounded width and direct column layout, fields stack and names/buttons stack below `sm`, touch-height buttons, input hints, busy state; `Brand` scales via `apply_viewport` and supports `in_flow`; shared `AuthLayout` centres a scrollable foreground and puts the brand below the card on phones/tablets while desktop keeps the old stack; `LoginPage`/`SignupPage` reflow through `apply_viewport`. Frontend **1.334** green; checked in Chromium at 390/768/1440.
-- [ ] **M2b — 404** (`pages/common/not_found_page.py`): next.
-- [ ] **M3 — Collections overview**, **M4 — summary band and filters**.
+- [x] **M2b — 404** (2026-12-21): `NotFoundPage` wraps the content in a centred scrollable body, scales the 404 (112 phone / 150 tablet-desktop), paddings 16/24/20, Markdown margins 16×12 phone and 44 px button on touch; `apply_viewport`. Frontend **1.342** green; checked in Chromium including landscape scroll.
+- [ ] **M3 — Collections overview**, **M4 — summary band and filters**; next M3.
 - [ ] **M5 — Series row + incremental loading**, **M6 — series detail single scroll**, **M7 — valuation incremental loading**.
 - [ ] **M8 — Add stamps dialog**, **M9 — remaining dialogs**, **M10 — touch polish**, **M11 — close-out**.
 
