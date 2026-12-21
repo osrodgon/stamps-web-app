@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import asyncio
 from typing import Optional
+from urllib.parse import urlencode
 
 import flet as ft
 
+from components.buttons.default_button import DefaultButton
 from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
 from components.collection.collection_summary_band import CollectionSummaryBand
@@ -49,6 +51,7 @@ from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
 from core.dialogs import Dialogs
+from components.table.column_def import fmt_number
 from components.table.table_pagination import TablePagination
 from components.templates.standard_page import StandardPage
 from core.severity import Severity
@@ -79,6 +82,10 @@ class CollectionSeriesPage(StandardPage):
     """
 
     PAGE_SIZE: int = 15
+    #: Rows per request in the phone/tablet incremental list.
+    INCREMENTAL_BATCH: int = 20
+    #: Distance from the bottom (px) that asks for the next batch.
+    SCROLL_THRESHOLD: float = 320.0
     DEFAULT_SORT: str = "date_asc"
     #: The keyboard's page keys, as in DataDesk's lists.
     PAGE_KEYS: dict = {"[": -1, "]": 1}
@@ -123,8 +130,16 @@ class CollectionSeriesPage(StandardPage):
         self._lang: str = get_language()
         self._list_state: CollectionListState = CollectionListState.from_page(page)
 
-        self._page_number: int = self._list_state.page
-        self._page_size: int = self._list_state.size
+        #: Desktop paginates with the house paginator; phones/tablets grow the
+        #: list in batches when the scroll nears the end (D10).
+        self._incremental: bool = not self.viewport.is_desktop
+        self._desktop_page_size: int = self._list_state.size
+        self._page_number: int = 1 if self._incremental else self._list_state.page
+        self._page_size: int = (
+            self.INCREMENTAL_BATCH
+            if self._incremental
+            else self._desktop_page_size
+        )
         self._total: int = 0
         self._sort_key: str = self._list_state.sort
         self._name_filter: str = self._list_state.name
@@ -132,6 +147,14 @@ class CollectionSeriesPage(StandardPage):
         self._completion: str = self._list_state.completion
         self._name_task: Optional[asyncio.Task] = None
         self._year_task: Optional[asyncio.Task] = None
+        self._restore_loaded: int = (
+            int(self._list_state.loaded or 0) if self._incremental else 0
+        )
+        self._rows_data: list[dict] = []
+        self._has_more: bool = False
+        self._loading_more: bool = False
+        self._loaded_once: bool = False
+        self._generation: int = 0
 
         self.header = self.set_app_header(AppHeader())
         menu = IconButton(
@@ -265,6 +288,45 @@ class CollectionSeriesPage(StandardPage):
         self._pagination.border_radius = CARD_BORDER_RADIUS
         self._pagination.padding = ft.Padding.symmetric(horizontal=16, vertical=10)
 
+        #: Incremental footer (phones/tablets): count + «Cargar más» / spinner,
+        #: appended after the rows inside the scrolling list.
+        self._load_more_status: ft.Text = ft.Text(
+            "", size=FONT_SIZE_XS, color=GREY_700
+        )
+        self._load_more_button: DefaultButton = DefaultButton(
+            text=_("collections.load_more"),
+            on_click=self._on_load_more_clicked,
+            expand=False,
+        )
+        self._load_more_spinner: ft.ProgressRing = ft.ProgressRing(
+            width=18,
+            height=18,
+            stroke_width=2,
+            color=SKY_BLUE,
+            visible=False,
+        )
+        self._load_more_text: ft.Text = ft.Text(
+            _("collections.loading_more"),
+            size=FONT_SIZE_XS,
+            color=GREY_700,
+            visible=False,
+        )
+        self._load_more_box: ft.Container = ft.Container(
+            visible=False,
+            padding=ft.Padding.symmetric(vertical=4),
+            content=ft.Row(
+                controls=[
+                    self._load_more_status,
+                    ft.Container(expand=True),
+                    self._load_more_button,
+                    self._load_more_spinner,
+                    self._load_more_text,
+                ],
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+        )
+
         #: The rows are the only thing that scrolls: the head and the filters stay
         #: above and the paginator is a sibling at the bottom, always in view. The
         #: gutter lives on this list so the floating scrollbar sits beside the rows.
@@ -275,11 +337,13 @@ class CollectionSeriesPage(StandardPage):
                 self._error_box,
                 self._empty_box,
                 self._rows_box,
+                self._load_more_box,
             ],
             expand=True,
             scroll=ft.ScrollMode.ADAPTIVE,
             spacing=10,
             animate_opacity=180,
+            on_scroll=self._on_scroll,
         )
         self._pagination.margin = 0
         #: The band is filled once the overview row arrives, so the first paint
@@ -323,6 +387,34 @@ class CollectionSeriesPage(StandardPage):
         apply_bar = getattr(self._valuation_bar, "apply_viewport", None)
         if callable(apply_bar):
             apply_bar(viewport)
+        for card in self._rows_column.controls:
+            apply_card = getattr(card, "apply_viewport", None)
+            if callable(apply_card):
+                apply_card(viewport)
+        incremental = not viewport.is_desktop
+        if incremental != self._incremental:
+            self._change_loading_mode(incremental)
+
+    def _change_loading_mode(self, incremental: bool) -> None:
+        """Switch between paginator and incremental list, reloading the rows."""
+        self._incremental = incremental
+        self._page_number = 1
+        self._page_size = (
+            self.INCREMENTAL_BATCH if incremental else self._desktop_page_size
+        )
+        self._restore_loaded = 0
+        self._loading_more = False
+        self._has_more = False
+        self._generation += 1
+        self._rows_data = []
+        self._rows_column.controls = []
+        self._rows_box.visible = False
+        self._empty_box.visible = False
+        self._empty_text.visible = False
+        self._pagination.visible = False
+        self._load_more_box.visible = False
+        if self._loaded_once and self._item_service is not None:
+            self.main_page.run_task(self.load_series)
 
     # ------------------------------------------------------------------
     # Layout
@@ -598,6 +690,10 @@ class CollectionSeriesPage(StandardPage):
         )
         self._column.controls[1] = self._valuation_bar
 
+    def _list_size(self) -> int:
+        """The page size the list state carries (not the mobile batch size)."""
+        return self._desktop_page_size if self._incremental else self._page_size
+
     def _open_valuation(self) -> None:
         """Open the series valuation with the collection's state carried over."""
         if not self._valuation_summary or not int(
@@ -610,7 +706,7 @@ class CollectionSeriesPage(StandardPage):
             sort=self._sort_key,
             completion=self._completion,
             page=self._page_number,
-            size=self._page_size,
+            size=self._list_size(),
         )
         self.main_page.run_task(
             self.main_page.push_route,
@@ -618,19 +714,71 @@ class CollectionSeriesPage(StandardPage):
         )
 
     async def load_series(self) -> None:
-        """Fetch and paint the current page of series."""
+        """Fetch and paint the first page/batch of series (resets the list)."""
+        await self._load_batch(reset=True)
+
+    async def _load_more(self) -> None:
+        """Fetch the next batch and append it (phones/tablets)."""
+        await self._load_batch(reset=False)
+
+    def _on_load_more_clicked(
+        self, event: Optional[ft.ControlEvent] = None
+    ) -> None:
+        """The «Cargar más» fallback schedules the next batch."""
+        self.main_page.run_task(self._load_more)
+
+    def _on_scroll(self, event: ft.ScrollEvent) -> None:
+        """Ask for the next batch when the list nears its end."""
+        if not self._incremental or self._loading_more or not self._has_more:
+            return
+        pixels = float(getattr(event, "pixels", 0) or 0)
+        maximum = float(getattr(event, "max_scroll_extent", 0) or 0)
+        if maximum <= 0:
+            return
+        if maximum - pixels <= self.SCROLL_THRESHOLD:
+            self.main_page.run_task(self._load_more)
+
+    async def _load_batch(self, reset: bool) -> bool:
+        """Read one page or batch and paint/replace or append its rows."""
         if self._item_service is None:
             self._show_error()
-            return
+            return False
+        if not reset and (
+            not self._incremental or self._loading_more or not self._has_more
+        ):
+            return False
 
-        self._error_box.visible = False
-        self._set_loading(True)
-        self.main_page.update()
+        if reset:
+            self._generation += 1
+            self._loading_more = False
+            self._has_more = False
+            if self._incremental:
+                restore = self._restore_loaded
+                self._restore_loaded = 0
+                self._page_size = (
+                    max(self.INCREMENTAL_BATCH, restore)
+                    if restore
+                    else self.INCREMENTAL_BATCH
+                )
+            self._error_box.visible = False
+            self._set_loading(True)
+            self._update_controls()
+            self.main_page.update()
+        else:
+            self._loading_more = True
+            self._update_controls()
+            self.main_page.update()
 
+        generation = self._generation
+        requested_page = (
+            1
+            if (reset and self._incremental)
+            else (self._page_number if reset else self._page_number + 1)
+        )
         sort_by, order = self.SORT_OPTIONS[self._sort_key]
         response = await self._item_service.get_series(
             self._collection_id,
-            page=self._page_number,
+            page=requested_page,
             page_size=self._page_size,
             name=self._name_filter,
             year=self._year_filter,
@@ -638,35 +786,74 @@ class CollectionSeriesPage(StandardPage):
             order=order,
             completion=self._completion,
         )
-        self._set_loading(False)
+        if generation != self._generation:
+            return False
+        if reset:
+            self._set_loading(False)
+        else:
+            self._loading_more = False
 
         if response is None or response.status_code not in (200, 403):
-            self._show_error()
-            return
+            if reset:
+                self._show_error()
+            else:
+                self._update_controls()
+                self.main_page.update()
+            return False
         if response.status_code == 403:
             await self._expire_session()
-            return
+            return False
 
         payload = response.json().get("data") or {}
         pagination = payload.get("pagination") or {}
-        self._total = int(pagination.get("total") or 0)
-        self._page_number = int(pagination.get("page") or self._page_number)
-        self._page_size = int(pagination.get("page_size") or self._page_size)
-        self._render(payload.get("issues") or [])
+        total = int(pagination.get("total") or 0)
+        returned_page = int(pagination.get("page") or requested_page)
+        returned_size = int(pagination.get("page_size") or self._page_size)
+        issues = payload.get("issues") or []
+        self._total = total
+        self._page_number = returned_page
+        self._page_size = returned_size
+        self._loaded_once = True
+        if self._incremental:
+            expected = (0 if reset else len(self._rows_data)) + len(issues)
+            self._has_more = bool(issues) and expected < total
+            self._render(issues, append=not reset)
+        else:
+            self._has_more = False
+            self._render(issues)
+        return True
 
-    def _render(self, rows: list) -> None:
-        """Paint the rows, the empty state and the paginator."""
+    def _series_card(self, row: dict) -> IssueProgressCard:
+        """One series row sized for the viewport.
+
+        Not keyed: Flet 0.84 freezes a rebuilt control that matches an old key,
+        and a frozen row cannot paint its hover. Appending already reuses the
+        existing card objects, so the list still patches incrementally.
+        """
+        return IssueProgressCard(
+            row,
+            self._lang,
+            on_open=self._open_issue,
+            on_remove=self._ask_remove,
+            viewport=self.viewport,
+        )
+
+    def _render(self, rows: list, append: bool = False) -> None:
+        """Paint the rows, the empty state and the pager/load-more footer."""
         self._lang = get_language()
-        self._rows_column.controls = [
-            IssueProgressCard(
-                row,
-                self._lang,
-                on_open=self._open_issue,
-                on_remove=self._ask_remove,
-            )
-            for row in rows
-        ]
-        self._rows_box.visible = bool(rows)
+        if append:
+            new_cards = [self._series_card(row) for row in rows]
+            self._rows_column.controls = [
+                *self._rows_column.controls,
+                *new_cards,
+            ]
+            self._rows_data.extend(rows)
+        else:
+            self._rows_data = list(rows)
+            self._rows_column.controls = [
+                self._series_card(row) for row in rows
+            ]
+        self._rows_box.visible = bool(self._rows_data)
         filtered = bool(
             self._name_filter
             or self._year_filter
@@ -680,15 +867,41 @@ class CollectionSeriesPage(StandardPage):
         #: "Add your first stamp" only makes sense when the collection is empty,
         #: not when the filters matched nothing.
         self._empty_action.visible = not filtered
-        self._empty_text.visible = not rows
-        self._empty_box.visible = not rows
+        self._empty_text.visible = not self._rows_data
+        self._empty_box.visible = not self._rows_data
+        self._update_controls()
+        self.main_page.update()
+
+    def _update_controls(self) -> None:
+        """Paint the paginator (desktop) or the incremental footer (touch)."""
+        if self._incremental:
+            self._pagination.visible = False
+            has_rows = bool(self._rows_data)
+            self._load_more_box.visible = has_rows and (
+                self._has_more or self._loading_more
+            )
+            self._load_more_status.value = (
+                _(
+                    "collections.series_loaded",
+                    shown=fmt_number(len(self._rows_data), self._lang, zero="0"),
+                    total=fmt_number(self._total, self._lang, zero="0"),
+                )
+                if self._total
+                else ""
+            )
+            self._load_more_button.visible = (
+                self._has_more and not self._loading_more
+            )
+            self._load_more_spinner.visible = self._loading_more
+            self._load_more_text.visible = self._loading_more
+            return
+        self._load_more_box.visible = False
         self._pagination.visible = self._total > 0
         self._pagination.update_state(
             page=self._page_number,
             page_size=self._page_size,
             total=self._total,
         )
-        self.main_page.update()
 
     def _set_loading(self, loading: bool) -> None:
         """Say a request is running without moving the rows.
@@ -704,6 +917,8 @@ class CollectionSeriesPage(StandardPage):
         self._error_box.visible = True
         self._rows_box.visible = False
         self._empty_text.visible = False
+        self._load_more_box.visible = False
+        self._pagination.visible = False
         self.main_page.update()
 
     # ------------------------------------------------------------------
@@ -814,7 +1029,7 @@ class CollectionSeriesPage(StandardPage):
 
         if self._field_focused or Dialogs.is_open(self.main_page):
             return
-        if event.key not in self.PAGE_KEYS:
+        if self._incremental or event.key not in self.PAGE_KEYS:
             return
 
         step = self.PAGE_KEYS[event.key]
@@ -839,6 +1054,7 @@ class CollectionSeriesPage(StandardPage):
     async def _on_page_size_change(self, page_size: int) -> None:
         """Change the page size and go back to the first page."""
         self._page_size = page_size or self.PAGE_SIZE
+        self._desktop_page_size = self._page_size
         self._page_number = 1
         await self.load_series()
 
@@ -896,10 +1112,24 @@ class CollectionSeriesPage(StandardPage):
         self.main_page.run_task(self._push_issue, issue_id)
 
     async def _push_issue(self, issue_id: int) -> None:
-        """Navigate to the series' detail."""
-        await self.main_page.push_route(
-            f"{URLs.Frontend.collections}/{self._collection_id}/issues/{issue_id}"
+        """Navigate to the series' detail, carrying filters and loaded rows."""
+        state = CollectionListState(
+            name=self._name_filter,
+            year=self._year_filter,
+            sort=self._sort_key,
+            completion=self._completion,
+            page=self._page_number,
+            size=self._list_size(),
+            loaded=len(self._rows_data) if self._incremental else 0,
         )
+        back = CollectionListState.encode_route(
+            state.collection_route(self._collection_id)
+        )
+        route = (
+            f"{URLs.Frontend.collections}/{self._collection_id}"
+            f"/issues/{issue_id}?{urlencode({'back': back})}"
+        )
+        await self.main_page.push_route(route)
 
     def _retry(self, event: ft.ControlEvent) -> None:
         """Load the screen again after an error."""

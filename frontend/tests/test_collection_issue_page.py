@@ -625,3 +625,68 @@ class TestBackToValuation(PageTest):
 
         assert route.startswith("/collections/7/issues/5")
         assert "back=" in route
+
+
+class TestBackToSeriesList(PageTest):
+    """Opening a series from the incremental list keeps filters and rows."""
+
+    BACK = (
+        "/collections/7?name=Isabel&year=1975-1980&sort=name"
+        "&completion=open&page=1&size=5&loaded=40"
+    )
+
+    @pytest.fixture
+    def list_page(self, page) -> CollectionIssuePage:
+        page.route = (
+            "/collections/7/issues/3?back="
+            + CollectionListState.encode_route(self.BACK)
+        )
+        return CollectionIssuePage(
+            page,
+            7,
+            3,
+            collection_service=MagicMock(),
+            item_service=MagicMock(),
+        )
+
+    def test_the_valuation_step_is_not_added(self, list_page) -> None:
+        assert list_page._valuation_back is False
+        assert list_page._crumbs.text(2) != _("collections.valuation")
+
+    def test_back_returns_to_the_filtered_list(self, list_page) -> None:
+        list_page._back_to_series()
+
+        list_page.main_page.run_task.assert_called()
+        assert list_page.main_page.run_task.call_args.args[1] == self.BACK
+
+    async def test_the_collection_crumb_keeps_the_list_state(
+        self, list_page
+    ) -> None:
+        await list_page._go_collections_parent(None)
+
+        list_page.main_page.push_route.assert_awaited_once_with(self.BACK)
+
+    def test_moving_to_another_series_keeps_the_list_back_route(
+        self, list_page
+    ) -> None:
+        route = list_page.series_route(5)
+
+        assert route.startswith("/collections/7/issues/5")
+        assert "back=" in route
+
+    def test_a_foreign_back_route_is_ignored(self, page) -> None:
+        page.route = (
+            "/collections/7/issues/3?back="
+            + CollectionListState.encode_route("/stamps/9")
+        )
+
+        view = CollectionIssuePage(
+            page,
+            7,
+            3,
+            collection_service=MagicMock(),
+            item_service=MagicMock(),
+        )
+
+        assert view._back_route is None
+        assert view._valuation_back is False

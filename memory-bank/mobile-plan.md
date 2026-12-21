@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M4 done 2026-12-21, M5 next.**
+for now on the Flet admin, D3–D10 yes); M0–M5 done 2026-12-21, M6 next.**
 
 ## 1. Scope
 
@@ -299,7 +299,7 @@ The 404 page has no header and now follows the viewport class:
   `test_completion_chips.py`. **Frontend 1.364 passed**; checked in Chromium at 390×844,
   768×1024 and 1440×900 (band rows, filter rows and chips fit without overlap).
 
-### M5 — Series row card and incremental loading
+### M5 — Series row card and incremental loading — done 2026-12-21
 
 - `IssueProgressCard`: mobile layout (thumbnail ~72–84 px + identity on the first line,
   progress full-width below without fixed 240 px, paid/catalogue figures underneath);
@@ -324,9 +324,28 @@ The 404 page has no header and now follows the viewport class:
     state object keyed by collection+query; restore the rows and, if possible, scroll
     position). Today the list route does not carry its page/filters into the detail from
     `CollectionSeriesPage._open_issue`, so fix that as part of this step.
-- Tests: `test_issue_progress_card.py`, `test_collection_series_page.py` (first batch,
-  near-end load, duplicate guard, no more pages, reset on filter, error keeps rows,
-  fallback button, desktop still shows `TablePagination`); screenshots at 360/768/1440.
+- Built: `IssueProgressCard.apply_viewport` switches to the compact column below `xl`
+  (thumbnail 68 phone / 84 tablet, progress `width=None`, left-aligned figures, 44 px bin),
+  keeping the desktop row, click-to-open, amber edge and bin separation. In
+  `CollectionSeriesPage`, below `xl` the paginator is hidden and `_rows_list` grows in
+  batches of 20; `on_scroll` within 320 px schedules the next batch, guarded by
+  `_loading_more`, `_has_more`, a reset clears `_has_more` before the request and a
+  generation counter ignores stale answers. Failed next batches keep rows and the
+  «Cargar más» fallback; the footer shows `N de M series` and the spinner while loading.
+  Cards are **not keyed**: Flet 0.84 freezes a rebuilt control that matches an old key,
+  so a row rebuilt by a filter reset could not mutate on hover (`Frozen control cannot
+  be updated`); appending reuses the existing card objects, so the list still patches
+  incrementally. Filters/sort/year/completion already call reset through
+  `load_series`. `CollectionListState` gained `loaded`; `_push_issue` encodes filters,
+  page, desktop size and loaded count into `back`, and `CollectionIssuePage` accepts a
+  series-list `back` route (no Valuation crumb) and returns to it on Esc/back and the
+  collection crumb. Desktop `TablePagination`, page-size selector and bracket paging stay
+  unchanged. Locale keys `collections.loading_more` and `collections.series_loaded` added.
+- Tests: 199 focused (10 new card/layout tests, 25 new incremental/state/navigation
+  tests); **Frontend 1.401 passed**; checked in Chromium at 360×800, 390×844, 768×1024 and
+  1440×1000 with stubbed 45-series data — compact rows, no paginator on touch, paginator
+  on desktop, and scrolling at 390 loaded all 45 rows (3 batches). Hover checked after a
+  filter reset in the running app (`frozen=False`, no handler error).
 - Done when: series list rows and incremental loading work at 360/768 px without
   paginator, and desktop pagination tests still pass.
 

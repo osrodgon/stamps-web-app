@@ -259,6 +259,8 @@
         "added_count": "{count} añadidos",
         "skipped_count": "{count} ya estaban",
         "load_more": "Cargar más",
+        "loading_more": "Cargando más…",
+        "series_loaded": "{shown} de {total} series",
         "add_first_stamp": "Añade tu primer sello",
         "previous_series": "Serie anterior",
         "next_series": "Serie siguiente",

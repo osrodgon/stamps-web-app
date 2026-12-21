@@ -31,7 +31,7 @@
 - **Dependency Injection**: Services are injected into components for better testability
 
 ### Flet Specific Nuances
-The five that cost the most time, so they are not rediscovered:
+The ones that cost the most time, so they are not rediscovered:
 
 - **A control's event names are the API.** A dropdown fires **`on_select`** (it carries the key in
   `event.data`); a text field fires `on_change`. Assigning an event the control does not have is
@@ -51,6 +51,12 @@ The five that cost the most time, so they are not rediscovered:
   one); a screen that rebuilds its card should also paint it once the lists have answered. It
   listens to `on_select` and reads the key from `event.data`: `on_text_change` is the text input,
   not the choice, and wiring the size selector to it left it dead (fixed 2026-12-14).
+- **An explicit `key` on a rebuilt control freezes it.** When a list replaces a control with a new
+  object carrying the same `key`, Flet's keyed reconciliation marks the new control (and its
+  subtree) `_frozen`, so mutating it in an event handler raises `Frozen control cannot be updated`
+  (seen when `IssueProgressCard` hovered after a filter reset, fixed 2026-12-21). Keep
+  self-mutating rows unkeyed and reuse the existing control objects when appending; a test pins
+  no key on series rows.
 
 ### Django Best Practices
 - **REST API Design**: Following REST conventions with proper HTTP methods and status codes

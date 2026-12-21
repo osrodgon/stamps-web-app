@@ -24,6 +24,7 @@ class CollectionListState:
         completion: `all`, `open` or `complete`.
         page: the page number, 1-based.
         size: the page size.
+        loaded: rows already loaded in the incremental mobile list (0 on desktop).
     """
 
     name: str = ""
@@ -32,6 +33,7 @@ class CollectionListState:
     completion: str = "all"
     page: int = 1
     size: int = 5
+    loaded: int = 0
 
     @classmethod
     def from_route(cls, route: Optional[str]) -> "CollectionListState":
@@ -53,6 +55,7 @@ class CollectionListState:
                 return str(value[0]) if value else default
             return str(value) if value not in (None, "") else default
 
+        loaded = first("loaded", "0")
         return cls(
             name=first("name", ""),
             year=first("year", ""),
@@ -60,6 +63,7 @@ class CollectionListState:
             completion=first("completion", "all"),
             page=_positive(first("page", "1"), 1),
             size=_positive(first("size", "5"), 5),
+            loaded=int(loaded) if loaded.isdigit() else 0,
         )
 
     @classmethod
@@ -80,7 +84,7 @@ class CollectionListState:
 
     def query(self) -> dict[str, str | int]:
         """The state as query parameters, defaults included."""
-        return {
+        params: dict[str, str | int] = {
             "name": self.name,
             "year": self.year,
             "sort": self.sort,
@@ -88,6 +92,9 @@ class CollectionListState:
             "page": self.page,
             "size": self.size,
         }
+        if self.loaded > 0:
+            params["loaded"] = self.loaded
+        return params
 
     def collection_route(self, collection_id: int) -> str:
         """The collection screen with this state restored."""

@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-21): **backend 2.335 · frontend 1.364**. The tree is uncommitted.
+Suites at the last run (2026-12-21): **backend 2.335 · frontend 1.401**. The tree is uncommitted.
 
 ---
 
@@ -19,7 +19,8 @@ Plan: `mobile-plan.md` (decisions D1–D10 confirmed 2026-12-21; D2: Flet admin 
 - [x] **M2b — 404** (2026-12-21): `NotFoundPage` wraps the content in a centred scrollable body, scales the 404 (112 phone / 150 tablet-desktop), paddings 16/24/20, Markdown margins 16×12 phone and 44 px button on touch; `apply_viewport`. Frontend **1.342** green; checked in Chromium including landscape scroll.
 - [x] **M3 — Collections overview** (2026-12-21): `CollectionCard.apply_viewport` scales cover band (190 phone / 220 tablet / 260 desktop), cells (150/180/216), zoom (1.2/1.3/1.4), placeholder (100/108/124) and action hit targets (44 px on phone/tablet, 24 desktop); `CollectionsPage` creates cards with the viewport and reflows existing cards in place on resize; grid keeps its responsive column map. Frontend **1.354** green; checked in Chromium 390/768/1440 (1/2/4 columns).
 - [x] **M4 — Summary band, filters and valuation bar** (2026-12-21): band uses a 6-cell `ResponsiveRow` (4 cols phone/tablet, 2 desktop; hairlines hidden on wrapped rows; padding 12/20), filters use a `ResponsiveRow` with column spans (phone name/sort/chips full width, years 6+6; tablet one row + chips; desktop one row) and no fixed widths; valuation bar stacks on compact. Frontend **1.364** green; checked in Chromium 390/768/1440.
-- [ ] **M5 — Series row + incremental loading**, **M6 — series detail single scroll**, **M7 — valuation incremental loading**; next M5.
+- [x] **M5 — Series row + incremental loading** (2026-12-21): `IssueProgressCard.apply_viewport` stacks the row below `xl` (68/84 px thumbnail, full-width progress, figures below, 44 px bin; desktop row kept); `CollectionSeriesPage` replaces `TablePagination` on touch with 20-row batches on scroll (320 px threshold), `N de M series` + «Cargar más» fallback and spinner, generation guard, reset on filters, rows kept unkeyed because Flet 0.84 freezes rebuilt keyed controls (hover fixed), error keeps rows; `CollectionListState.loaded` and the detail `back` route preserve filters/loaded state on return. Frontend **1.401** green; checked in Chromium 360/390/768/1440.
+- [ ] **M6 — series detail single scroll**, **M7 — valuation incremental loading**; next M6.
 - [ ] **M8 — Add stamps dialog**, **M9 — remaining dialogs**, **M10 — touch polish**, **M11 — close-out**.
 
 ### DataDesk (`backend/datadesk/`)

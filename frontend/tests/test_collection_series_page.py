@@ -5,8 +5,10 @@ which is enough for the constructor, the header label and the render. The wiring
 the API is checked through the service tests and by hand.
 """
 
+import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import flet as ft
 import pytest
@@ -15,6 +17,7 @@ from components.buttons.icon_button import IconButton
 from components.collection.collection_summary_band import CollectionSummaryBand
 from components.constants import FONT_FAMILY_SMALL_CAPS, PAGE_SCROLL_GUTTER
 from core.collection_names import CollectionNames
+from core.collection_state import CollectionListState
 from components.form.dropdown import Dropdown as HouseDropdown
 from core.translations import _
 from core.urls import URLs
@@ -413,10 +416,16 @@ class TestCollectionLoading(PageTest):
 class TestOpenSeries(PageTest):
     """A row is a door to the series detail (B4)."""
 
-    async def test_it_pushes_the_series_route(self, view, page):
+    async def test_it_pushes_the_series_route_with_back_state(self, view, page):
         await view._push_issue(3)
 
-        page.push_route.assert_awaited_once_with("/collections/7/issues/3")
+        url = page.push_route.await_args.args[0]
+        split = urlsplit(url)
+        assert split.path == "/collections/7/issues/3"
+        token = parse_qs(split.query)["back"][0]
+        back = CollectionListState.decode_route(token)
+        assert back.startswith("/collections/7?")
+        assert "sort=date_asc" in back
 
 
 class TestScroll(PageTest):
@@ -956,3 +965,429 @@ class TestFilterColumns(PageTest):
 
     def test_chips_stay_on_one_row_in_their_cell(self, view) -> None:
         assert view._chips.content.wrap is not True
+
+
+class MobilePageTest(PageTest):
+    """A page built at 390 px so the incremental list is active."""
+
+    WIDTH: float = 390
+
+    @pytest.fixture
+    def page(self) -> MagicMock:
+        page = MagicMock(spec=ft.Page)
+        page.width = self.WIDTH
+        page.height = 844
+        page.route = "/collections/7"
+        page.query = {}
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        return page
+
+    @pytest.fixture
+    def view(self, page) -> CollectionSeriesPage:
+        return CollectionSeriesPage(
+            page,
+            7,
+            collection_service=MagicMock(),
+            item_service=MagicMock(),
+        )
+
+    @staticmethod
+    def response(
+        names: list[str],
+        total: int = 65,
+        page: int = 1,
+        page_size: int = 20,
+        start_id: int = 1,
+    ) -> MagicMock:
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "data": {
+                "issues": [
+                    PageTest.row(name) | {"id": start_id + index}
+                    for index, name in enumerate(names)
+                ],
+                "pagination": {
+                    "total": total,
+                    "page": page,
+                    "page_size": page_size,
+                },
+            }
+        }
+        return response
+
+
+class TestIncrementalSetup(MobilePageTest):
+    """Phones and tablets start incremental; desktop keeps the paginator."""
+
+    def test_it_is_incremental_and_hides_the_paginator(self, view) -> None:
+        assert view._incremental is True
+        assert view._pagination.visible is False
+        assert view._load_more_box.visible is False
+        assert view._page_size == CollectionSeriesPage.INCREMENTAL_BATCH == 20
+        assert view._page_number == 1
+        assert view._rows_list.on_scroll == view._on_scroll
+
+    def test_desktop_stays_paginated(self) -> None:
+        page = MagicMock(spec=ft.Page)
+        page.width = 1440
+        page.height = 900
+        page.route = "/collections/7"
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        view = CollectionSeriesPage(
+            page, 7, collection_service=MagicMock(), item_service=MagicMock()
+        )
+
+        assert view._incremental is False
+        assert view._page_size == view._list_state.size
+        assert view._pagination.visible is False
+        assert view._load_more_box.visible is False
+
+    def test_it_restores_filters_and_loaded_rows_from_the_route(self) -> None:
+        page = MagicMock(spec=ft.Page)
+        page.width = 390
+        page.height = 844
+        page.route = (
+            "/collections/7?name=Isabel&year=1975-1980&sort=name"
+            "&completion=open&loaded=40"
+        )
+        page.query = {}
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        view = CollectionSeriesPage(
+            page, 7, collection_service=MagicMock(), item_service=MagicMock()
+        )
+
+        assert view._name_filter == "Isabel"
+        assert view._year_filter == "1975-1980"
+        assert view._sort_key == "name"
+        assert view._completion == "open"
+        assert view._restore_loaded == 40
+
+    def test_mobile_keyboard_brackets_do_not_page(self, view) -> None:
+        view._total = 100
+        view._page_number = 1
+        view.main_page.run_task.reset_mock()
+
+        view._on_key(SimpleNamespace(key="]"))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_desktop_keyboard_brackets_still_page(self) -> None:
+        page = MagicMock(spec=ft.Page)
+        page.width = 1440
+        page.height = 900
+        page.route = "/collections/7"
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        view = CollectionSeriesPage(
+            page, 7, collection_service=MagicMock(), item_service=MagicMock()
+        )
+        view._total = 60
+        view._page_number = 1
+        view.main_page.run_task.reset_mock()
+
+        view._on_key(SimpleNamespace(key="]"))
+
+        view.main_page.run_task.assert_called_once_with(view._on_page_change, 2)
+
+
+class TestIncrementalLoading(MobilePageTest):
+    """The list grows batch by batch at the end of the scroll."""
+
+    async def test_first_batch_paints_rows_and_footer(self, view) -> None:
+        view._item_service.get_series = AsyncMock(
+            return_value=self.response(["A", "B"], total=65)
+        )
+
+        await view.load_series()
+
+        assert [row["name"] for row in view._rows_data] == ["A", "B"]
+        assert len(view._rows_column.controls) == 2
+        assert view._page_number == 1
+        assert view._page_size == 20
+        assert view._total == 65
+        assert view._has_more is True
+        assert view._load_more_box.visible is True
+        assert view._load_more_button.visible is True
+        assert view._load_more_spinner.visible is False
+        assert "2" in view._load_more_status.value
+        assert "65" in view._load_more_status.value
+        assert view._pagination.visible is False
+        assert isinstance(
+            view._rows_column.controls[0]._open_area.content, ft.Column
+        )
+        kwargs = view._item_service.get_series.await_args.kwargs
+        assert kwargs["page"] == 1
+        assert kwargs["page_size"] == 20
+
+    async def test_next_batch_appends_without_replacing_rows(self, view) -> None:
+        view._item_service.get_series = AsyncMock(
+            side_effect=[
+                self.response(["A", "B"], total=5, page=1),
+                self.response(["C"], total=5, page=2, start_id=3),
+            ]
+        )
+        await view.load_series()
+        first_cards = list(view._rows_column.controls)
+
+        await view._load_more()
+
+        assert [row["name"] for row in view._rows_data] == ["A", "B", "C"]
+        assert len(view._rows_column.controls) == 3
+        assert view._rows_column.controls[:2] == first_cards
+        assert view._page_number == 2
+        assert view._has_more is True
+        assert view._load_more_button.visible is True
+        assert view._item_service.get_series.await_args.kwargs["page"] == 2
+        assert view._item_service.get_series.await_args.kwargs["page_size"] == 20
+
+    async def test_the_last_batch_hides_the_footer(self, view) -> None:
+        view._item_service.get_series = AsyncMock(
+            return_value=self.response(["A", "B"], total=2, page=1)
+        )
+
+        await view.load_series()
+
+        assert view._has_more is False
+        assert view._load_more_box.visible is False
+        assert view._load_more_button.visible is False
+
+    async def test_a_failed_next_batch_keeps_the_rows_and_the_retry(self, view) -> None:
+        view._item_service.get_series = AsyncMock(
+            side_effect=[
+                self.response(["A", "B"], total=5, page=1),
+                None,
+            ]
+        )
+        await view.load_series()
+
+        assert await view._load_batch(reset=False) is False
+
+        assert [row["name"] for row in view._rows_data] == ["A", "B"]
+        assert len(view._rows_column.controls) == 2
+        assert view._loading_more is False
+        assert view._has_more is True
+        assert view._load_more_box.visible is True
+        assert view._load_more_button.visible is True
+        assert view._error_box.visible is False
+
+    async def test_a_failed_first_batch_shows_the_error(self, view) -> None:
+        view._item_service.get_series = AsyncMock(return_value=None)
+
+        await view.load_series()
+
+        assert view._error_box.visible is True
+        assert view._load_more_box.visible is False
+        assert view._pagination.visible is False
+
+    async def test_duplicate_load_more_is_ignored(self, view) -> None:
+        view._item_service.get_series = AsyncMock(
+            return_value=self.response(["A"], total=5)
+        )
+        view._loading_more = True
+
+        assert await view._load_batch(reset=False) is False
+
+        view._item_service.get_series.assert_not_awaited()
+
+    async def test_stale_answer_is_ignored(self, view) -> None:
+        view._rows_data = [{"id": 99, "name": "Kept"}]
+
+        async def slow(*args, **kwargs):
+            view._generation += 1
+            return self.response(["Late"], total=5)
+
+        view._item_service.get_series = AsyncMock(side_effect=slow)
+
+        assert await view._load_batch(reset=True) is False
+        assert [row["id"] for row in view._rows_data] == [99]
+
+    def test_scroll_near_the_end_schedules_the_next_batch(self, view) -> None:
+        view._has_more = True
+        view.main_page.run_task.reset_mock()
+
+        view._on_scroll(
+            SimpleNamespace(
+                pixels=700, max_scroll_extent=1000, viewport_dimension=400
+            )
+        )
+
+        view.main_page.run_task.assert_called_once_with(view._load_more)
+
+    def test_scroll_far_from_the_end_does_nothing(self, view) -> None:
+        view._has_more = True
+        view.main_page.run_task.reset_mock()
+
+        view._on_scroll(
+            SimpleNamespace(
+                pixels=100, max_scroll_extent=1000, viewport_dimension=400
+            )
+        )
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_scroll_is_ignored_when_loading_or_finished(self, view) -> None:
+        view._has_more = True
+        view._loading_more = True
+        view.main_page.run_task.reset_mock()
+        event = SimpleNamespace(
+            pixels=1000, max_scroll_extent=1000, viewport_dimension=400
+        )
+
+        view._on_scroll(event)
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_scroll_is_ignored_on_desktop(self, view) -> None:
+        view._incremental = False
+        view._has_more = True
+        view.main_page.run_task.reset_mock()
+
+        view._on_scroll(
+            SimpleNamespace(
+                pixels=1000, max_scroll_extent=1000, viewport_dimension=400
+            )
+        )
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_fallback_button_schedules_load_more(self, view) -> None:
+        view.main_page.run_task.reset_mock()
+
+        view._on_load_more_clicked(None)
+
+        view.main_page.run_task.assert_called_once_with(view._load_more)
+
+    async def test_a_filter_reset_replaces_the_accumulated_rows(self, view) -> None:
+        view._item_service.get_series = AsyncMock(
+            side_effect=[
+                self.response(["A", "B"], total=5, page=1),
+                self.response(["Only"], total=1, page=1),
+            ]
+        )
+        await view.load_series()
+        view._name_filter = "Only"
+
+        await view.load_series()
+
+        assert [row["name"] for row in view._rows_data] == ["Only"]
+        assert len(view._rows_column.controls) == 1
+        assert view._page_number == 1
+        assert view._total == 1
+        assert view._has_more is False
+        assert view._load_more_box.visible is False
+
+    async def test_rows_are_not_keyed_so_hover_survives_a_reset(self, view) -> None:
+        view._item_service.get_series = AsyncMock(
+            side_effect=[
+                self.response(["A", "B"], total=5, page=1),
+                self.response(["A"], total=1, page=1),
+            ]
+        )
+        await view.load_series()
+        view._name_filter = "A"
+        await view.load_series()
+
+        cards = view._rows_column.controls
+        assert len(cards) == 1
+        assert cards[0].key is None
+
+    async def test_scroll_does_not_load_more_while_a_reset_is_in_flight(
+        self, view
+    ) -> None:
+        release = asyncio.Event()
+        started = asyncio.Event()
+
+        async def slow(*args, **kwargs):
+            started.set()
+            await release.wait()
+            return self.response(["A"], total=5, page=1)
+
+        view._item_service.get_series = AsyncMock(side_effect=slow)
+        view._has_more = True
+        view.main_page.run_task.reset_mock()
+
+        task = asyncio.create_task(view.load_series())
+        await started.wait()
+
+        assert view._has_more is False
+        assert view._load_more_box.visible is False
+        view._on_scroll(
+            SimpleNamespace(
+                pixels=900, max_scroll_extent=1000, viewport_dimension=400
+            )
+        )
+        view.main_page.run_task.assert_not_called()
+
+        release.set()
+        await task
+        assert view._has_more is True
+        assert view._load_more_box.visible is True
+
+    async def test_loaded_state_restores_a_bigger_first_batch(self) -> None:
+        page = MagicMock(spec=ft.Page)
+        page.width = 390
+        page.height = 844
+        page.route = "/collections/7?loaded=40"
+        page.query = {}
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        view = CollectionSeriesPage(
+            page, 7, collection_service=MagicMock(), item_service=MagicMock()
+        )
+        view._item_service.get_series = AsyncMock(
+            return_value=self.response([], total=65, page=1, page_size=40)
+        )
+
+        await view.load_series()
+
+        assert view._restore_loaded == 0
+        assert view._item_service.get_series.await_args.kwargs["page_size"] == 40
+        assert view._page_number == 1
+
+    async def test_pushed_detail_route_carries_filters_and_loaded_rows(self, view) -> None:
+        view._name_filter = "Isabel"
+        view._completion = "open"
+        view._rows_data = [{"id": 1}, {"id": 2}, {"id": 3}]
+        view._page_number = 2
+
+        await view._push_issue(3)
+
+        url = view.main_page.push_route.await_args.args[0]
+        split = urlsplit(url)
+        assert split.path == "/collections/7/issues/3"
+        token = parse_qs(split.query)["back"][0]
+        back = CollectionListState.decode_route(token)
+        state = CollectionListState.from_route(back)
+        assert state.name == "Isabel"
+        assert state.completion == "open"
+        assert state.loaded == 3
+        assert state.size == view._desktop_page_size
+
+    async def test_resizing_switches_between_modes_and_reloads(self, view) -> None:
+        view._item_service.get_series = AsyncMock(
+            return_value=self.response(["A"], total=1, page_size=15)
+        )
+        await view.load_series()
+        view._loaded_once = True
+        view.main_page.run_task.reset_mock()
+
+        view._change_loading_mode(False)
+
+        assert view._incremental is False
+        assert view._page_size == view._desktop_page_size
+        assert view._rows_data == []
+        view.main_page.run_task.assert_called_once_with(view.load_series)

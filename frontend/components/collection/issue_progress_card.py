@@ -29,15 +29,18 @@ from components.colors import (
 )
 from components.constants import (
     CARD_BORDER_RADIUS,
+    ISSUE_ACTION_ICON_SIZE,
     SOFT_SHADOW_BLUR,
     SOFT_SHADOW_OPACITY,
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
     STANDARD_PADDING,
+    TOUCH_TARGET,
 )
 from components.table.column_def import fmt_currency, fmt_date, fmt_number
 from core.translations import _
+from core.viewport import Viewport
 from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
 
 
@@ -57,7 +60,10 @@ class IssueProgressCard(ft.Container):
     """
 
     THUMBNAIL_SIZE: int = 104
+    PHONE_THUMBNAIL_SIZE: int = 68
+    TABLET_THUMBNAIL_SIZE: int = 84
     THUMBNAIL_PADDING: int = 4
+    PROGRESS_WIDTH: int = 240
     BAR_HEIGHT: int = 6
     FIGURES_SPACING: int = 24
 
@@ -67,6 +73,7 @@ class IssueProgressCard(ft.Container):
         lang: str,
         on_open: Optional[Callable[[int], None]] = None,
         on_remove: Optional[Callable[[dict], None]] = None,
+        viewport: Optional[Viewport] = None,
     ) -> None:
         super().__init__()
         self._data: dict = data
@@ -83,20 +90,16 @@ class IssueProgressCard(ft.Container):
         self._percentage: ft.Text = self.__percentage()
         self._completion: Optional[ft.Container] = self.__completion()
 
+        self._thumbnail_box: ft.Container = self.__thumbnail()
+        self._identity_box: ft.Container = self.__identity()
+        self._progress_box: ft.Container = self.__progress()
+        self._figures_row: ft.Row = self.__figures()
+
         #: The five columns that open the series. The bin lives outside it, so a
         #: click on the bin can never be a click on the row.
         self._open_area: ft.Container = ft.Container(
             expand=True,
-            content=ft.Row(
-                controls=[
-                    self.__thumbnail(),
-                    self.__identity(),
-                    self.__progress(),
-                    self.__figures(),
-                ],
-                spacing=STANDARD_PADDING,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
+            content=self._desktop_row(),
             on_click=self._handle_open if on_open is not None else None,
         )
         controls: list[ft.Control] = [self._open_area]
@@ -109,12 +112,13 @@ class IssueProgressCard(ft.Container):
             )
             controls.append(self._remove_icon)
         is_open = 0 < self.__owned() < self.__total()
+        self._body_row: ft.Row = ft.Row(
+            controls=controls,
+            spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
         body = ft.Container(
-            content=ft.Row(
-                controls=controls,
-                spacing=8,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
+            content=self._body_row,
             padding=ft.Padding.symmetric(
                 horizontal=STANDARD_PADDING, vertical=STANDARD_PADDING
             ),
@@ -150,6 +154,76 @@ class IssueProgressCard(ft.Container):
             #: No chevron: the row is the link, and the hover is what says so.
             self.mouse_cursor = ft.MouseCursor.CLICK
             self.on_hover = self._handle_hover
+        self.apply_viewport(viewport or Viewport.from_width(None))
+
+    def _desktop_row(self) -> ft.Row:
+        """The original desktop row: thumbnail, identity, progress, figures."""
+        return ft.Row(
+            controls=[
+                self._thumbnail_box,
+                self._identity_box,
+                self._progress_box,
+                self._figures_row,
+            ],
+            spacing=STANDARD_PADDING,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Switch between the desktop row and the compact mobile layout.
+
+        Args:
+            viewport: the current viewport classification.
+        """
+        if viewport.is_phone:
+            thumb = self.PHONE_THUMBNAIL_SIZE
+        elif viewport.is_tablet:
+            thumb = self.TABLET_THUMBNAIL_SIZE
+        else:
+            thumb = self.THUMBNAIL_SIZE
+        self._thumbnail_box.width = thumb
+        self._thumbnail_box.height = thumb
+        self._image.width = thumb - 2 * self.THUMBNAIL_PADDING
+        self._image.height = thumb - 2 * self.THUMBNAIL_PADDING
+        compact = not viewport.is_desktop
+        if compact:
+            self._progress_box.width = None
+            self._open_area.content = ft.Column(
+                controls=[
+                    ft.Row(
+                        controls=[self._thumbnail_box, self._identity_box],
+                        spacing=10,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                    self._progress_box,
+                    self._figures_row,
+                ],
+                spacing=8,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            )
+            self._body_row.vertical_alignment = ft.CrossAxisAlignment.START
+        else:
+            self._progress_box.width = self.PROGRESS_WIDTH
+            self._open_area.content = self._desktop_row()
+            self._body_row.vertical_alignment = ft.CrossAxisAlignment.CENTER
+        self._align_figures(end=not compact)
+        if self._remove_icon is not None:
+            side = TOUCH_TARGET if compact else ISSUE_ACTION_ICON_SIZE
+            self._remove_icon.width = side
+            self._remove_icon.height = side
+            self._remove_icon.icon_size = ISSUE_ACTION_ICON_SIZE
+
+    def _align_figures(self, end: bool) -> None:
+        """Right-align the figures on desktop and left-align them compact."""
+        alignment = (
+            ft.CrossAxisAlignment.END if end else ft.CrossAxisAlignment.START
+        )
+        text_align = ft.TextAlign.RIGHT if end else ft.TextAlign.LEFT
+        for column in self._figures_row.controls:
+            column.horizontal_alignment = alignment
+            for text in column.controls:
+                text.text_align = text_align
 
 
     def _handle_hover(self, event: ft.HoverEvent) -> None:
@@ -329,7 +403,7 @@ class IssueProgressCard(ft.Container):
         series at 0% and one at 100% paint the same bar.
         """
         return ft.Container(
-            width=240,
+            width=self.PROGRESS_WIDTH,
             content=ft.Column(
                 controls=[
                     ft.Row(

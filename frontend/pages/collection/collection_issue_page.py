@@ -91,7 +91,13 @@ class CollectionIssuePage(StandardPage):
         self._back_route: Optional[str] = self._read_back_route(
             page, collection_id
         )
-        self._series_crumb: int = 3 if self._back_route else 2
+        self._valuation_back: bool = bool(
+            self._back_route
+            and self._back_route.startswith(
+                f"{URLs.Frontend.collections}/{collection_id}/valuation/"
+            )
+        )
+        self._series_crumb: int = 3 if self._valuation_back else 2
         self._condition_types: list = []
         self._locations: list = []
         self._cards: list[CollectionStampCard] = []
@@ -112,7 +118,7 @@ class CollectionIssuePage(StandardPage):
                 self._go_collections_parent,
             ),
         ]
-        if self._back_route:
+        if self._valuation_back:
             crumb_parts.append((_("collections.valuation"), self._go_back_to_valuation))
         crumb_parts.append(("", None))
         self._crumbs: HeaderCrumbs = HeaderCrumbs(crumb_parts)
@@ -755,22 +761,31 @@ class CollectionIssuePage(StandardPage):
 
     @staticmethod
     def _read_back_route(page: ft.Page, collection_id: int) -> Optional[str]:
-        """The valuation route that opened this detail, when it is ours."""
+        """The list/valuation route that opened this detail, when it is ours."""
         query = parse_qs(urlsplit(getattr(page, "route", "") or "").query)
         token = (query.get("back") or [""])[0]
         route = CollectionListState.decode_route(token) if token else ""
-        prefix = f"{URLs.Frontend.collections}/{collection_id}/valuation/"
-        return route if route.startswith(prefix) else None
+        base = f"{URLs.Frontend.collections}/{collection_id}"
+        if (
+            route == base
+            or route.startswith(base + "?")
+            or route.startswith(base + "/valuation/")
+        ):
+            return route
+        return None
 
     async def _go_collections(self, event: ft.ControlEvent) -> None:
         """Back to the overview."""
         await self.main_page.push_route(URLs.Frontend.collections)
 
     async def _go_collections_parent(self, event: ft.ControlEvent) -> None:
-        """Back to this collection's series."""
-        await self.main_page.push_route(
-            f"{URLs.Frontend.collections}/{self._collection_id}"
+        """Back to this collection's series with its filters/loaded state."""
+        route = (
+            self._back_route
+            if self._back_route and not self._valuation_back
+            else f"{URLs.Frontend.collections}/{self._collection_id}"
         )
+        await self.main_page.push_route(route)
 
     def _retry(self, event: ft.ControlEvent) -> None:
         """Load the screen again after an error."""
