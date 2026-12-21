@@ -14,6 +14,7 @@ import pytest
 from components.collection.collection_card import CollectionCard
 from components.constants import FONT_FAMILY_SMALL_CAPS, FONT_SIZE_DEFAULT
 from core.translations import _
+from core.viewport import Viewport
 from settings import NO_STAMP
 
 
@@ -359,3 +360,97 @@ class TestActions:
 
         assert renamed == [data]
         assert deleted == [data]
+
+
+class TestCardViewport:
+    """Cover band, pieces and action targets follow the viewport class."""
+
+    def test_phone_shrinks_the_band_cells_and_zoom(self) -> None:
+        card = Cards.build(Cards.data(covers=3))
+
+        card.apply_viewport(Viewport.from_width(360))
+
+        assert card._cover_box.height == CollectionCard.PHONE_COVER_HEIGHT == 190
+        assert card.content.controls[0].height == 190
+        for cell in Cards.slots(card):
+            assert cell.height == CollectionCard.PHONE_COVER_CELL_HEIGHT == 150
+            assert cell.content.scale.scale == pytest.approx(
+                CollectionCard.PHONE_ZOOM
+            )
+
+    def test_tablet_uses_the_middle_sizes(self) -> None:
+        card = Cards.build(Cards.data(covers=3))
+
+        card.apply_viewport(Viewport.from_width(768))
+
+        assert card._cover_box.height == CollectionCard.TABLET_COVER_HEIGHT == 220
+        for cell in Cards.slots(card):
+            assert cell.height == CollectionCard.TABLET_COVER_CELL_HEIGHT == 180
+            assert cell.content.scale.scale == pytest.approx(
+                CollectionCard.TABLET_ZOOM
+            )
+
+    def test_desktop_keeps_the_original_sizes(self) -> None:
+        card = Cards.build(Cards.data(covers=3))
+
+        card.apply_viewport(Viewport.from_width(390))
+        card.apply_viewport(Viewport.from_width(1440))
+
+        assert card._cover_box.height == CollectionCard.COVER_HEIGHT == 260
+        for cell in Cards.slots(card):
+            assert cell.height == CollectionCard.COVER_CELL_HEIGHT == 216
+            assert cell.content.scale.scale == pytest.approx(CollectionCard.ZOOM)
+
+    def test_initial_viewport_applies_at_construction(self) -> None:
+        with patch(
+            "components.collection.collection_card.os.path.exists", return_value=True
+        ):
+            card = CollectionCard(
+                Cards.data(covers=3),
+                "en",
+                viewport=Viewport.from_width(390),
+            )
+
+        assert card._cover_box.height == 190
+
+    def test_placeholder_thumbnail_also_shrinks_and_returns(self) -> None:
+        card = Cards.build(Cards.data(covers=0), exists=False)
+
+        card.apply_viewport(Viewport.from_width(360))
+        assert card._single_image.width == CollectionCard.PHONE_SINGLE_THUMBNAIL_HEIGHT
+        assert card._single_image.height == CollectionCard.PHONE_SINGLE_THUMBNAIL_HEIGHT
+
+        card.apply_viewport(Viewport.from_width(768))
+        assert card._single_image.width == CollectionCard.TABLET_SINGLE_THUMBNAIL_HEIGHT
+
+        card.apply_viewport(Viewport.from_width(1440))
+        assert card._single_image.width == CollectionCard.SINGLE_THUMBNAIL_HEIGHT
+        assert card._single_image.height == CollectionCard.SINGLE_THUMBNAIL_HEIGHT
+
+    def test_action_targets_are_touch_sized_on_phone_and_tablet(self) -> None:
+        card = Cards.build(
+            Cards.data(),
+            on_rename=lambda collection: None,
+            on_delete=lambda collection: None,
+        )
+
+        assert all(action.width == 24 for action in card._actions)
+        card.apply_viewport(Viewport.from_width(390))
+        assert all(action.width == 44 for action in card._actions)
+        assert all(action.height == 44 for action in card._actions)
+        assert all(action.icon_size == 24 for action in card._actions)
+
+        card.apply_viewport(Viewport.from_width(768))
+        assert all(action.width == 44 for action in card._actions)
+
+        card.apply_viewport(Viewport.from_width(1440))
+        assert all(action.width == 24 for action in card._actions)
+
+    def test_aspect_scaling_is_relative_to_the_base_zoom(self) -> None:
+        wide = CollectionCard._zoom(1.15, CollectionCard.PHONE_ZOOM)
+        tall = CollectionCard._zoom(0.72, CollectionCard.PHONE_ZOOM)
+
+        assert wide > CollectionCard.PHONE_ZOOM > tall
+        assert CollectionCard._zoom(
+            CollectionCard.DEFAULT_ASPECT, CollectionCard.PHONE_ZOOM
+        ) == pytest.approx(CollectionCard.PHONE_ZOOM)

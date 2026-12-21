@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M2b done 2026-12-21, M3 next.**
+for now on the Flet admin, D3–D10 yes); M0–M3 done 2026-12-21, M4 next.**
 
 ## 1. Scope
 
@@ -260,14 +260,21 @@ The 404 page has no header and now follows the viewport class:
   (scroll reaches the button). Safe areas can be added when `on_media_change` is wired
   in M10.
 
-### M3 — Collections overview
+### M3 — Collections overview — done 2026-12-21
 
-- Keep the existing responsive grid; adjust card cover band height (e.g. 260 desktop →
-  ~190–200 phone) and card typography/action targets via viewport, without breaking the
-  collage placements/zoom.
-- Tests in `test_collection_card.py`/`test_collections_page.py` for the mobile variant;
-  screenshots one/two/three columns.
-- Done when: cards read well in one column at 360 px and desktop is unchanged.
+- `CollectionCard.apply_viewport(viewport)` (and an optional `viewport` constructor
+  argument) updates the cover band (190 phone / 220 tablet / 260 desktop), cell heights
+  (150/180/216), zoom factor (1.2/1.3/1.4, preserving the aspect ratio formula), the
+  placeholder thumbnail (100/108/124) and the action hit targets (44 px on phone/tablet,
+  24 px on desktop) in place; the fixed rotation/stagger placements are untouched.
+- `CollectionsPage` builds cards with the current viewport and reflows existing cards in
+  `on_viewport_changed`; the responsive grid (`sm 12 · md 6 · lg 4 · xl 3`, i.e. 1/2/3/4
+  columns) and desktop card layout stay unchanged.
+- Tests: `test_collection_card.py` (phone/tablet/desktop band, cells, zoom, placeholder,
+  action targets, construction with viewport) and `test_collections_page.py` (360/768/
+  1440 cards, in-place resize, empty grid). **Frontend 1.354 passed**; collections
+  overview checked in Chromium at 390×844, 768×1024 and 1440×900 (images not painted in
+  this devcontainer, layout/columns verified).
 
 ### M4 — Shared summary band and series filters
 

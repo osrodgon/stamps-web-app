@@ -146,6 +146,10 @@ class CollectionsPage(StandardPage):
         self.header.apply_viewport(viewport)
         self._crumbs.apply_viewport(viewport)
         self.drawer.apply_viewport(viewport)
+        for card in self._grid.controls:
+            apply = getattr(card, "apply_viewport", None)
+            if callable(apply):
+                apply(viewport)
 
     # ------------------------------------------------------------------
     # Layout
@@ -262,6 +266,7 @@ class CollectionsPage(StandardPage):
             on_open=self._open_collection,
             on_rename=self._handle_rename,
             on_delete=self._handle_delete,
+            viewport=self.viewport,
         )
         card.col = self.GRID_COLUMNS
         return card
