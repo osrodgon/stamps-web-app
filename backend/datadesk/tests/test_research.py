@@ -1501,7 +1501,7 @@ class TestTheCovers:
             {
                 "name": "Alcázar",
                 "fesofi_code": "SPD4349",
-                "face_value": "Falta valor facial",
+                "face_value": "Sin valor facial",
             }
         ]
 
@@ -1554,7 +1554,7 @@ class TestTheCovers:
             "Castillos",
         ]
         assert all(
-            stamp["face_value"] == "Falta valor facial"
+            stamp["face_value"] == "Sin valor facial"
             for stamp in payload["stamps"]
         )
 
@@ -1659,7 +1659,7 @@ class TestTheProofs:
             {
                 "name": "EXFILNA 90 Zaragoza",
                 "fesofi_code": "PO21",
-                "face_value": "Falta valor facial",
+                "face_value": "Sin valor facial",
             }
         ]
         assert ("stamp_type", "Prueba de artista") in calls
@@ -1817,7 +1817,7 @@ class TestTheCoversOnScreen:
         assert created.stamps.count() == 1
         assert stamp.name == "Alcázar"
         assert stamp.fesofi_code == "SPD4349"
-        assert stamp.face_value == "Falta valor facial"
+        assert stamp.face_value == "Sin valor facial"
         assert created.stamp_type.name == "Sobre primer día de circulación"
         # The covered series keeps its own stamps: the cover is not one of them.
         assert series["issue"].stamps.count() == 1
@@ -1938,7 +1938,7 @@ class TestTheProofsOnScreen:
         assert created.stamps.count() == 1
         assert stamp.name == "EXFILNA 90 Zaragoza"
         assert stamp.fesofi_code == "PO21"
-        assert stamp.face_value == "Falta valor facial"
+        assert stamp.face_value == "Sin valor facial"
         assert series["issue"].stamps.count() == 1
 
     def test_a_creation_creates_its_ticked_proof(

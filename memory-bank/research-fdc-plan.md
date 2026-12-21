@@ -79,9 +79,9 @@ exposed.
     will use their own), note empty;
   - one `Stamp` in it: name = the name of the first stamp it covers (DB `name` for an
     existing series, the answer's `motive` for a creation; the series' name as a fallback),
-    `fesofi_code` `SPDxxxx`, `edifil_code` empty, `face_value` **`Falta valor facial`** (the
-    value the 128 cover rows already carry; the field cannot be blank), no colours, no
-    prices, description empty;
+    `fesofi_code` `SPDxxxx`, `edifil_code` empty, `face_value` **`Sin valor facial`** (since
+    2026-12-19, for covers and proofs alike: they have no face value; the field cannot be
+    blank), no colours, no prices, description empty;
   - one `create_series` commit per cover (audited; the result names each series);
   - in an existing series the row is offered **unticked**; in a creation it is ticked like
     every other offered value. The batch never creates.

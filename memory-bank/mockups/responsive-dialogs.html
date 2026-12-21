@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responsive · Diálogos (móvil y tableta)</title>
+<link rel="stylesheet" href="responsive-mockups.css">
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-head">
+    <div class="mock-kicker">Mockup responsive · pasos M8 y M9</div>
+    <h1 class="mock-title">Diálogos en móvil y tableta</h1>
+    <p class="mock-note">
+      Diálogo de añadir sellos (buscador y paso de valores) y diálogos cortos. En móvil el diálogo
+      ocupa el ancho disponible con 8 px de margen y altura acotada, con listas internas
+      desplazables; las filas de serie reorganizan sus acciones en dos líneas y el pie apila los
+      botones. En tableta (736 px) recupera la fila horizontal y la cabecera de columnas completa.
+      Escritorio (900 / 1000 / 420 px) no cambia.
+    </p>
+    <div class="mock-meta">
+      <span class="meta-chip">Móvil: ancho vista − 16, alto acotado</span>
+      <span class="meta-chip">Tableta: máx. 736 (lista) · 420 (corto)</span>
+      <span class="meta-chip sky">Listas con scroll interno, nunca la página</span>
+      <span class="meta-chip sky">Botones táctiles 40–44 px</span>
+    </div>
+  </header>
+
+  <!-- ============ ADD STAMPS BROWSE ============ -->
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">1 · Añadir sellos · buscador <span class="screen-tag">M8</span></h2>
+      <p class="screen-note">
+        En móvil los filtros se apilan (nombre + dos años), cada fila de serie lleva arriba portada,
+        identidad y chevron, y abajo «N de M en esta colección» con el botón a la derecha. El pie
+        apila aviso y botones. En tableta la fila vuelve a ser horizontal y, al desplegar una serie,
+        los sellos se reparten en tarjetas de 156 px que envuelven en varias columnas.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">diálogo 374 × 828</span></div>
+        <div class="screen phone">
+          <div class="page-body">
+            <header class="app-header h-phone">
+              <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+              <span class="header-btn"><span class="ic" data-ic="arrow_back"></span></span>
+              <div class="crumbs"><span class="crumb">Isabel II</span></div>
+              <div class="header-actions"></div>
+            </header>
+            <div class="pad-phone scroll-col">
+              <div class="band" style="height:160px;opacity:.9"></div>
+              <div class="card" style="height:180px"></div>
+            </div>
+          </div>
+          <div class="modal-scrim">
+            <div class="dialog phone tall">
+              <div class="dialog-title">Añadir sellos</div>
+              <div class="dialog-body">
+                <div class="t12 grey">El catálogo, a Isabel II.</div>
+                <div class="add-filters phone">
+                  <div class="field">
+                    <div class="flabel">Series</div>
+                    <div class="finput"><span class="ph">Buscar por nombre…</span></div>
+                  </div>
+                  <div style="display:flex;gap:8px">
+                    <div class="field" style="flex:1">
+                      <div class="flabel">Desde el año</div>
+                      <div class="finput"><span>1850</span></div>
+                    </div>
+                    <div class="field" style="flex:1">
+                      <div class="flabel">Hasta el año</div>
+                      <div class="finput"><span class="ph"></span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="add-list">
+                  <div class="series-row">
+                    <div class="top">
+                      <div class="row-cover"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                      <div class="ident">
+                        <div class="t12 grey">1850 · 12 de junio de 1850</div>
+                        <div class="name">Efigie de Isabel II</div>
+                        <div class="t12 grey ellipsis">España · Sello de correo ordinario</div>
+                      </div>
+                      <span class="icon-hit"><span class="ic" data-ic="expand_more"></span></span>
+                    </div>
+                    <div class="bottom">
+                      <span class="t12 grey">3 de 5 en esta colección</span>
+                      <span class="btn btn-default touch">Añadir los 2 que faltan</span>
+                    </div>
+                  </div>
+
+                  <div class="series-row">
+                    <div class="top">
+                      <div class="row-cover"><img src="../../frontend/assets/stamps/1992/3184.webp" alt=""></div>
+                      <div class="ident">
+                        <div class="t12 grey">1992 · 9 de octubre de 1992</div>
+                        <div class="name">Exfilna 92</div>
+                        <div class="t12 grey ellipsis">España · Sello de correo ordinario</div>
+                      </div>
+                      <span class="icon-hit"><span class="ic" data-ic="expand_more"></span></span>
+                    </div>
+                    <div class="bottom">
+                      <span class="t12 grey">0 de 3 en esta colección</span>
+                      <span class="btn btn-default touch">Añadir la serie</span>
+                    </div>
+                  </div>
+
+                  <div class="series-row">
+                    <div class="top">
+                      <div class="row-cover"><img src="../../frontend/assets/stamps/1987/2890.webp" alt=""></div>
+                      <div class="ident">
+                        <div class="t12 grey">1987 · 10 de diciembre de 1987</div>
+                        <div class="name">Navidad 1987</div>
+                        <div class="t12 grey ellipsis">España · Sello de correo ordinario</div>
+                      </div>
+                      <span class="icon-hit"><span class="ic" data-ic="expand_more"></span></span>
+                    </div>
+                    <div class="bottom">
+                      <span class="t12 grey">4 de 4 en esta colección</span>
+                      <span class="btn btn-default touch" style="color:#b0bec5">Ya completa</span>
+                    </div>
+                  </div>
+
+                  <div style="display:flex;justify-content:center;padding-top:2px">
+                    <span class="btn btn-default touch">Cargar más</span>
+                  </div>
+                </div>
+
+                <div class="dialog-footer">
+                  <div class="hint">Elige un sello, una serie, o escribe un año para añadirlo entero.</div>
+                  <div class="dialog-actions stretch">
+                    <div class="btn btn-default touch block">CANCELAR</div>
+                    <div class="btn btn-primary touch block">AÑADIR TODOS LOS SELLOS DE 1850 (5)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Un solo scroll interno para la lista; cabecera, filtros y pie permanecen visibles. El botón del año solo aparece si hay un único año filtrado.</p>
+      </div>
+
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">diálogo 736 · altura acotada</span></div>
+        <div class="screen tablet">
+          <div class="page-body">
+            <header class="app-header h-tablet">
+              <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+              <div class="crumbs">
+                <span class="crumb link">Colecciones</span>
+                <span class="crumb-sep">›</span>
+                <span class="crumb">Isabel II</span>
+              </div>
+              <div class="header-actions"></div>
+            </header>
+            <div class="pad-tablet scroll-col"><div class="band" style="height:180px"></div><div class="card" style="height:200px"></div></div>
+          </div>
+          <div class="modal-scrim">
+            <div class="dialog tablet">
+              <div class="dialog-title">Añadir sellos</div>
+              <div class="dialog-body">
+                <div class="t12 grey">El catálogo, a Isabel II.</div>
+                <div class="add-filters tablet">
+                  <div class="field">
+                    <div class="flabel">Series</div>
+                    <div class="finput"><span class="ph">Buscar por nombre…</span></div>
+                  </div>
+                  <div class="field">
+                    <div class="flabel">Desde el año</div>
+                    <div class="finput"><span>1850</span></div>
+                  </div>
+                  <div class="field">
+                    <div class="flabel">Hasta el año</div>
+                    <div class="finput"><span class="ph"></span></div>
+                  </div>
+                </div>
+
+                <div class="add-list">
+                  <div class="series-row">
+                    <div class="top">
+                      <div class="row-cover"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                      <div class="ident">
+                        <div class="t12 grey">1850 · 12 de junio de 1850</div>
+                        <div class="name">Efigie de Isabel II</div>
+                        <div class="t12 grey ellipsis">España · Sello de correo ordinario</div>
+                      </div>
+                      <span class="t12 grey" style="white-space:nowrap">3 de 5 en esta colección</span>
+                      <span class="icon-hit"><span class="ic" data-ic="expand_less"></span></span>
+                      <span class="btn btn-default touch">Añadir los 2 que faltan</span>
+                    </div>
+                    <div class="preview-wrap" style="padding-top:4px">
+                      <div class="stamp-mini">
+                        <div class="splate"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                        <div class="nm">6 cuartos</div>
+                        <div class="meta">6 cuartos · Azul</div>
+                        <div class="owned">En esta colección</div>
+                      </div>
+                      <div class="stamp-mini">
+                        <div class="splate"><img src="../../frontend/assets/stamps/1850/0004.webp" alt=""></div>
+                        <div class="nm">5 reales</div>
+                        <div class="meta">5 reales · Negro</div>
+                        <span class="btn btn-default">Añadir</span>
+                      </div>
+                      <div class="stamp-mini">
+                        <div class="splate"><img src="../../frontend/assets/stamps/1850/0005.webp" alt=""></div>
+                        <div class="nm">10 reales</div>
+                        <div class="meta">10 reales · Verde</div>
+                        <span class="btn btn-default">Añadir</span>
+                      </div>
+                      <div class="stamp-mini">
+                        <div class="splate"><img src="../../frontend/assets/stamps/1850/0003.webp" alt=""></div>
+                        <div class="nm">20 reales</div>
+                        <div class="meta">20 reales · Violeta</div>
+                        <span class="btn btn-default">Añadir</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="series-row horizontal">
+                    <div class="row-cover"><img src="../../frontend/assets/stamps/1992/3184.webp" alt=""></div>
+                    <div class="ident">
+                      <div class="t12 grey">1992 · 9 de octubre de 1992</div>
+                      <div class="name">Exfilna 92</div>
+                      <div class="t12 grey ellipsis">España · Sello de correo ordinario</div>
+                    </div>
+                    <span class="held">2 de 3 en esta colección</span>
+                    <span class="icon-hit"><span class="ic" data-ic="expand_more"></span></span>
+                    <span class="btn btn-default touch">Añadir los 1 que faltan</span>
+                  </div>
+                  <div class="series-row horizontal">
+                    <div class="row-cover"><img src="../../frontend/assets/stamps/1987/2890.webp" alt=""></div>
+                    <div class="ident">
+                      <div class="t12 grey">1987 · 10 de diciembre de 1987</div>
+                      <div class="name">Navidad 1987</div>
+                      <div class="t12 grey ellipsis">España · Sello de correo ordinario</div>
+                    </div>
+                    <span class="held">4 de 4 en esta colección</span>
+                    <span class="icon-hit"><span class="ic" data-ic="expand_more"></span></span>
+                    <span class="btn btn-default touch" style="color:#b0bec5">Ya completa</span>
+                  </div>
+                  <div class="series-row horizontal">
+                    <div class="row-cover"><img src="../../frontend/assets/stamps/1992/3186.webp" alt=""></div>
+                    <div class="ident">
+                      <div class="t12 grey">1992 · 24 de julio de 1992</div>
+                      <div class="name">Barcelona 92</div>
+                      <div class="t12 grey ellipsis">España · Sello de correo ordinario</div>
+                    </div>
+                    <span class="held">1 de 4 en esta colección</span>
+                    <span class="icon-hit"><span class="ic" data-ic="expand_more"></span></span>
+                    <span class="btn btn-default touch">Añadir los 3 que faltan</span>
+                  </div>
+                  <div style="display:flex;justify-content:center;padding-top:2px">
+                    <span class="btn btn-default touch">Cargar más</span>
+                  </div>
+                </div>
+
+                <div class="dialog-footer">
+                  <div class="frow">
+                    <span class="hint">Elige un sello, una serie, o escribe un año para añadirlo entero.</span>
+                    <span class="spacer"></span>
+                    <span class="btn btn-default touch">CANCELAR</span>
+                    <span class="btn btn-primary touch">AÑADIR TODOS LOS SELLOS DE 1850 (5)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: filtros en una fila, fila de serie horizontal y sellos desplegados en tarjetas que envuelven (4 por fila a este ancho).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ADD STAMPS VALUES ============ -->
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">2 · Añadir sellos · paso de valores <span class="screen-tag">M8</span></h2>
+      <p class="screen-note">
+        En móvil los tres campos (Estado, Ubicación, Cantidad) se apilan; el interruptor y la nota
+        van debajo. La cabecera del preview oculta la columna «Facial» y deja el facial como línea
+        secundaria bajo el nombre, para no comprimir nombre y pagado. En tableta se mantiene la
+        cabecera completa de cuatro columnas y los campos en una fila.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">paso de valores</span></div>
+        <div class="screen phone">
+          <div class="page-body">
+            <header class="app-header h-phone">
+              <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+              <span class="header-btn"><span class="ic" data-ic="arrow_back"></span></span>
+              <div class="crumbs"><span class="crumb">Isabel II</span></div>
+              <div class="header-actions"></div>
+            </header>
+            <div class="pad-phone scroll-col"><div class="band" style="height:160px"></div><div class="card" style="height:180px"></div></div>
+          </div>
+          <div class="modal-scrim">
+            <div class="dialog phone">
+              <div class="dialog-title">Añadir sellos</div>
+              <div class="dialog-body">
+                <div class="values-back">‹ Elegir otra serie</div>
+                <div>
+                  <div class="values-title">Exfilna 92</div>
+                  <div class="values-meta">1992 · España · 5 por añadir</div>
+                </div>
+
+                <div class="values-fields phone">
+                  <div class="field">
+                    <div class="flabel">Estado</div>
+                    <div class="finput"><span>Nuevo</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                  </div>
+                  <div class="field">
+                    <div class="flabel">Ubicación</div>
+                    <div class="finput"><span>Álbum 1</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                  </div>
+                  <div class="field">
+                    <div class="flabel">Cantidad</div>
+                    <div class="finput bordered"><span>1</span></div>
+                  </div>
+                </div>
+
+                <div class="values-face">
+                  <div class="switch-row">
+                    <span class="switch on"><i></i></span>
+                    <span class="t14">Precio pagado = facial</span>
+                  </div>
+                  <div class="values-note">El facial se toma tal cual si ya está en euros y se convierte si está en pesetas (166,386 por euro);</div>
+                </div>
+
+                <div class="preview-head phone">
+                  <span></span>
+                  <span class="lbl bold sm">Sello</span>
+                  <span class="lbl bold sm right">Pagado</span>
+                </div>
+                <div class="preview-list">
+                  <div class="preview-row phone">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3184.webp" alt=""></div>
+                    <div style="min-width:0">
+                      <div class="pname">Palacio de Exfilna</div>
+                      <div style="font-size:11px;color:#616161">Facial 45 pesetas</div>
+                    </div>
+                    <div class="ppaid">€0,27</div>
+                  </div>
+                  <div class="preview-row phone">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3185.webp" alt=""></div>
+                    <div style="min-width:0">
+                      <div class="pname">Escudo de Granada</div>
+                      <div style="font-size:11px;color:#616161">Facial 15 pesetas</div>
+                    </div>
+                    <div class="ppaid">€0,09</div>
+                  </div>
+                  <div class="preview-row phone">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3186.webp" alt=""></div>
+                    <div style="min-width:0">
+                      <div class="pname">Puerta de Elvira</div>
+                      <div style="font-size:11px;color:#616161">Facial 5 pesetas</div>
+                    </div>
+                    <div class="ppaid">€0,03</div>
+                  </div>
+                  <div class="preview-row phone">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3187.webp" alt=""></div>
+                    <div style="min-width:0">
+                      <div class="pname">Sierra Nevada</div>
+                      <div style="font-size:11px;color:#616161">Facial 20 pesetas</div>
+                    </div>
+                    <div class="ppaid">€0,12</div>
+                  </div>
+                  <div class="preview-row phone">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3188.webp" alt=""></div>
+                    <div style="min-width:0">
+                      <div class="pname">Alhambra</div>
+                      <div style="font-size:11px;color:#616161">Facial 30 pesetas</div>
+                    </div>
+                    <div class="ppaid">€0,18</div>
+                  </div>
+                </div>
+                <div class="t12 grey">5 con facial · 0 sin precio</div>
+
+                <div class="spacer"></div>
+                <div class="dialog-actions inline">
+                  <span class="btn btn-default touch">CANCELAR</span>
+                  <span class="btn btn-primary touch">AÑADIR COPIAS</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Campos apilados, preview con nombre + facial en dos líneas y pagado a la derecha; resumen y acciones al pie.</p>
+      </div>
+
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">campos en fila y 4 columnas</span></div>
+        <div class="screen tablet">
+          <div class="page-body">
+            <header class="app-header h-tablet">
+              <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+              <div class="crumbs">
+                <span class="crumb link">Colecciones</span>
+                <span class="crumb-sep">›</span>
+                <span class="crumb">Isabel II</span>
+              </div>
+              <div class="header-actions"></div>
+            </header>
+            <div class="pad-tablet scroll-col"><div class="band" style="height:180px"></div><div class="card" style="height:200px"></div></div>
+          </div>
+          <div class="modal-scrim">
+            <div class="dialog tablet">
+              <div class="dialog-title">Añadir sellos</div>
+              <div class="dialog-body">
+                <div class="values-back">‹ Elegir otra serie</div>
+                <div>
+                  <div class="values-title">Exfilna 92</div>
+                  <div class="values-meta">1992 · España · 5 por añadir</div>
+                </div>
+
+                <div class="values-fields tablet">
+                  <div class="field">
+                    <div class="flabel">Estado</div>
+                    <div class="finput"><span>Nuevo</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                  </div>
+                  <div class="field">
+                    <div class="flabel">Ubicación</div>
+                    <div class="finput"><span>Álbum 1</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                  </div>
+                  <div class="field">
+                    <div class="flabel">Cantidad</div>
+                    <div class="finput bordered"><span>1</span></div>
+                  </div>
+                </div>
+
+                <div class="values-face">
+                  <div class="switch-row">
+                    <span class="switch on"><i></i></span>
+                    <span class="t14">Precio pagado = facial</span>
+                  </div>
+                  <div class="values-note">El facial se toma tal cual si ya está en euros y se convierte si está en pesetas (166,386 por euro);</div>
+                </div>
+
+                <div class="preview-head tablet">
+                  <span></span>
+                  <span class="lbl bold sm">Sello</span>
+                  <span class="lbl bold sm">Facial</span>
+                  <span class="lbl bold sm right">Pagado</span>
+                </div>
+                <div class="preview-list">
+                  <div class="preview-row tablet">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3184.webp" alt=""></div>
+                    <div class="pname">Palacio de Exfilna</div>
+                    <div class="pface">45 pesetas</div>
+                    <div class="ppaid">€0,27</div>
+                  </div>
+                  <div class="preview-row tablet">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3185.webp" alt=""></div>
+                    <div class="pname">Escudo de Granada</div>
+                    <div class="pface">15 pesetas</div>
+                    <div class="ppaid">€0,09</div>
+                  </div>
+                  <div class="preview-row tablet">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3186.webp" alt=""></div>
+                    <div class="pname">Puerta de Elvira</div>
+                    <div class="pface">5 pesetas</div>
+                    <div class="ppaid">€0,03</div>
+                  </div>
+                  <div class="preview-row tablet">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3187.webp" alt=""></div>
+                    <div class="pname">Sierra Nevada</div>
+                    <div class="pface">20 pesetas</div>
+                    <div class="ppaid">€0,12</div>
+                  </div>
+                  <div class="preview-row tablet">
+                    <div class="preview-thumb"><img src="../../frontend/assets/stamps/1992/3188.webp" alt=""></div>
+                    <div class="pname">Alhambra</div>
+                    <div class="pface">30 pesetas</div>
+                    <div class="ppaid">€0,18</div>
+                  </div>
+                </div>
+                <div class="t12 grey">5 con facial · 0 sin precio</div>
+
+                <div class="spacer"></div>
+                <div class="dialog-actions inline" style="justify-content:space-between;align-items:center">
+                  <span class="t12 grey">El paso crea las 5 copias en una sola petición.</span>
+                  <div style="display:flex;gap:10px">
+                    <span class="btn btn-default touch">CANCELAR</span>
+                    <span class="btn btn-primary touch">AÑADIR COPIAS</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: Estado / Ubicación / Cantidad en fila, preview con columna Facial y Pagado; acciones abajo a la derecha.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SHORT DIALOGS ============ -->
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">3 · Diálogo corto · Nueva colección <span class="screen-tag">M9</span></h2>
+      <p class="screen-note">
+        Los diálogos de 420 px se adaptan al ancho disponible (vista − 16 en móvil) y mantienen las
+        acciones a la derecha con altura táctil de 44 px.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">diálogo 358 px</span></div>
+        <div class="screen phone">
+          <div class="page-body">
+            <header class="app-header h-phone">
+              <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+              <div class="crumbs"><span class="crumb">Colecciones</span></div>
+              <div class="header-actions"><span class="header-btn"><span class="ic" data-ic="add"></span></span></div>
+            </header>
+            <div class="pad-phone scroll-col"><div class="card" style="height:220px"></div><div class="card" style="height:220px"></div></div>
+          </div>
+          <div class="modal-scrim">
+            <div class="dialog short phone">
+              <div class="dialog-title">Nueva colección</div>
+              <div class="dialog-body short">
+                <div class="field">
+                  <div class="flabel">Nombre</div>
+                  <div class="finput bordered"><span>Mi colección de España</span></div>
+                </div>
+                <div class="dialog-actions short">
+                  <span class="btn btn-default touch">CANCELAR</span>
+                  <span class="btn btn-primary touch">CREAR</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Campo a ancho completo y acciones Cancelar / Crear a la derecha.</p>
+      </div>
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">diálogo 420 px</span></div>
+        <div class="screen tablet">
+          <div class="page-body">
+            <header class="app-header h-tablet">
+              <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+              <div class="crumbs"><span class="crumb">Colecciones</span></div>
+              <div class="header-actions"><span class="header-btn"><span class="ic" data-ic="add"></span></span></div>
+            </header>
+            <div class="pad-tablet scroll-col"><div class="card" style="height:220px"></div><div class="card" style="height:220px"></div></div>
+          </div>
+          <div class="modal-scrim">
+            <div class="dialog short tablet">
+              <div class="dialog-title">Nueva colección</div>
+              <div class="dialog-body short">
+                <div class="field">
+                  <div class="flabel">Nombre</div>
+                  <div class="finput bordered"><span>Mi colección de España</span></div>
+                </div>
+                <div class="dialog-actions short">
+                  <span class="btn btn-default touch">CANCELAR</span>
+                  <span class="btn btn-primary touch">CREAR</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: mismo diálogo de 420 px centrado; sin cambios respecto a escritorio.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">4 · Diálogo corto · Quitar de la colección <span class="screen-tag">M9</span></h2>
+      <p class="screen-note">
+        Confirmación destructiva con botón rojo de alerta; el texto se adapta al ancho del diálogo.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">diálogo 358 px</span></div>
+        <div class="screen phone">
+          <div class="page-body">
+            <header class="app-header h-phone">
+              <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+              <span class="header-btn"><span class="ic" data-ic="arrow_back"></span></span>
+              <div class="crumbs"><span class="crumb">Isabel II</span></div>
+              <div class="header-actions"></div>
+            </header>
+            <div class="pad-phone scroll-col"><div class="card" style="height:220px"></div><div class="card" style="height:220px"></div></div>
+          </div>
+          <div class="modal-scrim">
+            <div class="dialog short phone">
+              <div class="dialog-title">Quitar de la colección</div>
+              <div class="dialog-body short">
+                <div class="short-dialog-text">Exfilna 92 sale de la colección con sus 2 ejemplares. El catálogo lo conserva.</div>
+                <div class="dialog-actions short">
+                  <span class="btn btn-default touch">CANCELAR</span>
+                  <span class="btn btn-alert touch">QUITAR</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Texto descriptivo envuelto y acciones Cancelar / Quitar (rojo) con 44 px de alto.</p>
+      </div>
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">diálogo 420 px</span></div>
+        <div class="screen tablet">
+          <div class="page-body">
+            <header class="app-header h-tablet">
+              <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+              <div class="crumbs"><span class="crumb link">Colecciones</span><span class="crumb-sep">›</span><span class="crumb">Isabel II</span></div>
+              <div class="header-actions"></div>
+            </header>
+            <div class="pad-tablet scroll-col"><div class="card" style="height:220px"></div><div class="card" style="height:220px"></div></div>
+          </div>
+          <div class="modal-scrim">
+            <div class="dialog short tablet">
+              <div class="dialog-title">Quitar de la colección</div>
+              <div class="dialog-body short">
+                <div class="short-dialog-text">Exfilna 92 sale de la colección con sus 2 ejemplares. El catálogo lo conserva.</div>
+                <div class="dialog-actions short">
+                  <span class="btn btn-default touch">CANCELAR</span>
+                  <span class="btn btn-alert touch">QUITAR</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: mismo diálogo de 420 px centrado.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="responsive-mockups.js"></script>
+</body>
+</html>

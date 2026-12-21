@@ -1,0 +1,397 @@
+# Mobile and tablet support — responsive Flet frontend
+
+Proposed 2026-12-20. Status: **proposal, awaiting decisions; no code changed yet.**
+
+## 1. Scope
+
+- Make the **Flet web frontend** usable in phone browsers (360–430 px wide), tablets
+  (768–1024 px) and desktop (1200+ px). Desktop stays first-class and visually unchanged.
+- Out of scope: native Android/iOS packaging (`ft.run` keeps `AppView.WEB_BROWSER`),
+  backend/API changes, and DataDesk (server-rendered Django, separate UI).
+
+## 2. What Flet 0.84 gives us (verified)
+
+- `page.width`, `page.height`; `page.on_resize` receives a `PageResizeEvent` with
+  `width` and `height`; `page.on_media_change` exposes `PageMediaData` (`padding`,
+  `view_insets`, `orientation`) — useful for safe areas and soft keyboard.
+- `ft.ResponsiveRow` with `col={"xs": ..., "sm": ..., ...}`. Default breakpoints:
+  `xs 0`, `sm 576`, `md 768`, `lg 992`, `xl 1200`, `xxl 1400`. They measure the
+  **row's own width**, not the page width, which is good for reusable components.
+- Constraints already known in this repo: `Row(wrap=True)` with an `expand` child paints
+  Flutter's grey error box; `ft.Container` has no `max_width`; rebuilding an `ft.View`
+  causes a white frame and loses state; Flet controls are server-side Python, so
+  breakpoint-driven changes need `on_resize` and must preserve typed values/focus.
+- Frontend tests build controls with mocked pages and no real layout. `page.width` on a
+  `MagicMock` is not a number, so any viewport helper must fall back to desktop.
+
+## 3. Current state — what breaks and how hard it is
+
+Inventory from the tree on 2026-12-20 (~12.6k lines in pages/components, 225 explicit
+width/height/expand sites, only 3 `ResponsiveRow` uses).
+
+| Area | Today | Problem on small widths | Difficulty |
+|---|---|---|---|
+| Layout state | No breakpoint/viewport abstraction; fixed `HEADER_HEIGHT=80`, `PAGE_PADDING=24`, `DRAWER_WIDTH=300`, `DIALOG_WIDTH=1000` | Every screen assumes ≥1024 px | Foundation needed first |
+| `AppHeader` / `HeaderCrumbs` | 80 px, three-zone `Row`; crumbs 20 px, several segments | Crumbs push actions off-screen at 360 px | Medium |
+| `AppDrawer` | Fixed 300 px slide-over in a `Stack`, no scrim | On a 360 px screen covers 83%, no outside-tap close | Low |
+| Login / signing | `LoginCard` relies on `intrinsic_width=True`; `no_wrap` text; `SignupCard` fixed 200 px button and two fields in one `Row`; `Brand` 48 px fixed at bottom | Horizontal overflow, overlapping brand on 360×640 | Low–medium |
+| Collections overview | Already `ResponsiveRow` (`sm 12 · md 6 · lg 4 · xl 3`) | Mostly padding and cover band height (260 fixed) | Low |
+| `CollectionSummaryBand` | One `Row`: ring + 5 stats + 5 vertical hairlines | ~900+ px minimum; overflows phones and small tablets | Medium |
+| Series filters (`collection_series_page._build_filters`) | One non-wrapping `Row`: expandable name + 2×140 year fields + 170 sort + chips | Overflows below ~640 px | Medium |
+| `IssueProgressCard` | One `Row`: 104 px thumb + identity + fixed 240 px progress + two figures + bin | Minimum ~600 px; overflow on phones | Medium |
+| `TablePagination` | One `Row`: label + dropdown + range + 4 icon buttons | Tight/overflow on phones; replaced below 1200 px by incremental vertical loading (D10) | Medium |
+| Series detail header (`IssueHeaderSection`) | Date + 3 badges + read-only chip + arrows/counter/bin all in one `Row` | Overflows below ~900 px | Medium |
+| `CollectionStampCard` | Fixed 176 px plate beside data; copy display 5 cells in one `Row`; copy form 3+3 expandable fields in two `Row`s; fixed `COPY_HEIGHT=100` | Card internals overflow; wrapped copy values would be clipped by fixed height | Medium–high |
+| `IssueSpecsGrid` (compact) | `ResponsiveRow` with `sm 12 · md 4` | Already stacks; verify padding/sizes | Low |
+| Valuation page | Band; 3-column breakdown `Row`; split line `Row` with 4 figures; `ValuationTable` with 6 fixed columns (~500 px + padding ≈ 650 px min); foot `Row` | Tables have no horizontal scroll; rows clip at 360 px | Medium–high |
+| `AddStampsDialog` | Fixed `WIDTH=900`; fixed 360/250 px list heights; 36+flex+3×110 header row; values step fields in one `Row`; 1419 lines | Unusable on phones | High (hardest) |
+| Other dialogs | `CollectionForm`/`RemoveSeriesDialog` width 420 (ok with margins); `StampDetailDialog`, `IssueForm`, `StampForm` width 1000 with side-by-side image/fields | 1000 px dialogs overflow; side columns need stacking | Medium |
+| Admin `/stamps` | Fixed header with 200 px filter + 250 px slider; 11-column table with fixed widths (~1100+ px) | Desktop-only; already a candidate for removal once DataDesk is enabled | High / out of scope |
+| Touch/interaction | `ActionIcon` 24 px; hover-only emphasis; tooltips; `Esc`/`[`/`]` shortcuts | Small touch targets; no visible hover; shortcuts are fine because collection screens already have visible arrows/bins/back | Cross-cutting |
+
+## 4. Complexity
+
+**Medium overall; feasible without a rewrite.** Services, API and models are untouched;
+all work is in the presentation layer and its tests. The main cost is not a framework
+limitation (Flet has the tools) but the number of hand-drawn desktop layouts: header,
+summary band, filters, series row, stamp card, valuation tables and dialogs. The
+`AddStampsDialog` and the valuation tables are the two riskiest pieces; the admin screen
+is high-effort and low-value if it is going to be removed.
+
+Orientation estimate for one developer, including tests and screenshot reviews:
+**7–12 working days**, split into the steps below. Desktop (≥1200 px) should remain
+pixel-identical except for deliberate fixes.
+
+## 4b. Mockups (2026-12-21)
+
+Review mockups live in `memory-bank/mockups/` (open `responsive-index.html` first):
+
+- `responsive-auth.html` — login (portrait, tablet, keyboard open), signup and the 404 page.
+- `responsive-collections-series.html` — header + drawer, collections overview, series list
+  with summary band, filters, valuation bar, compact series rows and incremental vertical
+  loading (no paginator; sample of the «Cargar más» / spinner footer).
+- `responsive-detail-valuation.html` — series detail with a single vertical scroll, copy
+  edit form, valuation tabs with incremental loading (series with horizontal-scroll
+  table and «Cargar más» footer sample, stamps).
+- `responsive-dialogs.html` — Add stamps (browse + values step), new collection and
+  remove-series confirmations.
+- `responsive-mockups.css` / `responsive-mockups.js` — shared tokens and icons; PNG
+  companions of every HTML at 1440 px wide.
+
+They use 390 × 844 (phone) and 768 × 1024 (tablet) frames and the real Roboto /
+RobotoSmallCaps faces, stamp assets, colours and control shapes. Desktop (≥1200) is
+assumed unchanged. The admin `/stamps` is intentionally left out.
+
+## 5. Decisions to confirm before coding
+
+- **D1** — Target is responsive **web** (mobile/tablet browsers), not native app packaging.
+- **D2** — Flet admin `/stamps`: recommend **not** making it responsive. Either leave it
+  desktop-only with a notice on narrow screens, or remove it per the pending decision in
+  `progress.md` once DataDesk runs. Making its 11-column table responsive is wasted work.
+- **D3** — Valuation tables on phones: **horizontal scroll inside the table card**
+  (least risk, keeps the existing table design and standing rule that only the table
+  scrolls) vs mobile card rows (nicer, more work). Recommend horizontal scroll first.
+- **D4** — Mobile header: compact 56 px header with current crumb plus a back arrow (menu
+  and action icons stay); desktop keeps the full breadcrumb. Recommend yes.
+- **D5** — Drawer on phones: overlay with scrim, width `min(300, width − 56)`, closes on
+  scrim tap and after navigation. Recommend yes.
+- **D6** — Touch targets: on mobile raise icon actions and nav buttons to ≥44 px hit
+  areas (visually 24 px icons can stay inside a larger container); buttons 44–48 px high.
+- **D7** — Breakpoints: use Flet defaults (`sm 576`, `md 768`, `lg 992`, `xl 1200`);
+  no custom device detection. Layout is width-driven so tablets/desktop narrow windows
+  behave predictably.
+- **D8** — Tests: new viewport helper defaults to desktop when the page/width is absent,
+  so legacy component tests keep working; responsive tests pass explicit widths.
+- **D9** — Desktop unchanged at ≥1200 px except where a genuine bug is fixed.
+- **D10** — **Pagination becomes incremental vertical scroll on phones and tablets**
+  (below `xl`, 1200 px) for the series list and both valuation tabs; desktop keeps the
+  paginator. The backend keeps paginating (no API changes): the UI asks for the next
+  batch of 20–25 items when the list is near its end, with a visible «Cargar más» row
+  (count + spinner) as fallback. The series detail already scrolls vertically and has
+  no paginator; on phones/tablets the **whole detail page** (detail header, specs,
+  «Sellos» and cards) is one vertical scroll under the fixed app header.
+
+## 6. Action plan
+
+### M0 — Responsive foundation (no visible change)
+
+- New `frontend/core/viewport.py`: `Breakpoints` constants and `Viewport` class
+  (`from_width`, `from_page`, `is_phone`, `is_tablet`, `is_desktop`, `layout_class`,
+  `available_width`), with safe fallback to desktop for `None`/non-numeric widths
+  (mocked pages in tests).
+- Add size tokens to `components/constants.py`: compact header height (56), compact
+  page padding (12), tablet padding (16), mobile touch target (44–48), dialog margin.
+- `frontend/main.py`: install a single `page.on_resize` handler that forwards
+  `PageResizeEvent.width/height` to the current view's `apply_viewport(width, height)`
+  only when the breakpoint class changes. Never rebuild the view; pages/components update
+  properties in place. Keep `takes_route`/`open_route` and keyboard handling untouched.
+- `StandardPage`: own the viewport, apply header height and content padding, expose a
+  hook so subclasses can reflow their components without rebuilding the view.
+- Tests: `test_viewport.py` (breakpoints, `None`/`MagicMock` fallback), `test_main.py`
+  (resize wired, only on class change, no view rebuild), `test_standard_page.py`
+  (header/padding at 360/768/1440).
+- Done when: desktop appearance is identical and all existing frontend tests are green.
+
+### M1 — Shell: header, breadcrumb, drawer, page padding
+
+- `AppHeader` and `HeaderCrumbs`: compact mode below `md` (56 px header, smaller crumb
+  type, only current step plus a **back arrow** before it so going up does not depend on
+  the keyboard/browser; parent steps remain reachable via the existing links/buttons on
+  wider screens). Ensure right-side action icons stay visible at 360 px.
+- `AppDrawer`: responsive width; add a scrim control behind it on narrow screens; close
+  on scrim click and on navigation; keep desktop slide-over behavior.
+- `StandardPage`: padding 12 phone / 16 tablet / 24 desktop; header height 56 phone /
+  64 tablet / 80 desktop.
+- Apply to `collections`, `series`, `valuation`, `detail` pages; leave admin decision to
+  D2.
+- Tests: component structure at 360 and 1440; header fits without clipped controls;
+  drawer toggle/scrim callbacks. Screenshots at 360/768/1024/1440.
+- Done when: every authenticated screen has a usable header and drawer at 360 px.
+
+### M2 — Auth screens (login is the first pain point on mobile)
+
+Diagnosis of the current login screen (2026-12-21):
+
+- **No scroll / fixed Stack** (`pages/auth/login_page.py`): the card is centred in a
+  full-screen `ft.Stack` and `Brand` is absolutely anchored at `bottom=35` on the same
+  stack. When the soft keyboard shrinks the viewport, or on a short phone/landscape, the
+  card cannot scroll, the bottom fields/buttons are clipped, and `Brand` paints over the
+  card (it is the last Stack child).
+- **Brand overflows on phones** (`components/layout/brand.py`): "Collectibles" at 48 px
+  with 4.5 letter spacing is ~400+ px wide, wider than a 360 px viewport; its subtitle row
+  adds two 48 px lines + 25 px margins. It also sits at a fixed bottom offset instead of
+  in the flow.
+- **Card sizing is fragile** (`components/auth/login_card.py`): the card's `Column` uses
+  `intrinsic_width=True`, and every field/button is wrapped in a one-child `Row` while the
+  field/button itself has `expand=True` (default `FieldStyle.DEFAULT` / `PrimaryButton`).
+  That combination does not give a reliable bounded width on small screens; the card can
+  overflow the viewport, touch the edges, or collapse fields. There is no horizontal
+  padding/margin around the card, no width cap, and `sign_in_desc` uses `no_wrap=True`.
+  The sign-up prompt and link sit in one non-wrapping `Row`.
+- **Signup is worse** (`components/auth/signup_card.py`): six fields, the same
+  `intrinsic_width` + one-child `Row` pattern, first/last name side by side, a fixed
+  200 px sign-up button next to an expanding cancel button, and no scroll on a page that
+  is taller than a phone.
+- **Mobile details**: no text-input hints for mobile keyboards (`autocapitalization=NONE`,
+  `autocorrect=False` on username); button height 40 px (<44–48); no busy/disabled state
+  while login is in flight (double taps look like nothing happens). `inputs` already
+  submit with the keyboard via `on_submit`, keep that.
+- There are **no tests** for `LoginCard`, `SignupCard`, `LoginPage` or `SignupPage`
+  (deferred for the Flet `_values` descriptor issue; see `progress.md`). Test pure layout
+  decisions (width/breakpoint helpers) and use screenshots for the page itself.
+
+Fix plan:
+
+1. Replace the fixed foreground `Stack` with a **scrollable foreground** (background can
+   stay in the `Stack`): a foreground `Column` with `scroll=ft.ScrollMode.AUTO`, bounded
+   height, `padding` (16–24 px, safe-area aware), top row with the language button, the
+   card centered horizontally, and `Brand` **in the flow** below the card on phones (or
+   scaled down: smaller title, hide/shorten decorative lines). Nothing may be absolutely
+   positioned over the card.
+2. `LoginCard`: compute a bounded width from the viewport (`min(380–420, page.width −
+   32)`; `ft.Container` has no `max_width`), drop `intrinsic_width=True`, put fields and
+   the primary button **directly in the `Column`** (or in `ResponsiveRow` cells) with
+   `expand=True` so they fill the card; remove the one-child `Row` wrappers and
+   `no_wrap=True`; let the sign-up text+link wrap/stack via `Wrap`/`Row(wrap)` without
+   expanding children; padding 16–20 px; button height 44–48 px.
+3. `SignupCard`: same card treatment; stack first/last name below `sm`, stack or
+   full-width the sign-up/cancel buttons, keep the card scrollable on short screens.
+4. `LoginPage`/`SignupPage`: add an explicit busy/disabled state while the request is in
+   flight; keep `on_submit`; optionally add username keyboard hints.
+5. Tests/screenshots: pure `Viewport`/card-width tests at 360/390/768/1440; screenshots at
+   360×640, 390×844, 640×360 (landscape) and with the keyboard open; verify no
+   horizontal overflow, no brand/card overlap, and that fields/button are reachable and
+   tappable.
+- Done when: login and signup are fully usable on a phone (portrait and landscape) with
+  the keyboard open, without horizontal scroll or overlapping brand.
+
+### M2b — 404 page (`pages/common/not_found_page.py`)
+
+The 404 page is a plain centred `ft.View` with no header. It already fits on a phone in
+portrait, but its `Column(expand=True)` has no scroll, the «404» is 150 px, the Markdown
+carries a 30 px margin on all sides and `PrimaryButton` is 40 px with `expand=False`.
+On landscape/short viewports the content can clip; on narrow screens (320 px) the 150 px
+digits and 30 px margins leave almost no room.
+
+- Make the content scrollable (or wrap it in a bounded scroll column) while keeping it
+  centred when it fits; keep the button as the one clear action back to `/` (root decides
+  admin → `/stamps`, user → `/collections`, no token → `/login`).
+- Responsive sizes: «404» 112 px phone / 150 px tablet-desktop; padding 16 phone / 24
+  tablet; Markdown margin 16 px horizontal and 12 px vertical on phone; button touch
+  height 44 px; text wraps (`you_are_lost`, `page_not_found`) without `no_wrap`.
+- Take safe areas into account when the rest of the shell starts using `on_media_change`.
+- Tests: update `frontend/tests/test_not_found_page.py` (currently pins `padding == 20`;
+  the View padding becomes part of the inner container) and add layout tests for the
+  scrollable column / responsive code size. Mockup: `responsive-auth.html` block 4.
+
+### M3 — Collections overview
+
+- Keep the existing responsive grid; adjust card cover band height (e.g. 260 desktop →
+  ~190–200 phone) and card typography/action targets via viewport, without breaking the
+  collage placements/zoom.
+- Tests in `test_collection_card.py`/`test_collections_page.py` for the mobile variant;
+  screenshots one/two/three columns.
+- Done when: cards read well in one column at 360 px and desktop is unchanged.
+
+### M4 — Shared summary band and series filters
+
+- `CollectionSummaryBand`: replace the stats `Row` with a `ResponsiveRow` (desktop one
+  row identical; tablet wraps to 3+2; phone ring + figures in a 2-column grid). Hide
+  vertical hairlines between wrapped rows. Keep the filter slot below the rule.
+- `collection_series_page._build_filters`: `ResponsiveRow` with name field full width on
+  phone, from/to year boxes 6+6, sort full width, chips on their own row; remove fixed
+  140/170 widths on narrow or wrap each field in a `col` container. Do not use
+  `Row(wrap=True)` with expanding children.
+- Tests: `test_collection_summary_band.py`, `test_collection_series_page.py` assert
+  structure/columns at 360 and 1440; screenshots.
+- Done when: band and filters fit at 360 px with all controls reachable.
+
+### M5 — Series row card and incremental loading
+
+- `IssueProgressCard`: mobile layout (thumbnail ~72–84 px + identity on the first line,
+  progress full-width below without fixed 240 px, paid/catalogue figures underneath);
+  desktop keeps today's single row. Preserve click-to-open, bin separation, amber edge.
+- **Replace the paginator on phones/tablets (below `xl`, 1200 px)** with one vertical
+  growing list. Keep server-side pagination in the service/API but request **20–25 series
+  per batch**; no page-size selector on touch. Desktop keeps `TablePagination` and its
+  selector unchanged.
+  - `ListView.on_scroll` (Flet 0.84 `ScrollEvent.pixels`, `max_scroll_extent`,
+    `viewport_dimension`): when within ~300 px of the end, request the next batch if there
+    is one and nothing is already loading. Guard duplicate requests with a flag/generation
+    token.
+  - Append rows to the existing list instead of replacing it; key rows/cards so Flet
+    updates incrementally and the rendered list stays reasonable. On a failed next batch
+    keep the loaded rows and show a retry row; never blank the list.
+  - Footer row at the end of the loaded rows: `N de M series` + `Cargar más` button as an
+    accessible/manual fallback, and a spinner + `Cargando más…` while a batch is in flight.
+  - Any filter/sort/year/completion change resets the accumulated list and requests batch
+    1; ignore late answers from the previous generation.
+  - Preserve filters and the loaded state when going to a series detail and back: carry
+    the state in `CollectionListState` (loaded batches/count in the route or a remembered
+    state object keyed by collection+query; restore the rows and, if possible, scroll
+    position). Today the list route does not carry its page/filters into the detail from
+    `CollectionSeriesPage._open_issue`, so fix that as part of this step.
+- Tests: `test_issue_progress_card.py`, `test_collection_series_page.py` (first batch,
+  near-end load, duplicate guard, no more pages, reset on filter, error keeps rows,
+  fallback button, desktop still shows `TablePagination`); screenshots at 360/768/1440.
+- Done when: series list rows and incremental loading work at 360/768 px without
+  paginator, and desktop pagination tests still pass.
+
+### M6 — Series detail screen
+
+- `IssueHeaderSection`: subtitle reflows (date and badges on one or two lines; actions
+  row separated on phone); `CollectionIssuePage._actions` drops the expanding spacer on
+  narrow and aligns the badge/arrows/bin as a wrapping group.
+- `CollectionStampCard`: plate 176 desktop → ~112–120 phone (or stacked above data);
+  top `Row` → `ResponsiveRow`/column on phone; copy display 5 cells `Row` →
+  `ResponsiveRow` (e.g. xs 6/12) and remove the fixed `COPY_HEIGHT=100` clipping on
+  mobile; copy form 3+3 fields → `ResponsiveRow` (xs 12, sm 6, md 4), preserving all
+  field references/values when width changes (do not recreate stateful fields on resize).
+- **Single vertical scroll on phones/tablets**: `CollectionIssuePage` currently keeps
+  `IssueHeaderSection`, `IssueSpecsGrid` and the `Sellos` head fixed and only scrolls
+  `_stamps_list`; below `xl` put the detail header, specs, head and the stamp cards in one
+  vertical scroll container (or make `_detail_box` itself the scrollable column) so the
+  whole page scrolls under the fixed app header. Keep the edit form’s scroll/focus working
+  and scroll the outer list to top when moving between series.
+- No pagination exists on this screen today: `get_issue` returns the whole series and all
+  its stamps. If the API later paginates stamps of a very large series, apply the same
+  incremental loading pattern as M5.
+- `IssueSpecsGrid` compact: verify its `ResponsiveRow` spacing at phone widths.
+- Tests: `test_collection_stamp_card.py`, `test_issue_header_section.py`,
+  `test_collection_issue_page.py`; screenshots; check edit/save flow at 360.
+- Done when: no horizontal overflow on the series detail, the page scrolls as one vertical
+  column on phone/tablet, and copy editing works.
+
+### M7 — Valuation screens
+
+- `CollectionValuationPage`: breakdown and split-line `Row`s → `ResponsiveRow`/stacked
+  layout on phone; foot `Row` → `Column` on phone; head hint wraps; tabs remain.
+- Tables: wrap `ValuationTable` in a horizontal scroll container (fixed minimum inner
+  width from column definitions) below `md`/`lg`; keep vertical scroll inside the card
+  and the standing rule that the page itself does not scroll. Consider optional mobile
+  card rows later only if D3 chooses it.
+- **Replace the paginator inside the card with incremental loading below `xl`** for both
+  tabs: request batches of 20–25, append rows to the table/view when the user approaches
+  the end of the vertical scroll (with the same guard flags, generation reset/stale-answer
+  ignore and error handling as M5), and show the same footer row (`N de M` + `Cargar más`
+  / spinner) at the end of the rows. Totals, breakdown, tabs and foot stay fixed; the
+  horizontal scroll of the table stays. Keep loaded rows per tab while switching between
+  Series and Sellos; desktop keeps the pager unchanged.
+- Reuse the band from M4 and the same load-more component as M5.
+- Tests: `test_collection_valuation_page.py`, `test_valuation_table.py` for narrow
+  horizontal scroll, incremental append/reset/error/fallback and unchanged wide layout;
+  screenshots.
+- Done when: both valuation tabs are readable, operably and incrementally loading at
+  360 px and desktop pagination is unchanged.
+
+### M8 — Add stamps dialog (largest single job)
+
+- Add a small shared dialog-sizing helper (class, e.g. `DialogSize` in
+  `components/form/dialogs/`) computing width `min(DIALOG_WIDTH, viewport − 2×margin)`,
+  height cap and inset padding; use it in all dialogs.
+- `AddStampsDialog`: responsive width; results list height capped by available height with
+  internal scroll; filters → `ResponsiveRow`; series row keeps name ellipsis and reflows
+  year/count; values step condition/location/quantity stack; values header columns adapt
+  on phone (shorten or hide face/paid columns, or make the preview row self-contained);
+  preview cards keep wrapping (no `GridView`); footer/action rows wrap or stack; verify
+  all writes still work at 360 px.
+- Tests: `test_add_stamps_dialog.py` additions for narrow width and layout; screenshots
+  360/768; functional add-series/add-year check.
+- Done when: the dialog opens fully on-screen and both steps work on a phone.
+
+### M9 — Remaining dialogs and forms
+
+- `CollectionForm`, `CollectionDeleteDialog`, `RemoveSeriesDialog`: width = available
+  width capped at 420; margins on phone.
+- Admin-only `StampDetailDialog`, `StampForm`, `IssueForm` (if admin is kept): responsive
+  width; stack image/picture column above fields below `md`; scrollable content; button
+  row wraps. If D2 removes/excludes admin, skip these and document it.
+- Tests and screenshots per dialog.
+- Done when: no dialog exceeds the viewport at 360 px.
+
+### M10 — Touch and mobile behavior polish
+
+- Increase touch targets on mobile: `ActionIcon` (currently 24 px) and `IconButton`
+  (40 px) to ≥44 px hit area; ensure all actions are visible without hover (cards/rows
+  are clickable; tooltips are supplementary).
+- Keep keyboard shortcuts as desktop extras; ensure every action has a visible equivalent
+  (already true on collection screens; check dialogs have visible cancel/close).
+- Check Flet web viewport meta/PWA behavior, soft-keyboard overlap and safe areas with
+  `on_media_change` if needed; reduce scrollbar gutter/padding on phones; check language
+  switch, date picker, numeric keyboards (`keyboard_type` already present on several
+  fields).
+- Admin D2 outcome: leave desktop-only notice or remove.
+- Tests for touch-size helpers; real-device/manual pass (avoid relying on devcontainer
+  screenshots for Flutter images, which do not paint there).
+- Done when: no control requires hover or a physical keyboard.
+
+### M11 — Close-out verification
+
+- Run full `pytest frontend`; backend unaffected.
+- Manual matrix in Chromium/responsive mode with real data and both languages:
+  360×800, 390×844, 768×1024, 1024×768, 1440×900; portrait/landscape; add series/year,
+  copy edit/save, valuation tabs, dialogs, drawer/logout. Check for overflow and console
+  errors. Exercise incremental load end-to-end on a large collection (scroll near end
+  triggers the next batch, «Cargar más» fallback works, filters reset the list, back from
+  a detail restores the loaded list, desktop still shows the paginator).
+- Update `memory-bank/progress.md` and `activeContext.md`; archive the plan when closed;
+  remove any mockup scaffolding.
+
+## 7. Main risks
+
+- `AddStampsDialog` state and fixed heights; resizing must not drop typed filters/values.
+- Rebuilding views/controls on resize causes white frames, lost focus and extra server
+  round-trips — use declarative `ResponsiveRow` where possible and only swap structural
+  variants when the breakpoint class changes.
+- Flet `ResponsiveRow` + expanding fields/rows inside needs verification in the running
+  app (the repo already hit `Row(wrap=True)` with `expand` failures).
+- Valuation tables: fixed column widths total > phone width; horizontal scroll vs cards
+  must be chosen (D3).
+- Incremental loading: Flet rebuilds synchronously on `page.update`; appending hundreds of
+  keyed cards must stay incremental (avoid resending the whole list on each batch), and
+  guard against repeated `on_scroll` events and stale answers after filter changes. State
+  restore on back from a series detail needs an explicit place in `CollectionListState`
+  (or a cache) because the view is rebuilt on route change.
+- Visual verification in this devcontainer cannot judge stamp images; real device check
+  is required for touch feel and keyboard behavior.
+- Admin screen work is wasted if `/stamps` is removed; resolve D2 first.

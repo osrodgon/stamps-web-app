@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responsive · Colecciones y series (móvil y tableta)</title>
+<link rel="stylesheet" href="responsive-mockups.css">
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-head">
+    <div class="mock-kicker">Mockup responsive · pasos M1, M3, M4, M5</div>
+    <h1 class="mock-title">Cabecera, colecciones, banda resumen, filtros, filas de serie y carga incremental</h1>
+    <p class="mock-note">
+      En móvil la cabecera baja a 56 px y muestra la miga actual con una flecha de volver; el drawer
+      se abre con scrim y se cierra al tocar fuera. La rejilla de colecciones ya usa
+      <code>ResponsiveRow</code>. La banda resumen pasa a dos filas de cifras y los filtros a
+      <code>ResponsiveRow</code>; las filas de serie usan la variante compacta y, en móvil y
+      tableta, el paginador desaparece: la lista crece en vertical y al acercarse al final carga el
+      siguiente lote (con «Cargar más» como respaldo). El paginador se queda en escritorio (≥1200).
+    </p>
+    <div class="mock-meta">
+      <span class="meta-chip">Móvil 390 × 844 · padding 12</span>
+      <span class="meta-chip">Tableta 768 × 1024 · padding 16</span>
+      <span class="meta-chip sky">Cabecera 56 móvil · 64 tableta · 80 escritorio</span>
+      <span class="meta-chip sky">Carga incremental &lt; 1200 px</span>
+    </div>
+  </header>
+
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">1 · Colecciones <span class="screen-tag">M1 + M3</span></h2>
+      <p class="screen-note">
+        La rejilla ya es responsive (xs/sm 12 · md 6 · lg 4 · xl 3). Solo se ajustan padding, altura de
+        la banda de portada en móvil (190–200 px) y el tamaño de los iconos de acción. Las tarjetas
+        mantienen el collage de tres sellos, contador y barra.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">1 tarjeta por fila</span></div>
+        <div class="screen phone">
+          <header class="app-header h-phone">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <div class="crumbs"><span class="crumb">Colecciones</span></div>
+            <div class="header-actions">
+              <span class="header-btn"><span class="ic" data-ic="add"></span></span>
+            </div>
+          </header>
+          <div class="page-body">
+            <div class="pad-phone scroll-col" style="gap:10px">
+              <div class="count-line">Colecciones: 4</div>
+              <div class="collections-grid phone">
+                <article class="card collection-card">
+                  <div class="cover-band phone">
+                    <div class="collage">
+                      <div class="cell" style="--a:-9.7deg;--d:10px;--o:left center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div></div>
+                      <div class="cell" style="--a:0deg;--d:0px;--o:center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0002.webp" alt=""></div></div>
+                      <div class="cell" style="--a:9.7deg;--d:16px;--o:right center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0003.webp" alt=""></div></div>
+                    </div>
+                  </div>
+                  <div class="cc-body">
+                    <div class="cc-title-row">
+                      <div class="cc-name">Isabel II</div>
+                      <div class="cc-actions">
+                        <span class="icon-hit"><span class="ic" data-ic="edit"></span></span>
+                        <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                      </div>
+                    </div>
+                    <div class="cc-summary">Series: 12 · Sellos: 48</div>
+                    <div class="cc-progress-row">
+                      <div class="progress"><i style="width:92%"></i></div>
+                      <span class="cc-pct">92%</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="card collection-card">
+                  <div class="cover-band phone">
+                    <div class="collage">
+                      <div class="cell" style="--a:-9.7deg;--d:10px;--o:left center"><div class="piece"><img src="../../frontend/assets/stamps/1930/0469.webp" alt=""></div></div>
+                      <div class="cell" style="--a:0deg;--d:0px;--o:center"><div class="piece"><img src="../../frontend/assets/stamps/1976/2306.webp" alt=""></div></div>
+                      <div class="cell" style="--a:9.7deg;--d:16px;--o:right center"><div class="piece"><img src="../../frontend/assets/stamps/2000/3744.webp" alt=""></div></div>
+                    </div>
+                  </div>
+                  <div class="cc-body">
+                    <div class="cc-title-row">
+                      <div class="cc-name">Siglo XX</div>
+                      <div class="cc-actions">
+                        <span class="icon-hit"><span class="ic" data-ic="edit"></span></span>
+                        <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                      </div>
+                    </div>
+                    <div class="cc-summary">Series: 164 · Sellos: 287</div>
+                    <div class="cc-progress-row">
+                      <div class="progress"><i style="width:56%"></i></div>
+                      <span class="cc-pct">56%</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="card collection-card">
+                  <div class="cover-band phone">
+                    <div class="collage">
+                      <div class="cell" style="--a:-9.7deg;--d:10px;--o:left center"><div class="piece"><img src="../../frontend/assets/stamps/1992/3184.webp" alt=""></div></div>
+                      <div class="cell" style="--a:0deg;--d:0px;--o:center"><div class="piece"><img src="../../frontend/assets/stamps/1992/3185.webp" alt=""></div></div>
+                      <div class="cell" style="--a:9.7deg;--d:16px;--o:right center"><div class="piece"><img src="../../frontend/assets/stamps/1992/3186.webp" alt=""></div></div>
+                    </div>
+                  </div>
+                  <div class="cc-body">
+                    <div class="cc-title-row">
+                      <div class="cc-name">Barcelona 92</div>
+                      <div class="cc-actions">
+                        <span class="icon-hit"><span class="ic" data-ic="edit"></span></span>
+                        <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                      </div>
+                    </div>
+                    <div class="cc-summary">Series: 9 · Sellos: 34</div>
+                    <div class="cc-progress-row">
+                      <div class="progress"><i style="width:71%"></i></div>
+                      <span class="cc-pct">71%</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Una tarjeta por fila; la tercera asoma para indicar scroll. Banda de portada 190 px y acciones de 44 px.</p>
+      </div>
+
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">2 tarjetas por fila</span></div>
+        <div class="screen tablet">
+          <header class="app-header h-tablet">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <div class="crumbs"><span class="crumb">Colecciones</span></div>
+            <div class="header-actions">
+              <span class="header-btn"><span class="ic" data-ic="add"></span></span>
+            </div>
+          </header>
+          <div class="page-body">
+            <div class="pad-tablet scroll-col" style="gap:12px">
+              <div class="count-line">Colecciones: 4</div>
+              <div class="collections-grid tablet">
+                <article class="card collection-card">
+                  <div class="cover-band tablet">
+                    <div class="collage">
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:-9.7deg;--d:10px;--o:left center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div></div>
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:0deg;--d:0px;--o:center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0002.webp" alt=""></div></div>
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:9.7deg;--d:16px;--o:right center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0003.webp" alt=""></div></div>
+                    </div>
+                  </div>
+                  <div class="cc-body">
+                    <div class="cc-title-row">
+                      <div class="cc-name">Isabel II</div>
+                      <div class="cc-actions">
+                        <span class="icon-hit"><span class="ic" data-ic="edit"></span></span>
+                        <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                      </div>
+                    </div>
+                    <div class="cc-summary">Series: 12 · Sellos: 48</div>
+                    <div class="cc-progress-row">
+                      <div class="progress"><i style="width:92%"></i></div>
+                      <span class="cc-pct">92%</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="card collection-card">
+                  <div class="cover-band tablet">
+                    <div class="collage">
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:-9.7deg;--d:10px;--o:left center"><div class="piece"><img src="../../frontend/assets/stamps/1930/0469.webp" alt=""></div></div>
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:0deg;--d:0px;--o:center"><div class="piece"><img src="../../frontend/assets/stamps/1976/2306.webp" alt=""></div></div>
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:9.7deg;--d:16px;--o:right center"><div class="piece"><img src="../../frontend/assets/stamps/2000/3744.webp" alt=""></div></div>
+                    </div>
+                  </div>
+                  <div class="cc-body">
+                    <div class="cc-title-row">
+                      <div class="cc-name">Siglo XX</div>
+                      <div class="cc-actions">
+                        <span class="icon-hit"><span class="ic" data-ic="edit"></span></span>
+                        <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                      </div>
+                    </div>
+                    <div class="cc-summary">Series: 164 · Sellos: 287</div>
+                    <div class="cc-progress-row">
+                      <div class="progress"><i style="width:56%"></i></div>
+                      <span class="cc-pct">56%</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="card collection-card">
+                  <div class="cover-band tablet">
+                    <div class="collage">
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:-9.7deg;--d:10px;--o:left center"><div class="piece"><img src="../../frontend/assets/stamps/1992/3184.webp" alt=""></div></div>
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:0deg;--d:0px;--o:center"><div class="piece"><img src="../../frontend/assets/stamps/1992/3185.webp" alt=""></div></div>
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:9.7deg;--d:16px;--o:right center"><div class="piece"><img src="../../frontend/assets/stamps/1992/3186.webp" alt=""></div></div>
+                    </div>
+                  </div>
+                  <div class="cc-body">
+                    <div class="cc-title-row">
+                      <div class="cc-name">Barcelona 92</div>
+                      <div class="cc-actions">
+                        <span class="icon-hit"><span class="ic" data-ic="edit"></span></span>
+                        <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                      </div>
+                    </div>
+                    <div class="cc-summary">Series: 9 · Sellos: 34</div>
+                    <div class="cc-progress-row">
+                      <div class="progress"><i style="width:71%"></i></div>
+                      <span class="cc-pct">71%</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="card collection-card">
+                  <div class="cover-band tablet">
+                    <div class="collage">
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:-9.7deg;--d:10px;--o:left center"><div class="piece"><img src="../../frontend/assets/stamps/1966/1696.webp" alt=""></div></div>
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:0deg;--d:0px;--o:center"><div class="piece"><img src="../../frontend/assets/stamps/1976/2308.webp" alt=""></div></div>
+                      <div class="cell" style="--ch:180px;--z:1.3;--a:9.7deg;--d:16px;--o:right center"><div class="piece"><img src="../../frontend/assets/stamps/1987/2890.webp" alt=""></div></div>
+                    </div>
+                  </div>
+                  <div class="cc-body">
+                    <div class="cc-title-row">
+                      <div class="cc-name">Animales</div>
+                      <div class="cc-actions">
+                        <span class="icon-hit"><span class="ic" data-ic="edit"></span></span>
+                        <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                      </div>
+                    </div>
+                    <div class="cc-summary">Series: 41 · Sellos: 126</div>
+                    <div class="cc-progress-row">
+                      <div class="progress"><i style="width:43%"></i></div>
+                      <span class="cc-pct">43%</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: dos columnas (md 6), banda de portada 220 px y las cuatro colecciones visibles.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">2 · Drawer abierto en móvil <span class="screen-tag">M1</span></h2>
+      <p class="screen-note">
+        El drawer mantiene su ancho de 300 px con scrim detrás que cubre el área de contenido (no la
+        cabecera) y cierra al tocar fuera o al navegar. Los items conservan sus iconos y el cierre de
+        sesión en rojo.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 · drawer abierto <span class="device-tag">scrim + panel 300 px</span></div>
+        <div class="screen phone">
+          <header class="app-header h-phone">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <div class="crumbs"><span class="crumb">Colecciones</span></div>
+            <div class="header-actions">
+              <span class="header-btn"><span class="ic" data-ic="add"></span></span>
+            </div>
+          </header>
+          <div class="page-body">
+            <div class="pad-phone">
+              <div class="count-line" style="margin-bottom:10px">Colecciones: 4</div>
+              <article class="card collection-card" style="max-height:286px">
+                <div class="cover-band phone">
+                  <div class="collage">
+                    <div class="cell" style="--a:-9.7deg;--d:10px;--o:left center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div></div>
+                    <div class="cell" style="--a:0deg;--d:0px;--o:center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0002.webp" alt=""></div></div>
+                    <div class="cell" style="--a:9.7deg;--d:16px;--o:right center"><div class="piece"><img src="../../frontend/assets/stamps/1850/0003.webp" alt=""></div></div>
+                  </div>
+                </div>
+                <div class="cc-body">
+                  <div class="cc-title-row"><div class="cc-name">Isabel II</div></div>
+                  <div class="cc-summary">Series: 12 · Sellos: 48</div>
+                </div>
+              </article>
+            </div>
+            <div class="scrim"></div>
+            <aside class="drawer">
+              <div class="profile">
+                <span class="ic s40 avatar" data-ic="account"></span>
+                <div>
+                  <div class="profile-name">Carmen García</div>
+                  <div class="email">carmen@ejemplo.es</div>
+                </div>
+              </div>
+              <div class="divider dark"></div>
+              <div class="tile"><span class="ic" data-ic="person"></span>Perfil</div>
+              <div class="tile"><span class="ic" data-ic="settings"></span>Ajustes</div>
+              <div class="divider"></div>
+              <div class="tile logout"><span class="ic" data-ic="logout"></span>Cerrar sesión</div>
+              <div class="spacer"></div>
+              <div class="logo"><img src="../../frontend/assets/org.png" alt=""></div>
+            </aside>
+          </div>
+        </div>
+        <p class="device-cap">Panel de 300 px (min(300, ancho − 56)), scrim al 42 %, cierre al tocar el scrim o navegar.</p>
+      </div>
+
+      <div class="device-col" style="max-width:420px">
+        <div style="margin-top:34px">
+          <ul class="notes">
+            <li>La cabecera no se cubre: el drawer vive dentro del <code>Stack</code> del contenido, como hoy.</li>
+            <li>En tableta y escritorio se mantiene el comportamiento deslizante actual (sin scrim o con scrim opcional).</li>
+            <li>En móvil la cabecera de subpáginas añade una flecha de volver a la izquierda de la miga actual; la miga larga se corta con elipsis.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">3 · Series de una colección <span class="screen-tag">M4 + M5</span></h2>
+      <p class="screen-note">
+        La banda resumen se reorganiza: arriba anillo + Series + Sellos; abajo Pagado, Valor,
+        Diferencia; sin rayas verticales en móvil/tableta. Los filtros van en dos columnas y los
+        chips en su propia fila. La fila de serie usa la variante compacta (miniatura + identidad,
+        progreso a todo el ancho, cifras debajo). Sin paginador en móvil/tableta: la lista ocupa el
+        alto restante y suma el siguiente lote al llegar cerca del final; el pie muestra el contador
+        y «Cargar más» (y un spinner mientras carga). En escritorio se conserva el paginador actual.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">cabecera 56 · vuelta + miga actual</span></div>
+        <div class="screen phone">
+          <header class="app-header h-phone">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <span class="header-btn"><span class="ic" data-ic="arrow_back"></span></span>
+            <div class="crumbs"><span class="crumb">Isabel II</span></div>
+            <div class="header-actions">
+              <span class="header-btn"><span class="ic" data-ic="calendar"></span></span>
+              <span class="header-btn"><span class="ic" data-ic="add"></span></span>
+            </div>
+          </header>
+          <div class="page-body">
+            <div class="pad-phone scroll-col" style="gap:10px">
+              <div class="band">
+                <div class="band-stats phone-top">
+                  <div class="ring-wrap">
+                    <svg viewBox="0 0 44 44">
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#f1f5f9" stroke-width="6"/>
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#5898d4" stroke-width="6" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="8.7" transform="rotate(-90 22 22)"/>
+                    </svg>
+                    <span class="ring-pct">92%</span>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Series</div>
+                    <div class="svalue">12</div>
+                    <div class="ssub">8 completas · 4 abiertas</div>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Sellos</div>
+                    <div class="svalue">48 / 52</div>
+                    <div class="ssub">4 por encontrar</div>
+                  </div>
+                </div>
+                <div class="hairline"></div>
+                <div class="band-stats phone-bottom">
+                  <div class="stat"><div class="lbl">Pagado</div><div class="svalue">€315,00</div><div class="ssub">&nbsp;</div></div>
+                  <div class="stat"><div class="lbl">Valor</div><div class="svalue">€1.234,56</div><div class="ssub">80 de 93 sellos valorados</div></div>
+                  <div class="stat"><div class="lbl">Diferencia</div><div class="svalue green">+€919,56</div><div class="ssub">valor − pagado</div></div>
+                </div>
+                <div class="hairline"></div>
+                <div class="filters">
+                  <div class="frow">
+                    <div class="field" style="flex:1">
+                      <div class="flabel grey500">Series</div>
+                      <div class="finput"><span class="ph">Buscar por nombre…</span></div>
+                    </div>
+                    <div class="field" style="width:128px">
+                      <div class="flabel grey500">Orden</div>
+                      <div class="finput"><span>Fecha ↑</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                    </div>
+                  </div>
+                  <div class="frow">
+                    <div class="field" style="flex:1">
+                      <div class="flabel grey500">Desde el año</div>
+                      <div class="finput"><span class="ph">1850</span></div>
+                    </div>
+                    <div class="field" style="flex:1">
+                      <div class="flabel grey500">Hasta el año</div>
+                      <div class="finput"><span class="ph">1900</span></div>
+                    </div>
+                  </div>
+                  <div class="chips">
+                    <span class="chip selected">Todas <b>12</b></span>
+                    <span class="chip"><span class="dot amber"></span>Abiertas <b>4</b></span>
+                    <span class="chip"><span class="dot mint"></span>Completas <b>8</b></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="vbar">
+                <div class="vtop">
+                  <span class="lbl bold">Valoración</span>
+                  <span class="btn-link sm">Ver desglose ›</span>
+                </div>
+                <div class="vline">
+                  <span class="t12 grey">80 de 93 sellos valorados</span>
+                  <span class="pill amber">13 sin valorar</span>
+                </div>
+              </div>
+
+              <div class="issue-card">
+                <div class="edge"></div>
+                <div class="inner">
+                  <div class="issue-top">
+                    <div class="thumb t68"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                    <div class="issue-ident">
+                      <div class="issue-meta">1850 · 12 de junio de 1850</div>
+                      <div class="issue-name">Isabel II</div>
+                      <div class="issue-meta">España · Sello de correo ordinario</div>
+                      <div style="margin-top:3px"><span class="pill amber">Faltan 2</span></div>
+                    </div>
+                    <span class="icon-hit small red"><span class="ic s20" data-ic="delete"></span></span>
+                  </div>
+                  <div class="issue-progress">
+                    <div class="pline"><span class="ptext">3 de 5 sellos</span><span class="pct">60%</span></div>
+                    <div class="progress"><i style="width:60%"></i></div>
+                  </div>
+                  <div class="issue-figs">
+                    <div class="fig"><div class="fl">Pagado</div><div class="fv">€315,00</div></div>
+                    <div class="fig"><div class="fl">Catálogo (MNH)</div><div class="fv">€24.850,00</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="issue-card">
+                <div class="edge"></div>
+                <div class="inner">
+                  <div class="issue-top">
+                    <div class="thumb t68"><img src="../../frontend/assets/stamps/1992/3184.webp" alt=""></div>
+                    <div class="issue-ident">
+                      <div class="issue-meta">1992 · 9 de octubre de 1992</div>
+                      <div class="issue-name">Exfilna 92</div>
+                      <div class="issue-meta">España · Sello de correo ordinario</div>
+                      <div style="margin-top:3px"><span class="pill amber">Faltan 1</span></div>
+                    </div>
+                    <span class="icon-hit small red"><span class="ic s20" data-ic="delete"></span></span>
+                  </div>
+                  <div class="issue-progress">
+                    <div class="pline"><span class="ptext">2 de 3 sellos</span><span class="pct">67%</span></div>
+                    <div class="progress"><i style="width:67%"></i></div>
+                  </div>
+                  <div class="issue-figs">
+                    <div class="fig"><div class="fl">Pagado</div><div class="fv">€12,00</div></div>
+                    <div class="fig"><div class="fl">Catálogo (MNH)</div><div class="fv">€45,00</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <p class="device-cap">La banda, los filtros y la barra de valoración quedan arriba; la lista de series baja hasta el borde y hace scroll vertical. Sin paginador: al llegar al final pide el siguiente lote.</p>
+        <div class="loadmore-sample">
+          <div class="ls-title">Pie de la lista · al final del scroll</div>
+          <div class="loadmore-row">
+            <span class="loadmore-status">15 de 65 series</span>
+            <span class="btn btn-default touch">CARGAR MÁS</span>
+          </div>
+          <div class="loadmore-row centered">
+            <span class="spinner"></span>
+            <span class="loadmore-status">Cargando más…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">cabecera 64 · miga completa</span></div>
+        <div class="screen tablet">
+          <header class="app-header h-tablet">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <div class="crumbs">
+              <span class="crumb link">Colecciones</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb">Isabel II</span>
+            </div>
+            <div class="header-actions">
+              <span class="header-btn"><span class="ic" data-ic="calendar"></span></span>
+              <span class="header-btn"><span class="ic" data-ic="add"></span></span>
+            </div>
+          </header>
+          <div class="page-body">
+            <div class="pad-tablet scroll-col" style="gap:12px">
+              <div class="band tablet">
+                <div class="band-stats tablet-top">
+                  <div class="ring-wrap tablet">
+                    <svg viewBox="0 0 44 44">
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#f1f5f9" stroke-width="6"/>
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#5898d4" stroke-width="6" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="8.7" transform="rotate(-90 22 22)"/>
+                    </svg>
+                    <span class="ring-pct">92%</span>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Series</div>
+                    <div class="svalue">12</div>
+                    <div class="ssub">8 completas · 4 abiertas</div>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Sellos</div>
+                    <div class="svalue">48 / 52</div>
+                    <div class="ssub">4 por encontrar</div>
+                  </div>
+                </div>
+                <div class="hairline"></div>
+                <div class="band-stats tablet-bottom">
+                  <div class="stat"><div class="lbl">Pagado</div><div class="svalue">€315,00</div><div class="ssub">&nbsp;</div></div>
+                  <div class="stat"><div class="lbl">Valor</div><div class="svalue">€1.234,56</div><div class="ssub">80 de 93 sellos valorados</div></div>
+                  <div class="stat"><div class="lbl">Diferencia</div><div class="svalue green">+€919,56</div><div class="ssub">valor − pagado</div></div>
+                </div>
+                <div class="hairline"></div>
+                <div class="filters tablet">
+                  <div class="frow1">
+                    <div class="field">
+                      <div class="flabel grey500">Series</div>
+                      <div class="finput"><span class="ph">Buscar por nombre…</span></div>
+                    </div>
+                    <div class="field">
+                      <div class="flabel grey500">Desde el año</div>
+                      <div class="finput"><span class="ph">1850</span></div>
+                    </div>
+                    <div class="field">
+                      <div class="flabel grey500">Hasta el año</div>
+                      <div class="finput"><span class="ph">1900</span></div>
+                    </div>
+                    <div class="field">
+                      <div class="flabel grey500">Orden</div>
+                      <div class="finput"><span>Fecha ↑</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                    </div>
+                  </div>
+                  <div class="frow2 chips">
+                    <span class="chip selected">Todas <b>12</b></span>
+                    <span class="chip"><span class="dot amber"></span>Abiertas <b>4</b></span>
+                    <span class="chip"><span class="dot mint"></span>Completas <b>8</b></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="vbar tablet">
+                <span class="lbl bold">Valoración</span>
+                <span class="t12 grey">80 de 93 sellos valorados</span>
+                <span class="pill amber">13 sin valorar</span>
+                <div class="spacer"></div>
+                <span class="btn-link sm">Ver desglose ›</span>
+              </div>
+
+              <div class="issue-card tablet">
+                <div class="edge"></div>
+                <div class="inner">
+                  <div class="issue-top">
+                    <div class="thumb t84"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                    <div class="issue-ident">
+                      <div class="issue-meta">1850 · 12 de junio de 1850</div>
+                      <div class="issue-name">Isabel II</div>
+                      <div class="issue-meta">España · Sello de correo ordinario</div>
+                      <div style="margin-top:3px"><span class="pill amber">Faltan 2</span></div>
+                    </div>
+                    <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                  </div>
+                  <div class="issue-progress">
+                    <div class="pline"><span class="ptext">3 de 5 sellos</span><span class="pct">60%</span></div>
+                    <div class="progress"><i style="width:60%"></i></div>
+                  </div>
+                  <div class="issue-figs">
+                    <div class="fig"><div class="fl">Pagado</div><div class="fv">€315,00</div></div>
+                    <div class="fig"><div class="fl">Catálogo (MNH)</div><div class="fv">€24.850,00</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="issue-card tablet">
+                <div class="edge"></div>
+                <div class="inner">
+                  <div class="issue-top">
+                    <div class="thumb t84"><img src="../../frontend/assets/stamps/1992/3184.webp" alt=""></div>
+                    <div class="issue-ident">
+                      <div class="issue-meta">1992 · 9 de octubre de 1992</div>
+                      <div class="issue-name">Exfilna 92</div>
+                      <div class="issue-meta">España · Sello de correo ordinario</div>
+                      <div style="margin-top:3px"><span class="pill amber">Faltan 1</span></div>
+                    </div>
+                    <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                  </div>
+                  <div class="issue-progress">
+                    <div class="pline"><span class="ptext">2 de 3 sellos</span><span class="pct">67%</span></div>
+                    <div class="progress"><i style="width:67%"></i></div>
+                  </div>
+                  <div class="issue-figs">
+                    <div class="fig"><div class="fl">Pagado</div><div class="fv">€12,00</div></div>
+                    <div class="fig"><div class="fl">Catálogo (MNH)</div><div class="fv">€45,00</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="issue-card tablet">
+                <div class="edge"></div>
+                <div class="inner">
+                  <div class="issue-top">
+                    <div class="thumb t84"><img src="../../frontend/assets/stamps/1987/2890.webp" alt=""></div>
+                    <div class="issue-ident">
+                      <div class="issue-meta">1987 · 10 de diciembre de 1987</div>
+                      <div class="issue-name">Navidad 1987</div>
+                      <div class="issue-meta">España · Sello de correo ordinario</div>
+                      <div style="margin-top:3px"><span class="pill mint">Completa</span></div>
+                    </div>
+                    <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                  </div>
+                  <div class="issue-progress">
+                    <div class="pline"><span class="ptext">4 de 4 sellos</span><span class="pct">100%</span></div>
+                    <div class="progress"><i style="width:100%"></i></div>
+                  </div>
+                  <div class="issue-figs">
+                    <div class="fig"><div class="fl">Pagado</div><div class="fv">€8,00</div></div>
+                    <div class="fig"><div class="fl">Catálogo (MNH)</div><div class="fv">€36,00</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: misma banda en dos filas de tres columnas, filtros en una fila con chips debajo, filas compactas más anchas y lista con scroll hasta el borde. La carga incremental es la misma que en móvil; escritorio conserva la banda de una fila, la fila de serie original y el paginador.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="responsive-mockups.js"></script>
+</body>
+</html>
