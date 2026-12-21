@@ -88,6 +88,14 @@ class CollectionSeriesPage(StandardPage):
         "date_desc": ("date", "desc"),
         "name": ("name", "asc"),
     }
+    #: 12-column spans for the filters (phone: name, two years, sort, chips;
+    #: tablet: one row of four plus chips; desktop: one row of all five).
+    FILTER_COLUMNS: dict = {
+        "name": {"xs": 12, "sm": 12, "md": 4, "lg": 4, "xl": 3},
+        "year": {"xs": 6, "sm": 6, "md": 2, "lg": 2, "xl": 2},
+        "sort": {"xs": 12, "sm": 12, "md": 4, "lg": 4, "xl": 2},
+        "chips": {"xs": 12, "sm": 12, "md": 12, "lg": 12, "xl": 3},
+    }
 
     def __init__(
         self,
@@ -177,7 +185,7 @@ class CollectionSeriesPage(StandardPage):
             on_change=self._on_name_change,
             on_focus=self._has_focus,
             on_blur=self._lost_focus,
-            expand=True,
+            expand=False,
             value=self._name_filter,
             label_style=ft.TextStyle(color=ft.Colors.GREY_500, font_family=FONT_FAMILY_SMALL_CAPS),
         )
@@ -309,20 +317,30 @@ class CollectionSeriesPage(StandardPage):
         self.header.apply_viewport(viewport)
         self._crumbs.apply_viewport(viewport)
         self.drawer.apply_viewport(viewport)
+        apply_band = getattr(self._summary_band, "apply_viewport", None)
+        if callable(apply_band):
+            apply_band(viewport)
+        apply_bar = getattr(self._valuation_bar, "apply_viewport", None)
+        if callable(apply_bar):
+            apply_bar(viewport)
 
     # ------------------------------------------------------------------
     # Layout
     # ------------------------------------------------------------------
 
-    def _build_filters(self) -> ft.Row:
-        """The filter row, hosted by the summary band (plan L3b).
+    def _build_filters(self) -> ft.ResponsiveRow:
+        """The filter grid, hosted by the summary band (plan L3b + M4).
 
         The controls are the house text field and dropdown, so this screen does not
-        invent a second way of drawing a filter. No `wrap`: Flet wraps an `expand`
-        child in an `Expanded`, which is invalid inside a Wrap and leaves Flutter
-        painting its error placeholder over the content.
+        invent a second way of drawing a filter. ``ResponsiveRow`` handles the
+        phone/tablet/desktop reflow; no ``Row(wrap=True)`` with expanding children.
         """
-        return ft.Row(
+        self._name_field.col = self.FILTER_COLUMNS["name"]
+        self._from_year.col = self.FILTER_COLUMNS["year"]
+        self._to_year.col = self.FILTER_COLUMNS["year"]
+        self._sort.col = self.FILTER_COLUMNS["sort"]
+        self._chips.col = self.FILTER_COLUMNS["chips"]
+        return ft.ResponsiveRow(
             controls=[
                 self._name_field,
                 self._from_year,
@@ -330,8 +348,9 @@ class CollectionSeriesPage(StandardPage):
                 self._sort,
                 self._chips,
             ],
-            spacing=12,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing={"xs": 8, "sm": 8, "md": 12, "lg": 12, "xl": 12},
+            run_spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.END,
         )
 
     def _year_field(self, label_key: str, value: str = "") -> TextField:
@@ -343,7 +362,6 @@ class CollectionSeriesPage(StandardPage):
             on_focus=self._has_focus,
             on_blur=self._lost_focus,
             expand=False,
-            width=140,
             keyboard_type=ft.KeyboardType.NUMBER,
             label_style=ft.TextStyle(color=ft.Colors.GREY_500, font_family=FONT_FAMILY_SMALL_CAPS),
         )
@@ -367,7 +385,6 @@ class CollectionSeriesPage(StandardPage):
                 ft.dropdown.Option(key="name", text=_("collections.sort_name")),
             ],
             value=self._sort_key,
-            width=170,
             expand=False,
             on_change=self._on_sort_change,
             label_style=ft.TextStyle(color=ft.Colors.GREY_500, font_family=FONT_FAMILY_SMALL_CAPS),
@@ -447,6 +464,7 @@ class CollectionSeriesPage(StandardPage):
             self._lang,
             valuation=self._valuation_summary,
             filters=self._filters,
+            viewport=self.viewport,
         )
         self._column.controls[0] = self._summary_band
         self._build_valuation()
@@ -576,6 +594,7 @@ class CollectionSeriesPage(StandardPage):
             self._valuation_summary or {},
             self._lang,
             on_open=self._open_valuation,
+            viewport=self.viewport,
         )
         self._column.controls[1] = self._valuation_bar
 

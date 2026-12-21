@@ -103,3 +103,13 @@ class TestSelection:
         chips.set_selected("zzz")
 
         assert chips._selected == "open"
+
+
+class TestResponsiveChips:
+    """The pills stay on one row inside their ResponsiveRow cell."""
+
+    def test_the_pill_row_does_not_wrap(self) -> None:
+        chips = Chips.build()
+
+        assert isinstance(chips.content, ft.Row)
+        assert chips.content.wrap is not True

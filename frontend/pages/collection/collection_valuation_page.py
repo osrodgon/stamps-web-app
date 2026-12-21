@@ -193,6 +193,10 @@ class CollectionValuationPage(StandardPage):
         self.header.apply_viewport(viewport)
         self._crumbs.apply_viewport(viewport)
         self.drawer.apply_viewport(viewport)
+        band = getattr(self._band, "content", None)
+        apply_band = getattr(band, "apply_viewport", None)
+        if callable(apply_band):
+            apply_band(viewport)
 
     # ------------------------------------------------------------------
     # Data
@@ -254,7 +258,10 @@ class CollectionValuationPage(StandardPage):
         self._summary = await self._load_summary()
         self._lang = get_language()
         self._band.content = CollectionSummaryBand(
-            collection, self._lang, valuation=self._summary
+            collection,
+            self._lang,
+            valuation=self._summary,
+            viewport=self.viewport,
         )
         self._band.visible = True
         self._crumbs.set_text(1, collection.get("name") or "")

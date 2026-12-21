@@ -11,6 +11,7 @@ from components.colors import MINT_INK, RED
 from components.constants import FONT_FAMILY_SMALL_CAPS
 from components.table.column_def import fmt_currency
 from core.translations import _
+from core.viewport import Viewport
 
 
 class Bands:
@@ -134,11 +135,7 @@ class TestLabels:
     @staticmethod
     def stats(band: CollectionSummaryBand) -> list:
         """The stat columns of the figures row (the ring and the rules aside)."""
-        return [
-            control
-            for control in band.content.controls[0].controls
-            if isinstance(control, ft.Column)
-        ]
+        return band._stat_columns
 
     def test_the_labels_come_from_the_catalogue_in_small_caps(self) -> None:
         """The text arrives as it is written; the face shapes the capitals."""
