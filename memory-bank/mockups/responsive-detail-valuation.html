@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responsive · Detalle de serie y valoración (móvil y tableta)</title>
+<link rel="stylesheet" href="responsive-mockups.css">
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-head">
+    <div class="mock-kicker">Mockup responsive · pasos M6 y M7</div>
+    <h1 class="mock-title">Detalle de una serie, tu ejemplar y las dos pantallas de valoración</h1>
+    <p class="mock-note">
+      La cabecera del detalle refluye fecha, insignias y acciones en filas; las specs compactas pasan
+      a 2 columnas en móvil y 3 en tableta. La tarjeta de sello reduce la placa, ordena los valores
+      de «Tu ejemplar» en rejilla y quita la altura fija para que el contenido envuelto no se corte.
+      En valoración, desglose y pie se apilan; las tablas mantienen su diseño y hacen scroll
+      horizontal dentro de la tarjeta cuando no caben (en tableta 768 caben enteras).
+    </p>
+    <div class="mock-meta">
+      <span class="meta-chip">Móvil 390 × 844 · padding 12</span>
+      <span class="meta-chip">Tableta 768 × 1024 · padding 16</span>
+      <span class="meta-chip sky">Tabla de series: scroll horizontal &lt; 700 px</span>
+      <span class="meta-chip sky">Detalle: solo la lista de sellos hace scroll</span>
+    </div>
+  </header>
+
+  <!-- ============ SERIES DETAIL ============ -->
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">1 · Detalle de serie <span class="screen-tag">M6 · solo lectura + tu ejemplar</span></h2>
+      <p class="screen-note">
+        En móvil la fecha y el chip de solo lectura comparten línea; las insignias se envuelven y las
+        acciones (anterior / posición / siguiente / quitar) van en su propia línea a la derecha.
+        La tarjeta de sello usa placa de 108 px, datos a la derecha y «Tu ejemplar» en rejilla de dos
+        columnas con altura automática. En móvil y tableta toda la página (cabecera del detalle,
+        specs, «Sellos» y tarjetas) es un único scroll vertical; solo la cabecera de la app queda
+        fija. El detalle no tenía paginación: la API devuelve todos los sellos de la serie.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">detalle + tarjeta</span></div>
+        <div class="screen phone">
+          <header class="app-header h-phone">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <span class="header-btn"><span class="ic" data-ic="arrow_back"></span></span>
+            <div class="crumbs"><span class="crumb">Efigie de Isabel II</span></div>
+            <div class="header-actions"></div>
+          </header>
+          <div class="page-body">
+            <div class="pad-phone scroll-col" style="gap:8px">
+              <div class="issue-header">
+                <div class="ih-line">
+                  <span class="ih-date">12 de junio de 1850</span>
+                  <span class="spacer"></span>
+                  <span class="readonly-pill" title="Datos del catálogo · sólo puedes editar tu ejemplar">Catálogo · sólo lectura</span>
+                </div>
+                <div class="ih-line" style="gap:10px 12px">
+                  <span class="badge mint"><span class="blabel">Nuevo</span><span class="bval">€25,00</span></span>
+                  <span class="badge used"><span class="blabel">Usado</span><span class="bval">€8,00</span></span>
+                  <span class="badge"><span class="blabel">Tirada total sello</span><span class="bval">500.000</span></span>
+                </div>
+                <div class="ih-line">
+                  <div class="ih-actions">
+                    <span class="icon-hit"><span class="ic" data-ic="chevron_left"></span></span>
+                    <span class="pos-text">3 / 14</span>
+                    <span class="icon-hit"><span class="ic" data-ic="chevron_right"></span></span>
+                    <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="specs-card">
+                <div class="specs-grid phone">
+                  <div class="spec"><div class="sl">País</div><div class="sv">España</div></div>
+                  <div class="spec"><div class="sl">Tipo de sello</div><div class="sv">Sello de correo ordinario</div></div>
+                  <div class="spec"><div class="sl">Imprenta</div><div class="sv">Real Casa de la Moneda</div></div>
+                  <div class="spec"><div class="sl">Año</div><div class="sv">1850</div></div>
+                  <div class="spec"><div class="sl">Dentado</div><div class="sv">14</div></div>
+                  <div class="spec"><div class="sl">Tipo de impresión</div><div class="sv">Tipográfica</div></div>
+                  <div class="spec"><div class="sl">Artista/Grabador</div><div class="sv">Bartolomé Coromina</div></div>
+                  <div class="spec"><div class="sl">Tipo de papel</div><div class="sv">Papel verjurado</div></div>
+                </div>
+                <div class="prose">
+                  <div class="sl">Descripción</div>
+                  <div class="pbody">Efigie de la reina Isabel II de perfil.</div>
+                </div>
+              </div>
+
+              <div class="stamps-head">
+                <span class="title">Sellos</span>
+                <span class="summary">3 de 5 sellos · Pagado: €315,00</span>
+              </div>
+
+              <div class="stamp-card">
+                <div class="stamp-top">
+                  <div class="plate phone"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                  <div class="stamp-data">
+                    <div class="stamp-nm">6 cuartos</div>
+                    <div class="stamp-line"><span class="muted">FESOFI </span>0001 · <span class="muted">Edifil </span>1</div>
+                    <div class="stamp-line"><span class="muted">Valor facial </span>6 cuartos · <span class="muted">Color </span>Azul</div>
+                    <div class="stamp-pills">
+                      <span class="pill mint"><b>Nuevo</b> €25,00</span>
+                      <span class="pill used"><b>Usado</b> €8,00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="copy-box">
+                  <div class="copy-cap">
+                    <span class="lbl bold">Tu ejemplar</span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="edit"></span></span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="delete"></span></span>
+                  </div>
+                  <div class="copy-grid phone">
+                    <div class="copy-cell"><div class="cl">Estado</div><div class="cv">Nuevo</div></div>
+                    <div class="copy-cell"><div class="cl">Cantidad</div><div class="cv">1</div></div>
+                    <div class="copy-cell"><div class="cl">Pagado</div><div class="cv">€12,50</div></div>
+                    <div class="copy-cell"><div class="cl">Adquirido</div><div class="cv">1 de octubre de 2024</div></div>
+                    <div class="copy-cell span2"><div class="cl">Ubicación</div><div class="cv">Álbum 1</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Scroll vertical único: cabecera del detalle, specs, «Sellos» y tarjetas se desplazan juntos bajo la cabecera fija de la app. La placa baja de 176 a 108 px y «Tu ejemplar» se lee en dos columnas.</p>
+      </div>
+
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">md · una tarjeta por fila</span></div>
+        <div class="screen tablet">
+          <header class="app-header h-tablet">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <div class="crumbs">
+              <span class="crumb link">Colecciones</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb link">Isabel II</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb">Efigie de Isabel II</span>
+            </div>
+            <div class="header-actions"></div>
+          </header>
+          <div class="page-body">
+            <div class="pad-tablet scroll-col" style="gap:10px">
+              <div class="issue-header">
+                <div class="ih-line">
+                  <span class="ih-date">12 de junio de 1850</span>
+                  <span class="readonly-pill">Catálogo · sólo lectura</span>
+                  <span class="spacer"></span>
+                  <div class="ih-actions" style="margin-left:0">
+                    <span class="icon-hit"><span class="ic" data-ic="chevron_left"></span></span>
+                    <span class="pos-text">3 / 14</span>
+                    <span class="icon-hit"><span class="ic" data-ic="chevron_right"></span></span>
+                    <span class="icon-hit"><span class="ic" data-ic="delete"></span></span>
+                  </div>
+                </div>
+                <div class="ih-line" style="gap:10px 12px">
+                  <span class="badge mint"><span class="blabel">Nuevo</span><span class="bval">€25,00</span></span>
+                  <span class="badge-sep"></span>
+                  <span class="badge used"><span class="blabel">Usado</span><span class="bval">€8,00</span></span>
+                  <span class="badge-sep"></span>
+                  <span class="badge"><span class="blabel">Tirada total sello</span><span class="bval">500.000</span></span>
+                </div>
+              </div>
+
+              <div class="specs-card">
+                <div class="specs-grid tablet">
+                  <div class="spec"><div class="sl">País</div><div class="sv">España</div></div>
+                  <div class="spec"><div class="sl">Tipo de sello</div><div class="sv">Sello de correo ordinario</div></div>
+                  <div class="spec"><div class="sl">Imprenta</div><div class="sv">Real Casa de la Moneda</div></div>
+                  <div class="spec"><div class="sl">Año</div><div class="sv">1850</div></div>
+                  <div class="spec"><div class="sl">Dentado</div><div class="sv">14</div></div>
+                  <div class="spec"><div class="sl">Tipo de impresión</div><div class="sv">Tipográfica</div></div>
+                  <div class="spec"><div class="sl">Artista/Grabador</div><div class="sv">Bartolomé Coromina</div></div>
+                  <div class="spec"><div class="sl">Tipo de papel</div><div class="sv">Papel verjurado</div></div>
+                </div>
+                <div class="prose">
+                  <div class="sl">Descripción</div>
+                  <div class="pbody">Efigie de la reina Isabel II de perfil.</div>
+                </div>
+              </div>
+
+              <div class="stamps-head">
+                <span class="title">Sellos</span>
+                <span class="summary">3 de 5 sellos · Pagado: €315,00</span>
+              </div>
+
+              <div class="stamp-card">
+                <div class="stamp-top">
+                  <div class="plate tablet"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                  <div class="stamp-data">
+                    <div class="stamp-nm">6 cuartos</div>
+                    <div class="stamp-line"><span class="muted">FESOFI </span>0001 · <span class="muted">Edifil </span>1</div>
+                    <div class="stamp-line"><span class="muted">Valor facial </span>6 cuartos · <span class="muted">Color </span>Azul</div>
+                    <div class="stamp-pills">
+                      <span class="pill mint"><b>Nuevo</b> €25,00</span>
+                      <span class="pill used"><b>Usado</b> €8,00</span>
+                    </div>
+                    <div class="t12 grey">Efigie de la reina Isabel II de perfil.</div>
+                  </div>
+                </div>
+                <div class="copy-box">
+                  <div class="copy-cap">
+                    <span class="lbl bold">Tu ejemplar</span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="edit"></span></span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="delete"></span></span>
+                  </div>
+                  <div class="copy-grid tablet">
+                    <div class="copy-cell"><div class="cl">Estado</div><div class="cv">Nuevo</div></div>
+                    <div class="copy-cell"><div class="cl">Cantidad</div><div class="cv">1</div></div>
+                    <div class="copy-cell"><div class="cl">Pagado</div><div class="cv">€12,50</div></div>
+                    <div class="copy-cell"><div class="cl">Adquirido</div><div class="cv">1 de octubre de 2024</div></div>
+                    <div class="copy-cell"><div class="cl">Ubicación</div><div class="cv">Álbum 1</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stamp-card">
+                <div class="stamp-top">
+                  <div class="plate tablet"><img src="../../frontend/assets/stamps/1850/0002.webp" alt=""></div>
+                  <div class="stamp-data">
+                    <div class="stamp-nm">12 cuartos</div>
+                    <div class="stamp-line"><span class="muted">FESOFI </span>0002 · <span class="muted">Edifil </span>2</div>
+                    <div class="stamp-line"><span class="muted">Valor facial </span>12 cuartos · <span class="muted">Color </span>Carmín</div>
+                    <div class="stamp-pills">
+                      <span class="pill mint"><b>Nuevo</b> €40,00</span>
+                      <span class="pill used"><b>Usado</b> €15,00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="copy-box">
+                  <div class="copy-cap"><span class="lbl bold">Tu ejemplar</span></div>
+                  <div class="row" style="gap:10px;opacity:.62">
+                    <span class="t12 grey">Todavía no tienes este sello.</span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="add"></span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: 3 columnas de specs, insignias en una línea y los 5 valores de «Tu ejemplar» en una fila; todo el contenido hace scroll vertical en una sola columna. A ≥992 px las tarjetas de sello van a dos columnas, como hoy.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COPY EDIT MODE ============ -->
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">2 · Tu ejemplar en edición <span class="screen-tag">M6 · formulario adaptable</span></h2>
+      <p class="screen-note">
+        Al pulsar el lápiz, el formulario sustituye a los valores. En móvil los campos se ordenan en
+        dos columnas (Estado y Nota a ancho completo); en tableta, tres columnas como hoy. Guardar y
+        cancelar siguen en la cabecera de «Tu ejemplar» con objetivos de 44 px.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">edición</span></div>
+        <div class="screen phone">
+          <header class="app-header h-phone">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <span class="header-btn"><span class="ic" data-ic="arrow_back"></span></span>
+            <div class="crumbs"><span class="crumb">Efigie de Isabel II</span></div>
+            <div class="header-actions"></div>
+          </header>
+          <div class="page-body">
+            <div class="pad-phone scroll-col" style="gap:8px">
+              <div class="stamp-card">
+                <div class="stamp-top">
+                  <div class="plate phone"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                  <div class="stamp-data">
+                    <div class="stamp-nm">6 cuartos</div>
+                    <div class="stamp-line"><span class="muted">FESOFI </span>0001 · <span class="muted">Edifil </span>1</div>
+                    <div class="stamp-line"><span class="muted">Valor facial </span>6 cuartos · <span class="muted">Color </span>Azul</div>
+                    <div class="stamp-pills">
+                      <span class="pill mint"><b>Nuevo</b> €25,00</span>
+                      <span class="pill used"><b>Usado</b> €8,00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="copy-box">
+                  <div class="copy-cap">
+                    <span class="lbl bold">Tu ejemplar</span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="check"></span></span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="close"></span></span>
+                  </div>
+                  <div class="copy-form">
+                    <div class="fgrid phone">
+                      <div class="field full">
+                        <div class="flabel">Estado</div>
+                        <div class="finput"><span>Nuevo</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                      </div>
+                      <div class="field">
+                        <div class="flabel">Cantidad</div>
+                        <div class="finput bordered"><span>1</span></div>
+                      </div>
+                      <div class="field">
+                        <div class="flabel">Pagado</div>
+                        <div class="finput"><span>12.500</span></div>
+                      </div>
+                      <div class="field full">
+                        <div class="flabel">Adquirido</div>
+                        <div class="finput"><span>1 de octubre de 2024</span><span class="chev"><span class="ic s20" data-ic="calendar"></span></span></div>
+                      </div>
+                      <div class="field full">
+                        <div class="flabel">Ubicación</div>
+                        <div class="finput"><span>Álbum 1</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                      </div>
+                      <div class="field full">
+                        <div class="flabel">Nota</div>
+                        <div class="finput"><span class="ph">Añade una nota…</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stamp-card">
+                <div class="stamp-top">
+                  <div class="plate phone"><img src="../../frontend/assets/stamps/1850/0002.webp" alt=""></div>
+                  <div class="stamp-data">
+                    <div class="stamp-nm">12 cuartos</div>
+                    <div class="stamp-line"><span class="muted">FESOFI </span>0002 · <span class="muted">Edifil </span>2</div>
+                    <div class="stamp-line"><span class="muted">Valor facial </span>12 cuartos · <span class="muted">Color </span>Carmín</div>
+                    <div class="stamp-pills">
+                      <span class="pill mint"><b>Nuevo</b> €40,00</span>
+                      <span class="pill used"><b>Usado</b> €15,00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="copy-box">
+                  <div class="copy-cap"><span class="lbl bold">Tu ejemplar</span></div>
+                  <div class="row" style="gap:10px;opacity:.62">
+                    <span class="t12 grey">Todavía no tienes este sello.</span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="add"></span></span>
+                  </div>
+                </div>
+              </div>
+              <p class="t12 grey" style="margin:0">El formulario crece en vertical; la lista de sellos hace scroll y no recorta campos.</p>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Dos columnas, campos a ancho completo para Estado, Adquirido, Ubicación y Nota; sin altura fija en la caja de copia.</p>
+      </div>
+
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">edición</span></div>
+        <div class="screen tablet">
+          <header class="app-header h-tablet">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <div class="crumbs">
+              <span class="crumb link">Colecciones</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb link">Isabel II</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb">Efigie de Isabel II</span>
+            </div>
+            <div class="header-actions"></div>
+          </header>
+          <div class="page-body">
+            <div class="pad-tablet scroll-col" style="gap:10px">
+              <div class="stamp-card">
+                <div class="stamp-top">
+                  <div class="plate tablet"><img src="../../frontend/assets/stamps/1850/0001.webp" alt=""></div>
+                  <div class="stamp-data">
+                    <div class="stamp-nm">6 cuartos</div>
+                    <div class="stamp-line"><span class="muted">FESOFI </span>0001 · <span class="muted">Edifil </span>1</div>
+                    <div class="stamp-line"><span class="muted">Valor facial </span>6 cuartos · <span class="muted">Color </span>Azul</div>
+                    <div class="stamp-pills">
+                      <span class="pill mint"><b>Nuevo</b> €25,00</span>
+                      <span class="pill used"><b>Usado</b> €8,00</span>
+                    </div>
+                    <div class="t12 grey">Efigie de la reina Isabel II de perfil.</div>
+                  </div>
+                </div>
+                <div class="copy-box">
+                  <div class="copy-cap">
+                    <span class="lbl bold">Tu ejemplar</span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="check"></span></span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="close"></span></span>
+                  </div>
+                  <div class="copy-form">
+                    <div class="fgrid tablet">
+                      <div class="field">
+                        <div class="flabel">Estado</div>
+                        <div class="finput"><span>Nuevo</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                      </div>
+                      <div class="field">
+                        <div class="flabel">Cantidad</div>
+                        <div class="finput bordered"><span>1</span></div>
+                      </div>
+                      <div class="field">
+                        <div class="flabel">Pagado</div>
+                        <div class="finput"><span>12.500</span></div>
+                      </div>
+                      <div class="field">
+                        <div class="flabel">Adquirido</div>
+                        <div class="finput"><span>1 de octubre de 2024</span><span class="chev"><span class="ic s20" data-ic="calendar"></span></span></div>
+                      </div>
+                      <div class="field">
+                        <div class="flabel">Ubicación</div>
+                        <div class="finput"><span>Álbum 1</span><span class="chev"><span class="ic s20" data-ic="expand_more"></span></span></div>
+                      </div>
+                      <div class="field">
+                        <div class="flabel">Nota</div>
+                        <div class="finput"><span class="ph">Añade una nota…</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stamp-card">
+                <div class="stamp-top">
+                  <div class="plate tablet"><img src="../../frontend/assets/stamps/1850/0002.webp" alt=""></div>
+                  <div class="stamp-data">
+                    <div class="stamp-nm">12 cuartos</div>
+                    <div class="stamp-line"><span class="muted">FESOFI </span>0002 · <span class="muted">Edifil </span>2</div>
+                    <div class="stamp-line"><span class="muted">Valor facial </span>12 cuartos · <span class="muted">Color </span>Carmín</div>
+                    <div class="stamp-pills">
+                      <span class="pill mint"><b>Nuevo</b> €40,00</span>
+                      <span class="pill used"><b>Usado</b> €15,00</span>
+                    </div>
+                    <div class="t12 grey">Efigie de la reina Isabel II de perfil.</div>
+                  </div>
+                </div>
+                <div class="copy-box">
+                  <div class="copy-cap">
+                    <span class="lbl bold">Tu ejemplar</span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="edit"></span></span>
+                    <span class="icon-hit"><span class="ic s20" data-ic="delete"></span></span>
+                  </div>
+                  <div class="copy-grid tablet">
+                    <div class="copy-cell"><div class="cl">Estado</div><div class="cv">Nuevo</div></div>
+                    <div class="copy-cell"><div class="cl">Cantidad</div><div class="cv">1</div></div>
+                    <div class="copy-cell"><div class="cl">Pagado</div><div class="cv">€40,00</div></div>
+                    <div class="copy-cell"><div class="cl">Adquirido</div><div class="cv">1 de enero de 2025</div></div>
+                    <div class="copy-cell"><div class="cl">Ubicación</div><div class="cv">Álbum 1</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: la misma rejilla de 3 columnas de hoy, con la placa reducida y la tarjeta a todo el ancho.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VALUATION SERIES ============ -->
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">3 · Valoración · pestaña Series <span class="screen-tag">M7</span></h2>
+      <p class="screen-note">
+        El desglose de condiciones pasa a 2 columnas + «Sin valorar» a lo ancho en móvil, y a 3
+        columnas en tableta. La tabla conserva sus 7 columnas y se desplaza horizontalmente dentro
+        de la tarjeta en móvil (con degradado y barra fina como pista); en tableta 768 cabe entera.
+        El pie se apila en móvil. Sin paginador en móvil/tableta: la tabla suma el siguiente lote al
+        acercarse al final y muestra «Cargar más» / spinner al final de las filas; en escritorio se
+        conserva el paginador actual.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">tabla con scroll horizontal</span></div>
+        <div class="screen phone">
+          <header class="app-header h-phone">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <span class="header-btn"><span class="ic" data-ic="arrow_back"></span></span>
+            <div class="crumbs"><span class="crumb">Valoración</span></div>
+            <div class="header-actions"></div>
+          </header>
+          <div class="page-body">
+            <div class="pad-phone" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px">
+              <div class="back-link">‹ Volver a la colección</div>
+
+              <div class="band">
+                <div class="band-stats phone-top">
+                  <div class="ring-wrap">
+                    <svg viewBox="0 0 44 44">
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#f1f5f9" stroke-width="6"/>
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#5898d4" stroke-width="6" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="8.7" transform="rotate(-90 22 22)"/>
+                    </svg>
+                    <span class="ring-pct">92%</span>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Series</div>
+                    <div class="svalue">12</div>
+                    <div class="ssub">8 completas · 4 abiertas</div>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Sellos</div>
+                    <div class="svalue">48 / 52</div>
+                    <div class="ssub">4 por encontrar</div>
+                  </div>
+                </div>
+                <div class="hairline"></div>
+                <div class="band-stats phone-bottom">
+                  <div class="stat"><div class="lbl">Pagado</div><div class="svalue">€315,00</div><div class="ssub">&nbsp;</div></div>
+                  <div class="stat"><div class="lbl">Valor</div><div class="svalue">€1.234,56</div><div class="ssub">80 de 93 sellos valorados</div></div>
+                  <div class="stat"><div class="lbl">Diferencia</div><div class="svalue green">+€919,56</div><div class="ssub">valor − pagado</div></div>
+                </div>
+              </div>
+
+              <div class="val-head" style="gap:6px 8px">
+                <span class="lbl bold">Valoración</span>
+                <span class="pill amber">13 sin valorar</span>
+                <span class="val-hint" style="width:100%">precio de catálogo según el estado; la cantidad va incluida</span>
+              </div>
+
+              <div class="val-tabs">
+                <div class="val-tab active">Series <span class="count">12</span></div>
+                <div class="val-tab">Sellos <span class="count">93</span></div>
+              </div>
+
+              <div class="valuation-card">
+                <div class="val-breakdown phone">
+                  <div class="mini">
+                    <div class="lbl">Nuevo</div>
+                    <div class="mvalue">€980,00</div>
+                    <div class="mnote">45 sellos</div>
+                  </div>
+                  <div class="mini">
+                    <div class="lbl">Usado</div>
+                    <div class="mvalue">€254,56</div>
+                    <div class="mnote">35 sellos</div>
+                  </div>
+                  <div class="mini amber wide">
+                    <div class="lbl">Sin valorar</div>
+                    <div class="mvalue">—</div>
+                    <div class="mnote">13 sin estado · 5 sin precio</div>
+                  </div>
+                </div>
+
+                <div class="val-split">
+                  <span>12 series</span>
+                  <span>8 copias completas</span>
+                  <span>93 sellos</span>
+                  <span>4 sueltos</span>
+                  <span class="hint">ordenadas por valor</span>
+                </div>
+
+                <div class="table-scroll">
+                  <div class="vtable series">
+                    <div class="vthead">
+                      <div class="vcell label">Series</div>
+                      <div class="vcell label right">Copias</div>
+                      <div class="vcell label right">Sellos</div>
+                      <div class="vcell label right">Sueltos</div>
+                      <div class="vcell label right">Valor</div>
+                      <div class="vcell label right">Pagado</div>
+                      <div class="vcell label right">Diferencia</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">Efigie de Isabel II</div></div>
+                      <div class="vcell right">3</div>
+                      <div class="vcell right">5</div>
+                      <div class="vcell right">2</div>
+                      <div class="vcell right">€1.100,00</div>
+                      <div class="vcell right">€315,00</div>
+                      <div class="vcell right green">+€785,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">Exfilna 92</div></div>
+                      <div class="vcell right">2</div>
+                      <div class="vcell right">3</div>
+                      <div class="vcell right">0</div>
+                      <div class="vcell right">€45,00</div>
+                      <div class="vcell right">€12,00</div>
+                      <div class="vcell right green">+€33,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">Navidad 1987</div></div>
+                      <div class="vcell right">1</div>
+                      <div class="vcell right">4</div>
+                      <div class="vcell right">3</div>
+                      <div class="vcell right">€36,00</div>
+                      <div class="vcell right">€8,00</div>
+                      <div class="vcell right green">+€28,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">Uniformes militares</div></div>
+                      <div class="vcell right">1</div>
+                      <div class="vcell right">5</div>
+                      <div class="vcell right">4</div>
+                      <div class="vcell right">€28,00</div>
+                      <div class="vcell right">€6,00</div>
+                      <div class="vcell right green">+€22,00</div>
+                    </div>
+                  </div>
+                  <div class="fade-right"></div>
+                </div>
+                <div class="hscrollbar"><i></i></div>
+                <div class="scroll-hint">Desliza la tabla para ver todas las columnas →</div>
+
+                <div class="val-foot">
+                  <div class="foot-left">Copias = el mínimo de la serie; las copias sueltas se valoran una a una.</div>
+                  <div class="foot-right">80 de 93 sellos valorados</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">La tarjeta contiene la tabla con scroll horizontal y vertical propios; la página no hace scroll. Sin paginador: al final de las filas aparece el pie de carga.</p>
+        <div class="loadmore-sample">
+          <div class="ls-title">Pie de la tabla · al final del scroll (ejemplo con más lotes)</div>
+          <div class="loadmore-row">
+            <span class="loadmore-status">20 de 32 series</span>
+            <span class="btn btn-default touch">CARGAR MÁS</span>
+          </div>
+          <div class="loadmore-row centered">
+            <span class="spinner"></span>
+            <span class="loadmore-status">Cargando más…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">tabla completa, sin scroll horizontal</span></div>
+        <div class="screen tablet">
+          <header class="app-header h-tablet">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <div class="crumbs">
+              <span class="crumb link">Colecciones</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb link">Isabel II</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb">Valoración</span>
+            </div>
+            <div class="header-actions"></div>
+          </header>
+          <div class="page-body">
+            <div class="pad-tablet" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px">
+              <div class="back-link">‹ Volver a la colección</div>
+
+              <div class="band tablet">
+                <div class="band-stats tablet-top">
+                  <div class="ring-wrap tablet">
+                    <svg viewBox="0 0 44 44">
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#f1f5f9" stroke-width="6"/>
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#5898d4" stroke-width="6" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="8.7" transform="rotate(-90 22 22)"/>
+                    </svg>
+                    <span class="ring-pct">92%</span>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Series</div>
+                    <div class="svalue">12</div>
+                    <div class="ssub">8 completas · 4 abiertas</div>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Sellos</div>
+                    <div class="svalue">48 / 52</div>
+                    <div class="ssub">4 por encontrar</div>
+                  </div>
+                </div>
+                <div class="hairline"></div>
+                <div class="band-stats tablet-bottom">
+                  <div class="stat"><div class="lbl">Pagado</div><div class="svalue">€315,00</div><div class="ssub">&nbsp;</div></div>
+                  <div class="stat"><div class="lbl">Valor</div><div class="svalue">€1.234,56</div><div class="ssub">80 de 93 sellos valorados</div></div>
+                  <div class="stat"><div class="lbl">Diferencia</div><div class="svalue green">+€919,56</div><div class="ssub">valor − pagado</div></div>
+                </div>
+              </div>
+
+              <div class="val-head">
+                <span class="lbl bold">Valoración</span>
+                <span class="val-hint">precio de catálogo según el estado; la cantidad va incluida</span>
+                <span class="pill amber">13 sin valorar</span>
+              </div>
+
+              <div class="val-tabs">
+                <div class="val-tab active">Series <span class="count">12</span></div>
+                <div class="val-tab">Sellos <span class="count">93</span></div>
+              </div>
+
+              <div class="valuation-card tablet">
+                <div class="val-breakdown tablet">
+                  <div class="mini">
+                    <div class="lbl">Nuevo</div>
+                    <div class="mvalue">€980,00</div>
+                    <div class="mnote">45 sellos</div>
+                  </div>
+                  <div class="mini">
+                    <div class="lbl">Usado</div>
+                    <div class="mvalue">€254,56</div>
+                    <div class="mnote">35 sellos</div>
+                  </div>
+                  <div class="mini amber">
+                    <div class="lbl">Sin valorar</div>
+                    <div class="mvalue">—</div>
+                    <div class="mnote">13 sin estado · 5 sin precio</div>
+                  </div>
+                </div>
+
+                <div class="val-split">
+                  <span>12 series</span>
+                  <span>8 copias completas</span>
+                  <span>93 sellos</span>
+                  <span>4 sueltos</span>
+                  <span class="hint">ordenadas por valor</span>
+                </div>
+
+                <div class="table-scroll">
+                  <div class="vtable series">
+                    <div class="vthead">
+                      <div class="vcell label">Series</div>
+                      <div class="vcell label right">Copias</div>
+                      <div class="vcell label right">Sellos</div>
+                      <div class="vcell label right">Sueltos</div>
+                      <div class="vcell label right">Valor</div>
+                      <div class="vcell label right">Pagado</div>
+                      <div class="vcell label right">Diferencia</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">Efigie de Isabel II</div></div>
+                      <div class="vcell right">3</div>
+                      <div class="vcell right">5</div>
+                      <div class="vcell right">2</div>
+                      <div class="vcell right">€1.100,00</div>
+                      <div class="vcell right">€315,00</div>
+                      <div class="vcell right green">+€785,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">Exfilna 92</div></div>
+                      <div class="vcell right">2</div>
+                      <div class="vcell right">3</div>
+                      <div class="vcell right">0</div>
+                      <div class="vcell right">€45,00</div>
+                      <div class="vcell right">€12,00</div>
+                      <div class="vcell right green">+€33,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">Navidad 1987</div></div>
+                      <div class="vcell right">1</div>
+                      <div class="vcell right">4</div>
+                      <div class="vcell right">3</div>
+                      <div class="vcell right">€36,00</div>
+                      <div class="vcell right">€8,00</div>
+                      <div class="vcell right green">+€28,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">Uniformes militares</div></div>
+                      <div class="vcell right">1</div>
+                      <div class="vcell right">5</div>
+                      <div class="vcell right">4</div>
+                      <div class="vcell right">€28,00</div>
+                      <div class="vcell right">€6,00</div>
+                      <div class="vcell right green">+€22,00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="val-foot tablet">
+                  <div class="foot-left">Copias = el mínimo de la serie; las copias sueltas se valoran una a una.</div>
+                  <div class="foot-right">80 de 93 sellos valorados</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: banda en dos filas de tres columnas, desglose a tres columnas y la tabla completa en una línea por fila; sin paginador, la carga incremental es la misma que en móvil. El pie vuelve a ser una línea.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VALUATION STAMPS ============ -->
+  <section class="screen-block">
+    <div class="screen-head">
+      <h2 class="screen-title">4 · Valoración · pestaña Sellos <span class="screen-tag">M7</span></h2>
+      <p class="screen-note">
+        Misma cabecera y desglose; cambia la tabla de sellos (5 columnas, ancho mínimo ~560 px) y el
+        pie con los totales. En móvil se desplaza dentro de la tarjeta; en tableta cabe entera. La
+        carga incremental sustituye al paginador igual que en la pestaña de series.
+      </p>
+    </div>
+    <div class="devices">
+      <div class="device-col">
+        <div class="device-label">Móvil · 390 × 844 <span class="device-tag">tabla con scroll horizontal</span></div>
+        <div class="screen phone">
+          <header class="app-header h-phone">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <span class="header-btn"><span class="ic" data-ic="arrow_back"></span></span>
+            <div class="crumbs"><span class="crumb">Valoración</span></div>
+            <div class="header-actions"></div>
+          </header>
+          <div class="page-body">
+            <div class="pad-phone" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px">
+              <div class="back-link">‹ Volver a la colección</div>
+
+              <div class="band">
+                <div class="band-stats phone-top">
+                  <div class="ring-wrap">
+                    <svg viewBox="0 0 44 44">
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#f1f5f9" stroke-width="6"/>
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#5898d4" stroke-width="6" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="8.7" transform="rotate(-90 22 22)"/>
+                    </svg>
+                    <span class="ring-pct">92%</span>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Series</div>
+                    <div class="svalue">12</div>
+                    <div class="ssub">8 completas · 4 abiertas</div>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Sellos</div>
+                    <div class="svalue">48 / 52</div>
+                    <div class="ssub">4 por encontrar</div>
+                  </div>
+                </div>
+                <div class="hairline"></div>
+                <div class="band-stats phone-bottom">
+                  <div class="stat"><div class="lbl">Pagado</div><div class="svalue">€315,00</div><div class="ssub">&nbsp;</div></div>
+                  <div class="stat"><div class="lbl">Valor</div><div class="svalue">€1.234,56</div><div class="ssub">80 de 93 sellos valorados</div></div>
+                  <div class="stat"><div class="lbl">Diferencia</div><div class="svalue green">+€919,56</div><div class="ssub">valor − pagado</div></div>
+                </div>
+              </div>
+
+              <div class="val-head" style="gap:6px 8px">
+                <span class="lbl bold">Valoración</span>
+                <span class="pill amber">13 sin valorar</span>
+                <span class="val-hint" style="width:100%">precio de catálogo según el estado; la cantidad va incluida</span>
+              </div>
+
+              <div class="val-tabs">
+                <div class="val-tab">Series <span class="count">12</span></div>
+                <div class="val-tab active">Sellos <span class="count">93</span></div>
+              </div>
+
+              <div class="valuation-card">
+                <div class="val-breakdown phone">
+                  <div class="mini">
+                    <div class="lbl">Nuevo</div>
+                    <div class="mvalue">€980,00</div>
+                    <div class="mnote">45 sellos</div>
+                  </div>
+                  <div class="mini">
+                    <div class="lbl">Usado</div>
+                    <div class="mvalue">€254,56</div>
+                    <div class="mnote">35 sellos</div>
+                  </div>
+                  <div class="mini amber wide">
+                    <div class="lbl">Sin valorar</div>
+                    <div class="mvalue">—</div>
+                    <div class="mnote">13 sin estado · 5 sin precio</div>
+                  </div>
+                </div>
+
+                <div class="val-split">
+                  <span>12 series</span>
+                  <span>8 copias completas</span>
+                  <span>93 sellos</span>
+                  <span>4 sueltos</span>
+                  <span class="hint">Valorados de mayor a menor</span>
+                </div>
+
+                <div class="table-scroll">
+                  <div class="vtable stamps">
+                    <div class="vthead">
+                      <div class="vcell label">Sello</div>
+                      <div class="vcell label">Series</div>
+                      <div class="vcell label">Estado</div>
+                      <div class="vcell label right">Cantidad</div>
+                      <div class="vcell label right">Valor</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">6 cuartos</div></div>
+                      <div class="vcell"><div class="vname grey">Efigie de Isabel II</div></div>
+                      <div class="vcell">Nuevo</div>
+                      <div class="vcell right">1</div>
+                      <div class="vcell right">€25,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">12 cuartos</div></div>
+                      <div class="vcell"><div class="vname grey">Efigie de Isabel II</div></div>
+                      <div class="vcell">Usado</div>
+                      <div class="vcell right">2</div>
+                      <div class="vcell right">€16,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">2 pesetas</div></div>
+                      <div class="vcell"><div class="vname grey">Exfilna 92</div></div>
+                      <div class="vcell">Nuevo</div>
+                      <div class="vcell right">1</div>
+                      <div class="vcell right">€12,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">5 pesetas</div></div>
+                      <div class="vcell"><div class="vname grey">Uniformes militares</div></div>
+                      <div class="vcell">Nuevo</div>
+                      <div class="vcell right">3</div>
+                      <div class="vcell right">€18,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">1 peseta</div></div>
+                      <div class="vcell"><div class="vname grey">Navidad 1987</div></div>
+                      <div class="vcell amber">—</div>
+                      <div class="vcell right">2</div>
+                      <div class="vcell right grey">—</div>
+                    </div>
+                  </div>
+                  <div class="fade-right"></div>
+                </div>
+                <div class="hscrollbar"><i></i></div>
+                <div class="scroll-hint">Desliza la tabla para ver todas las columnas →</div>
+
+                <div class="val-foot">
+                  <div class="foot-left">Las copias sin estado nuevo/usado o sin precio de catálogo no suman.</div>
+                  <div class="foot-right">€1.234,56 de valor · €315,00 pagados · +€919,56.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Las filas sin estado/precio muestran «—» en ámbar y en gris; el pie con totales queda abajo. Al llegar al final de las 93 filas carga el siguiente lote.</p>
+        <div class="loadmore-sample">
+          <div class="ls-title">Pie de la tabla · al final del scroll</div>
+          <div class="loadmore-row">
+            <span class="loadmore-status">20 de 93 sellos</span>
+            <span class="btn btn-default touch">CARGAR MÁS</span>
+          </div>
+          <div class="loadmore-row centered">
+            <span class="spinner"></span>
+            <span class="loadmore-status">Cargando más…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="device-col">
+        <div class="device-label">Tableta · 768 × 1024 <span class="device-tag">tabla completa</span></div>
+        <div class="screen tablet">
+          <header class="app-header h-tablet">
+            <span class="header-btn"><span class="ic" data-ic="menu"></span></span>
+            <div class="crumbs">
+              <span class="crumb link">Colecciones</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb link">Isabel II</span>
+              <span class="crumb-sep">›</span>
+              <span class="crumb">Valoración</span>
+            </div>
+            <div class="header-actions"></div>
+          </header>
+          <div class="page-body">
+            <div class="pad-tablet" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px">
+              <div class="back-link">‹ Volver a la colección</div>
+
+              <div class="band tablet">
+                <div class="band-stats tablet-top">
+                  <div class="ring-wrap tablet">
+                    <svg viewBox="0 0 44 44">
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#f1f5f9" stroke-width="6"/>
+                      <circle cx="22" cy="22" r="18" fill="none" stroke="#5898d4" stroke-width="6" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="8.7" transform="rotate(-90 22 22)"/>
+                    </svg>
+                    <span class="ring-pct">92%</span>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Series</div>
+                    <div class="svalue">12</div>
+                    <div class="ssub">8 completas · 4 abiertas</div>
+                  </div>
+                  <div class="stat">
+                    <div class="lbl">Sellos</div>
+                    <div class="svalue">48 / 52</div>
+                    <div class="ssub">4 por encontrar</div>
+                  </div>
+                </div>
+                <div class="hairline"></div>
+                <div class="band-stats tablet-bottom">
+                  <div class="stat"><div class="lbl">Pagado</div><div class="svalue">€315,00</div><div class="ssub">&nbsp;</div></div>
+                  <div class="stat"><div class="lbl">Valor</div><div class="svalue">€1.234,56</div><div class="ssub">80 de 93 sellos valorados</div></div>
+                  <div class="stat"><div class="lbl">Diferencia</div><div class="svalue green">+€919,56</div><div class="ssub">valor − pagado</div></div>
+                </div>
+              </div>
+
+              <div class="val-head">
+                <span class="lbl bold">Valoración</span>
+                <span class="val-hint">precio de catálogo según el estado; la cantidad va incluida</span>
+                <span class="pill amber">13 sin valorar</span>
+              </div>
+
+              <div class="val-tabs">
+                <div class="val-tab">Series <span class="count">12</span></div>
+                <div class="val-tab active">Sellos <span class="count">93</span></div>
+              </div>
+
+              <div class="valuation-card tablet">
+                <div class="val-breakdown tablet">
+                  <div class="mini">
+                    <div class="lbl">Nuevo</div>
+                    <div class="mvalue">€980,00</div>
+                    <div class="mnote">45 sellos</div>
+                  </div>
+                  <div class="mini">
+                    <div class="lbl">Usado</div>
+                    <div class="mvalue">€254,56</div>
+                    <div class="mnote">35 sellos</div>
+                  </div>
+                  <div class="mini amber">
+                    <div class="lbl">Sin valorar</div>
+                    <div class="mvalue">—</div>
+                    <div class="mnote">13 sin estado · 5 sin precio</div>
+                  </div>
+                </div>
+
+                <div class="val-split">
+                  <span>12 series</span>
+                  <span>8 copias completas</span>
+                  <span>93 sellos</span>
+                  <span>4 sueltos</span>
+                  <span class="hint">Valorados de mayor a menor</span>
+                </div>
+
+                <div class="table-scroll">
+                  <div class="vtable stamps">
+                    <div class="vthead">
+                      <div class="vcell label">Sello</div>
+                      <div class="vcell label">Series</div>
+                      <div class="vcell label">Estado</div>
+                      <div class="vcell label right">Cantidad</div>
+                      <div class="vcell label right">Valor</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">6 cuartos</div></div>
+                      <div class="vcell"><div class="vname grey">Efigie de Isabel II</div></div>
+                      <div class="vcell">Nuevo</div>
+                      <div class="vcell right">1</div>
+                      <div class="vcell right">€25,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">12 cuartos</div></div>
+                      <div class="vcell"><div class="vname grey">Efigie de Isabel II</div></div>
+                      <div class="vcell">Usado</div>
+                      <div class="vcell right">2</div>
+                      <div class="vcell right">€16,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">2 pesetas</div></div>
+                      <div class="vcell"><div class="vname grey">Exfilna 92</div></div>
+                      <div class="vcell">Nuevo</div>
+                      <div class="vcell right">1</div>
+                      <div class="vcell right">€12,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">5 pesetas</div></div>
+                      <div class="vcell"><div class="vname grey">Uniformes militares</div></div>
+                      <div class="vcell">Nuevo</div>
+                      <div class="vcell right">3</div>
+                      <div class="vcell right">€18,00</div>
+                    </div>
+                    <div class="vrow">
+                      <div class="vcell"><div class="vname">1 peseta</div></div>
+                      <div class="vcell"><div class="vname grey">Navidad 1987</div></div>
+                      <div class="vcell amber">—</div>
+                      <div class="vcell right">2</div>
+                      <div class="vcell right grey">—</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="val-foot tablet">
+                  <div class="foot-left">Las copias sin estado nuevo/usado o sin precio de catálogo no suman.</div>
+                  <div class="foot-right">€1.234,56 de valor · €315,00 pagados · +€919,56.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap tablet-cap">Tableta: la tabla de sellos cabe completa; el total del pie queda a la derecha en la misma línea que la nota. Sin paginador: la carga incremental es la misma que en móvil.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="responsive-mockups.js"></script>
+</body>
+</html>

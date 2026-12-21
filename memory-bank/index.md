@@ -24,11 +24,13 @@ read this before writing anything.
 you need to choose a task.
 
 ### Plans
-Two are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
-drawer) and **`research-fdc-plan.md`** (D1–D5, first-day covers in DataDesk's research and the
-date-group fix; mockup in `mockups/datadesk-research-covers.html`). A new piece of work gets its
-plan here while it is being built; when it closes, the plan moves to `archive/` (the collection
-valuation closed on 2026-12-03, the stamps transfer and the valuation's two screens on 2026-12-04).
+Three are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
+drawer), **`research-fdc-plan.md`** (D1–D5, first-day covers in DataDesk's research and the
+date-group fix; mockup in `mockups/datadesk-research-covers.html`) and **`mobile-plan.md`**
+(responsive mobile/tablet support; mockups in `mockups/responsive-index.html`). A new piece of
+work gets its plan here while it is being built; when it closes, the plan moves to `archive/` (the
+collection valuation closed on 2026-12-03, the stamps transfer and the valuation's two screens on
+2026-12-04).
 
 ### `frontend-testing-patterns.md`
 How the frontend suite is written: mocking, fixtures, what can and cannot be built without a page.

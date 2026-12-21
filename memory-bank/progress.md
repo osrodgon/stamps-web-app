@@ -39,6 +39,9 @@ DataDesk is finished and in use except for the items below. Plan and its impleme
 
 ### Collections screens
 
+- [ ] **Collection card collage — more than 3 stamps** (mockups 2026-12-18): alternatives in
+      `memory-bank/mockups/collections-collage-alternatives.html` (3×3 overlapping strips,
+      2×4 mosaic, long 5-stamp strip, hero + 2×3). Awaiting the user's choice before building.
 - [ ] **B3b-2 — the three sizes the series screen still owes the design** (deferred 2026-11-27 on
       purpose, revisit with real data): a **numbered paginator** (`TablePagination` is the house
       one, only dressed as a card today), the `h1` at **26 px** instead of 24
@@ -135,6 +138,12 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Covers and proofs write Sin valor facial (2026-12-19)
+
+`RelatedSeriesOffers.payload` writes `Sin valor facial` for the stamps of a created first-day
+cover or proof series, since they genuinely have no face value; regular stamps without one keep
+`Falta valor facial`. 5 tests in `datadesk/tests/test_research.py` updated.
 
 ### Official proofs in research (2026-12-18)
 

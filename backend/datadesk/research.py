@@ -366,8 +366,11 @@ class SeriesMatch:
 #: The stamp type a cover's own series carries (a lookup row).
 COVER_STAMP_TYPE = "Sobre primer día de circulación"
 
-#: What the catalogue writes when a cover has no face value (128 rows say it).
+#: What the catalogue writes when a regular stamp has no face value (128 rows say it).
 NO_FACE_VALUE = "Falta valor facial"
+
+#: What a cover or proof writes: it genuinely has no face value.
+NO_FACE_VALUE_OFFER = "Sin valor facial"
 
 
 class RelatedSeriesOffers:
@@ -467,7 +470,7 @@ class RelatedSeriesOffers:
                 {
                     "name": row.get("stamp_name") or row["code"],
                     "fesofi_code": row["code"],
-                    "face_value": NO_FACE_VALUE,
+                    "face_value": NO_FACE_VALUE_OFFER,
                 }
                 for row in rows
             ],
