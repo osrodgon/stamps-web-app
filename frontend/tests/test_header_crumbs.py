@@ -1,12 +1,14 @@
 """Tests for the breadcrumb that lives in the header (plan D1)."""
 
 from typing import Callable, Optional
+from unittest.mock import MagicMock
 
 import flet as ft
 import pytest
 
 from components.buttons.link_button import LinkButton
 from components.layout.header_crumbs import LINK_COLOR, HeaderCrumbs
+from core.viewport import Viewport
 
 
 def back(event=None) -> None:
@@ -123,3 +125,88 @@ class TestTexts:
 
         assert len(crumbs.controls) == 1
         assert crumbs.text(0) == "Collections"
+
+
+class TestCompact:
+    """Below `md` only the current step and a back button are shown."""
+
+    @staticmethod
+    def crumbs(on_back=None, parts=None) -> HeaderCrumbs:
+        return HeaderCrumbs(
+            parts
+            or [
+                ("Collections", back),
+                ("Test", back),
+                ("Isabel II", None),
+            ],
+            on_back=on_back,
+        )
+
+    def test_below_md_shows_back_and_current_step(self) -> None:
+        crumbs = self.crumbs()
+        crumbs.apply_viewport(Viewport.from_width(390))
+
+        assert len(crumbs.controls) == 2
+        assert crumbs.controls[0].content.icon == ft.Icons.ARROW_BACK
+        assert crumbs._compact_label.value == "Isabel II"
+        assert crumbs._compact_label.size == HeaderCrumbs.COMPACT_SIZE
+        assert crumbs.spacing == HeaderCrumbs.COMPACT_SPACING
+        assert not any(
+            isinstance(control, ft.Text) and control.value == "›"
+            for control in crumbs.controls
+        )
+
+    def test_at_md_the_full_path_returns(self) -> None:
+        crumbs = self.crumbs()
+        crumbs.apply_viewport(Viewport.from_width(390))
+        crumbs.apply_viewport(Viewport.from_width(768))
+
+        assert len(crumbs.controls) == 5
+        assert crumbs._steps[2].value == "Isabel II"
+        assert crumbs.spacing == HeaderCrumbs.SPACING
+
+    def test_a_single_step_has_no_back_button(self) -> None:
+        crumbs = HeaderCrumbs([("Collections", None)])
+        crumbs.apply_viewport(Viewport.from_width(390))
+
+        assert len(crumbs.controls) == 1
+        assert crumbs._compact_label.value == "Collections"
+
+    def test_back_button_runs_the_nearest_parent_handler(self) -> None:
+        crumbs = self.crumbs()
+        crumbs.apply_viewport(Viewport.from_width(390))
+        handler = MagicMock()
+        crumbs._back_handler = handler
+
+        crumbs.controls[0].on_click(None)
+
+        handler.assert_called_once_with(None)
+
+    def test_explicit_on_back_overrides_the_derived_handler(self) -> None:
+        explicit = MagicMock()
+        crumbs = self.crumbs(on_back=explicit)
+        crumbs.apply_viewport(Viewport.from_width(390))
+
+        crumbs.controls[0].on_click(None)
+
+        explicit.assert_called_once_with(None)
+        assert crumbs._back_handler is explicit
+
+    def test_set_text_updates_the_compact_label(self) -> None:
+        crumbs = self.crumbs()
+        crumbs.apply_viewport(Viewport.from_width(390))
+
+        crumbs.set_text(2, "Escudo de España")
+
+        assert crumbs._compact_label.value == "Escudo de España"
+        assert crumbs._compact_label.tooltip == "Escudo de España"
+        assert crumbs.text(2) == "Escudo de España"
+        crumbs.set_compact(False)
+        assert crumbs._steps[2].value == "Escudo de España"
+
+    def test_a_long_current_step_is_one_line_with_ellipsis(self) -> None:
+        crumbs = self.crumbs()
+        crumbs.apply_viewport(Viewport.from_width(390))
+
+        assert crumbs._compact_label.max_lines == 1
+        assert crumbs._compact_label.overflow == ft.TextOverflow.ELLIPSIS

@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0 done 2026-12-21, M1 next.**
+for now on the Flet admin, D3–D10 yes); M0 and M1 done 2026-12-21, M2/M2b next.**
 
 ## 1. Scope
 
@@ -146,21 +146,32 @@ assumed unchanged. The admin `/stamps` is intentionally left out.
   handler kept across routes, fallback desktop). **Frontend 1.240 passed** on
   2026-12-21; desktop header 80 / padding 24 unchanged.
 
-### M1 — Shell: header, breadcrumb, drawer, page padding
+### M1 — Shell: header, breadcrumb, drawer, page padding — done 2026-12-21
 
-- `AppHeader` and `HeaderCrumbs`: compact mode below `md` (56 px header, smaller crumb
-  type, only current step plus a **back arrow** before it so going up does not depend on
-  the keyboard/browser; parent steps remain reachable via the existing links/buttons on
-  wider screens). Ensure right-side action icons stay visible at 360 px.
-- `AppDrawer`: responsive width; add a scrim control behind it on narrow screens; close
-  on scrim click and on navigation; keep desktop slide-over behavior.
-- `StandardPage`: padding 12 phone / 16 tablet / 24 desktop; header height 56 phone /
-  64 tablet / 80 desktop.
-- Apply to `collections`, `series`, `valuation`, `detail` pages; leave admin decision to
-  D2.
-- Tests: component structure at 360 and 1440; header fits without clipped controls;
-  drawer toggle/scrim callbacks. Screenshots at 360/768/1024/1440.
-- Done when: every authenticated screen has a usable header and drawer at 360 px.
+- `HeaderCrumbs`: full path on `md` and wider unchanged; below `md` compact row with the
+  current step at 16 px (single line, ellipsis) and an `ARROW_BACK` button running the
+  nearest earlier crumb handler (or an explicit `on_back`). Async handlers are scheduled;
+  `set_text` keeps the compact label in sync. `apply_viewport` toggles the modes.
+- `AppHeader`: compact side padding (8) below `md`, standard 10 otherwise; height still
+  comes from `StandardPage` (56 phone / 64 tablet / 80 desktop), and `StandardPage`
+  keeps the outer header bar in `_header_container` because pages replace `self.header`
+  with the inner `AppHeader`.
+- `AppDrawer`: width `min(300, width − 56)` below `md`, 300 otherwise; `scrim` control
+  shown only when open on a narrow viewport; `open`/`close`/`toggle`/`is_open`; scrim
+  click closes; menu item callbacks close the drawer first (event/no-arg handlers both
+  supported); logout closes it before routing. Wider screens keep the old slide-over
+  without scrim.
+- The four collection pages create the drawer with the viewport, insert
+  `drawer.scrim` in the main `Stack` before the drawer, set the initial crumbs/header
+  shell sizes, and override `on_viewport_changed` to reflow header, crumbs and drawer
+  on class changes. `menu_clicked` delegates to `drawer.toggle()`. Admin stays untouched
+  (D2).
+- Tests: `test_header_crumbs.py` (compact row, back handler, explicit override,
+  `set_text` sync, mode switch), `test_app_header.py` (padding), new
+  `test_app_drawer.py` (widths, scrim, toggle/click, item callbacks), new
+  `test_shell_responsive.py` (360/1440 shell for the four pages, resize desktop→phone→
+  desktop→tablet, 320 drawer width, menu/scrim/logout). **Frontend 1.287 passed**.
+  Desktop 80 px header / 24 padding unchanged.
 
 ### M2 — Auth screens (login is the first pain point on mobile)
 

@@ -48,6 +48,7 @@ from core.routing import RouteResolver
 from core.severity import Severity
 from core.translations import _, get_language
 from core.urls import URLs
+from core.viewport import Viewport
 from services.collection_service import CollectionService
 from services.collection_valuation_service import CollectionValuationService
 from settings import (
@@ -118,10 +119,15 @@ class CollectionValuationPage(StandardPage):
                 (_("collections.valuation"), None),
             ]
         )
+        self._crumbs.apply_viewport(self.viewport)
+        self.header.apply_viewport(self.viewport)
         self.header.add_left(menu)
         self.header.center_area.alignment = ft.MainAxisAlignment.START
         self.header.add_center(self._crumbs)
-        self.drawer = AppDrawer(on_logout=self.request_logout)
+        self.drawer = AppDrawer(
+            on_logout=self.request_logout,
+            viewport=self.viewport,
+        )
 
         self._loading = ft.ProgressBar(color=SKY_BLUE, visible=False)
         self._error_box = ft.Column(visible=False, tight=True)
@@ -172,11 +178,21 @@ class CollectionValuationPage(StandardPage):
         )
         self.register_content_area(self.content_area)
         self.main.content = ft.Stack(
-            controls=[self.content_area, self.drawer],
+            controls=[self.content_area, self.drawer.scrim, self.drawer],
             expand=True,
         )
         self.main_page.on_keyboard_event = self._on_key
         page.run_task(self.read_prefs)
+
+    def on_viewport_changed(self, viewport: Viewport) -> None:
+        """Reflow the shell when the layout class changes.
+
+        Args:
+            viewport: the new classified viewport.
+        """
+        self.header.apply_viewport(viewport)
+        self._crumbs.apply_viewport(viewport)
+        self.drawer.apply_viewport(viewport)
 
     # ------------------------------------------------------------------
     # Data
@@ -892,9 +908,6 @@ class CollectionValuationPage(StandardPage):
         await self.main_page.push_route(URLs.Frontend.login)
 
     async def menu_clicked(self, event: ft.ControlEvent) -> None:
-        """Open or close the drawer."""
-        if self.drawer.offset.x == 0:
-            self.drawer.offset = ft.Offset(-1, 0)
-        else:
-            self.drawer.offset = ft.Offset(0, 0)
-        self.drawer.update()
+        """Open or close the drawer, with its scrim on narrow screens."""
+        self.drawer.toggle()
+        self.main_page.update()

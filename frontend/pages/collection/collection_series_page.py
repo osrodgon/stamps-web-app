@@ -54,6 +54,7 @@ from components.templates.standard_page import StandardPage
 from core.severity import Severity
 from core.translations import _, get_language
 from core.urls import URLs
+from core.viewport import Viewport
 from services.catalogue_service import CatalogueService
 from services.collection_item_service import CollectionItemService
 from services.collection_service import CollectionService
@@ -137,6 +138,8 @@ class CollectionSeriesPage(StandardPage):
                 (CollectionNames.get(collection_id) or "", None),
             ]
         )
+        self._crumbs.apply_viewport(self.viewport)
+        self.header.apply_viewport(self.viewport)
         self.header.add_left(menu)
         # The path takes the middle, which is the space that stretches, so the
         # long names truncate instead of growing the bar.
@@ -163,7 +166,10 @@ class CollectionSeriesPage(StandardPage):
             )
         )
 
-        self.drawer = AppDrawer(on_logout=self.request_logout)
+        self.drawer = AppDrawer(
+            on_logout=self.request_logout,
+            viewport=self.viewport,
+        )
 
         self._name_field: TextField = TextField(
             label=_("collections.filter_series"),
@@ -288,11 +294,21 @@ class CollectionSeriesPage(StandardPage):
         self.register_content_area(self.content_area)
 
         self.main.content = ft.Stack(
-            controls=[self.content_area, self.drawer],
+            controls=[self.content_area, self.drawer.scrim, self.drawer],
             expand=True,
         )
 
         page.run_task(self.read_prefs)
+
+    def on_viewport_changed(self, viewport: Viewport) -> None:
+        """Reflow the shell when the layout class changes.
+
+        Args:
+            viewport: the new classified viewport.
+        """
+        self.header.apply_viewport(viewport)
+        self._crumbs.apply_viewport(viewport)
+        self.drawer.apply_viewport(viewport)
 
     # ------------------------------------------------------------------
     # Layout
@@ -886,9 +902,6 @@ class CollectionSeriesPage(StandardPage):
         await self.main_page.push_route(URLs.Frontend.login)
 
     async def menu_clicked(self, event: ft.ControlEvent) -> None:
-        """Open or close the drawer."""
-        if self.drawer.offset.x == 0:
-            self.drawer.offset = ft.Offset(-1, 0)
-        else:
-            self.drawer.offset = ft.Offset(0, 0)
-        self.drawer.update()
+        """Open or close the drawer, with its scrim on narrow screens."""
+        self.drawer.toggle()
+        self.main_page.update()

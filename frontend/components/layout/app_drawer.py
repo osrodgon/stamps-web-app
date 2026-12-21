@@ -4,13 +4,23 @@ Navigation drawer component for the application.
 This module provides a side drawer (navigation menu) that slides in from
 the left side of the screen. It displays user profile information,
 navigation menu items, and the organization logo.
+
+On narrow viewports (< 768 px, below `md`) the drawer is capped to
+`min(300, width - 56)` and gets a scrim behind it that closes the drawer when
+tapped. Wider viewports keep the existing slide-over behaviour.
 """
+
+from __future__ import annotations
+
+import inspect
+from typing import Callable, Optional
 
 import flet as ft
 
 from settings import ORG_LOGO
 from core.translations import _
-from components.constants import DRAWER_WIDTH, DRAWER_ANIMATION_DURATION
+from core.viewport import Breakpoints, Viewport
+from components.constants import DRAWER_ANIMATION_DURATION, DRAWER_WIDTH
 
 
 class AppDrawer(ft.Container):
@@ -22,6 +32,8 @@ class AppDrawer(ft.Container):
     - User profile section with name and email
     - Menu items (Profile, Settings, Logout)
     - Organization logo at the bottom
+    - A scrim control (for narrow viewports) that must be placed behind the
+      drawer in the page's stack
 
     The drawer animates in/out with a smooth slide transition and can be
     triggered by a menu button in the header.
@@ -29,17 +41,33 @@ class AppDrawer(ft.Container):
     Attributes:
         user_full_name (ft.Text): Display name of the logged-in user.
         user_email (ft.Text): Email address of the logged-in user.
+        scrim (ft.Container): Dismissing scrim for narrow viewports.
     """
 
     user_full_name: ft.Text
     user_email: ft.Text
+    scrim: ft.Container
+    #: Reserved gap left uncovered when the drawer covers a phone screen.
+    NARROW_GAP: int = 56
 
-    def __init__(self, on_logout=None, on_profile=None, on_settings=None):
+    def __init__(
+        self,
+        on_logout: Optional[Callable] = None,
+        on_profile: Optional[Callable] = None,
+        on_settings: Optional[Callable] = None,
+        viewport: Optional[Viewport] = None,
+    ) -> None:
         """
         Initialize the AppDrawer component.
 
         Sets up the drawer layout with profile header, menu items, and logo.
         Configures animation properties for smooth slide transitions.
+
+        Args:
+            on_logout: called when the logout item is clicked.
+            on_profile: called when the profile item is clicked.
+            on_settings: called when the settings item is clicked.
+            viewport: initial viewport classification; desktop by default.
         """
         super().__init__()
         self.width = DRAWER_WIDTH
@@ -53,6 +81,18 @@ class AppDrawer(ft.Container):
         self.offset = ft.Offset(-1, 0)
         self.animate_offset = ft.Animation(DRAWER_ANIMATION_DURATION, "decelerate")
         self.animate_size = ft.Animation(DRAWER_ANIMATION_DURATION, "decelerate")
+
+        #: Scrim sibling placed behind the drawer in the page Stack.
+        self.scrim = ft.Container(
+            left=0,
+            top=0,
+            right=0,
+            bottom=0,
+            bgcolor=ft.Colors.with_opacity(0.42, ft.Colors.BLACK),
+            visible=False,
+            on_click=self._on_scrim_click,
+        )
+        self._narrow: bool = False
 
         # 1. Profile Header Area
         self.user_full_name = ft.Text("Unknown", font_family="Roboto-Bold", size=18, color=ft.Colors.BLACK_87)
@@ -82,18 +122,18 @@ class AppDrawer(ft.Container):
                 ft.ListTile(
                     leading=ft.Icon(ft.Icons.PERSON, color=ft.Colors.BLACK_54),
                     title=ft.Text(_("profile.profile"), color=ft.Colors.BLACK_87),
-                    on_click=on_profile
+                    on_click=self._closing(on_profile),
                 ),
                 ft.ListTile(
                     leading=ft.Icon(ft.Icons.SETTINGS, color=ft.Colors.BLACK_54),
                     title=ft.Text(_("profile.settings"), color=ft.Colors.BLACK_87),
-                    on_click=on_settings
+                    on_click=self._closing(on_settings),
                 ),
                 ft.Divider(height=1, color=ft.Colors.BLACK_12),
                 ft.ListTile(
                     leading=ft.Icon(ft.Icons.LOGOUT, color=ft.Colors.RED_400),
                     title=ft.Text(_("auth.logout"), color=ft.Colors.RED_400),
-                    on_click=on_logout
+                    on_click=self._closing(on_logout),
                 ),
             ],
             expand=True,  # This takes up all available middle space
@@ -128,6 +168,101 @@ class AppDrawer(ft.Container):
             width=0,
             clip_behavior=ft.ClipBehavior.HARD_EDGE
         )
+        self.apply_viewport(viewport or Viewport.from_width(None))
+
+    # ------------------------------------------------------------------
+    # Viewport and window
+    # ------------------------------------------------------------------
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Resize the drawer and enable the scrim on narrow viewports.
+
+        Args:
+            viewport: the current viewport classification.
+        """
+        self._narrow = viewport.width < Breakpoints.MD
+        if self._narrow:
+            available = max(0, int(viewport.width) - self.NARROW_GAP)
+            self.width = min(DRAWER_WIDTH, available)
+        else:
+            self.width = DRAWER_WIDTH
+        self._sync_scrim()
+        self._refresh()
+
+    @property
+    def is_open(self) -> bool:
+        """Whether the drawer is currently slid in."""
+        return self.offset is not None and self.offset.x == 0
+
+    def open(self) -> None:
+        """Slide the drawer in and show the scrim on narrow viewports."""
+        self.offset = ft.Offset(0, 0)
+        self._sync_scrim()
+        self._refresh()
+
+    def close(self) -> None:
+        """Slide the drawer out and hide its scrim."""
+        self.offset = ft.Offset(-1, 0)
+        self._sync_scrim()
+        self._refresh()
+
+    def toggle(self) -> None:
+        """Open the drawer when closed and close it when open."""
+        if self.is_open:
+            self.close()
+        else:
+            self.open()
+
+    def _sync_scrim(self) -> None:
+        """Keep the scrim visible only while open on a narrow viewport."""
+        self.scrim.visible = self._narrow and self.is_open
+
+    def _on_scrim_click(self, event: ft.ControlEvent) -> None:
+        """Close the drawer when the scrim outside it is tapped."""
+        self.close()
+
+    def _refresh(self) -> None:
+        """Repaint the drawer and its scrim when they are mounted."""
+        for control in (self, self.scrim):
+            try:
+                control.update()
+            except RuntimeError:
+                pass
+
+    # ------------------------------------------------------------------
+    # Item callbacks
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _accepts_event(handler: Callable) -> bool:
+        """Whether a click handler accepts the Flet event argument."""
+        try:
+            parameters = inspect.signature(handler).parameters.values()
+        except (TypeError, ValueError):
+            return False
+        return any(
+            parameter.kind
+            in (
+                inspect.Parameter.POSITIONAL_ONLY,
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                inspect.Parameter.VAR_POSITIONAL,
+            )
+            for parameter in parameters
+        )
+
+    def _closing(self, handler: Optional[Callable]) -> Optional[Callable]:
+        """Wrap an item callback so choosing it closes the drawer first."""
+        if handler is None:
+            return None
+
+        def _clicked(event: ft.ControlEvent) -> None:
+            self.close()
+            if self._accepts_event(handler):
+                handler(event)
+            else:
+                handler()
+
+        return _clicked
 
     def update_data(self, first_name: str, last_name: str, email: str) -> None:
         """
@@ -141,5 +276,7 @@ class AppDrawer(ft.Container):
         self.user_full_name.value = f"{first_name} {last_name}"
         self.user_email.value = email
 
-        self.update()
-        
+        try:
+            self.update()
+        except RuntimeError:
+            pass

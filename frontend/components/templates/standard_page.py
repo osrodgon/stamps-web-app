@@ -76,6 +76,9 @@ class StandardPage(ft.View, BaseUI):
             height=height,
             expand=False,
         )
+        #: The outer header bar; pages replace ``self.header`` with the inner
+        #: AppHeader they pass to ``set_app_header``, so keep the bar here.
+        self._header_container: ft.Container = self.header
 
         # Main - expands to fill remaining space
         self.main = ft.Container(
@@ -149,10 +152,10 @@ class StandardPage(ft.View, BaseUI):
             if self._fixed_header_height is not None
             else self._header_height_for(viewport)
         )
-        if self.header.height != new_header_height:
-            self.header.height = new_header_height
-            if self.header.content is not None:
-                self.header.content.height = new_header_height
+        if self._header_container.height != new_header_height:
+            self._header_container.height = new_header_height
+            if self._header_container.content is not None:
+                self._header_container.content.height = new_header_height
         if self._content_area is not None:
             self._content_area.padding = self.content_padding
         self.on_viewport_changed(viewport)
@@ -180,8 +183,8 @@ class StandardPage(ft.View, BaseUI):
         Returns:
             The app_header that was set.
         """
-        app_header.height = self.header.height
-        self.header.content = app_header
+        app_header.height = self._header_container.height
+        self._header_container.content = app_header
         return app_header
 
     def show_loading(
@@ -214,7 +217,7 @@ class StandardPage(ft.View, BaseUI):
         Call this AFTER the page is fully initialized and after using
         add_left(), add_center(), or add_right() methods on the AppHeader.
         """
-        if self.header.content and self.page:
+        if self._header_container.content and self.page:
             self.page.update()
             
     def request_settings(self) -> None:
@@ -240,6 +243,10 @@ class StandardPage(ft.View, BaseUI):
         should trigger token invalidation on the backend.
         """
         self.log.debug("Logging out...")
+        drawer = getattr(self, "drawer", None)
+        close = getattr(drawer, "close", None)
+        if callable(close):
+            close()
         await self.main_page.push_route(URLs.Frontend.logout)
 
     def request_logout(self, e: ft.ControlEvent) -> None:
