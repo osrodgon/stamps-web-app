@@ -170,3 +170,103 @@ class TestOpenCollection(PageTest):
         await view._push_collection(5)
 
         page.push_route.assert_awaited_once_with("/collections/5")
+
+
+class TestResponsive:
+    """The overview keeps its responsive grid and scales each card."""
+
+    @staticmethod
+    def build(width: int, height: int = 800) -> tuple[CollectionsPage, MagicMock]:
+        page = MagicMock(spec=ft.Page)
+        page.width = width
+        page.height = height
+        page.route = "/collections"
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        return CollectionsPage(page, service=MagicMock()), page
+
+    @staticmethod
+    def row(name: str = "Isabel II") -> dict:
+        return {
+            "id": 1,
+            "name": name,
+            "series": 3,
+            "stamps": 9,
+            "total": 14,
+            "covers": [{"year": 1850, "code": "C0"}],
+        }
+
+    @staticmethod
+    def render(view: CollectionsPage, mocker, names: list[str]) -> None:
+        mocker.patch(
+            "pages.collection.collections_page._",
+            side_effect=lambda key, **values: key,
+        )
+        view._collections = [TestResponsive.row(name) for name in names]
+        with patch(
+            "components.collection.collection_card.os.path.exists",
+            return_value=True,
+        ):
+            view._render()
+
+    def test_phone_one_column_compact_cards(self, mocker) -> None:
+        view, _ = self.build(360, 800)
+
+        self.render(view, mocker, ["A", "B"])
+
+        assert view.content_area.padding == 12
+        assert view._grid.controls[0].col == CollectionsPage.GRID_COLUMNS
+        assert view._grid.controls[0]._cover_box.height == 190
+        assert view._grid.controls[0]._actions[0].width == 44
+
+    def test_tablet_cards_use_tablet_sizes(self, mocker) -> None:
+        view, _ = self.build(768, 1024)
+
+        self.render(view, mocker, ["A"])
+
+        assert view._grid.controls[0]._cover_box.height == 220
+        assert view._grid.controls[0].col == CollectionsPage.GRID_COLUMNS
+
+    def test_desktop_cards_are_unchanged(self, mocker) -> None:
+        view, _ = self.build(1440, 900)
+
+        self.render(view, mocker, ["A"])
+
+        assert view._grid.controls[0]._cover_box.height == 260
+        assert view._grid.controls[0]._actions[0].width == 24
+
+    def test_resize_reflows_cards_in_place(self, mocker) -> None:
+        view, page = self.build(1440, 900)
+        self.render(view, mocker, ["A", "B"])
+        cards = list(view._grid.controls)
+        page.update.reset_mock()
+
+        view.apply_viewport(768, 1024)
+
+        assert list(view._grid.controls) == cards
+        assert all(card._cover_box.height == 220 for card in cards)
+        page.update.assert_called_once()
+
+        view.apply_viewport(360, 800)
+        assert all(card._cover_box.height == 190 for card in cards)
+        assert all(card.col == CollectionsPage.GRID_COLUMNS for card in cards)
+
+        view.apply_viewport(1440, 900)
+        assert all(card._cover_box.height == 260 for card in cards)
+
+    def test_resize_without_cards_is_safe(self, mocker) -> None:
+        view, page = self.build(1440, 900)
+        mocker.patch(
+            "pages.collection.collections_page._",
+            side_effect=lambda key, **values: key,
+        )
+        view._collections = []
+        view._render()
+        page.update.reset_mock()
+
+        view.apply_viewport(360, 800)
+
+        assert view.content_area.padding == 12
+        page.update.assert_called_once()

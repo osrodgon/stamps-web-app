@@ -25,13 +25,16 @@ from components.constants import (
     CARD_BORDER_RADIUS,
     FONT_FAMILY_SMALL_CAPS,
     FONT_SIZE_DEFAULT,
+    ISSUE_ACTION_ICON_SIZE,
     SOFT_SHADOW_BLUR,
     SOFT_SHADOW_OPACITY,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
+    TOUCH_TARGET,
 )
 from components.table.column_def import fmt_number
 from core.translations import _
+from core.viewport import Viewport
 from settings import ASSETS_DIR, IMAGE_DIR, NO_STAMP
 
 
@@ -68,6 +71,15 @@ class CollectionCard(ft.Container):
     COVER_PADDING: int = 14
     COVER_TILE_HEIGHT: int = 244
     SINGLE_THUMBNAIL_HEIGHT: int = 124
+    #: Compact values: phone (xs) and tablet (sm-lg), desktop keeps the rest.
+    PHONE_COVER_HEIGHT: int = 190
+    TABLET_COVER_HEIGHT: int = 220
+    PHONE_COVER_CELL_HEIGHT: int = 150
+    TABLET_COVER_CELL_HEIGHT: int = 180
+    PHONE_ZOOM: float = 1.2
+    TABLET_ZOOM: float = 1.3
+    PHONE_SINGLE_THUMBNAIL_HEIGHT: int = 100
+    TABLET_SINGLE_THUMBNAIL_HEIGHT: int = 108
     BODY_SPACING: int = 4
     BODY_PADDING_H: int = 12
     BODY_PADDING_V: int = 14
@@ -80,6 +92,7 @@ class CollectionCard(ft.Container):
         on_open: Optional[Callable[[int], None]] = None,
         on_rename: Optional[Callable[[dict], None]] = None,
         on_delete: Optional[Callable[[dict], None]] = None,
+        viewport: Optional[Viewport] = None,
     ) -> None:
         super().__init__()
         self._data: dict = data
@@ -87,6 +100,10 @@ class CollectionCard(ft.Container):
         self._on_open: Optional[Callable[[int], None]] = on_open
         self._on_rename: Optional[Callable[[dict], None]] = on_rename
         self._on_delete: Optional[Callable[[dict], None]] = on_delete
+        self._zoom_factor: float = self.ZOOM
+        self._cover_cells: List[ft.Container] = []
+        self._pieces: List[Tuple[ft.Scale, float]] = []
+        self._single_image: Optional[ft.Image] = None
 
         # Exposed to the tests and to B3: what the card painted and what it says.
         self._images: List[ft.Image] = []
@@ -95,14 +112,17 @@ class CollectionCard(ft.Container):
         self._progress: ft.ProgressBar = ft.ProgressBar()
         self._actions: List[ActionIcon] = self._action_icons()
 
+        self._cover_box: ft.Container = self._cover()
+        self._body_box: ft.Container = self._body()
         self.content = ft.Column(
-            controls=[self._cover(), self._body()],
+            controls=[self._cover_box, self._body_box],
             spacing=0,
             tight=True,
             # The band of stamps fills the card's width; its three cells divide
             # it, so the stamps grow with the card and not with a fixed tile.
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
+        self.apply_viewport(viewport or Viewport.from_width(None))
         self.bgcolor = ft.Colors.WHITE
         self.border = ft.Border.all(1, ROW_BORDER)
         self.border_radius = CARD_BORDER_RADIUS
@@ -119,6 +139,52 @@ class CollectionCard(ft.Container):
         """Open the series of this collection."""
         if self._on_open is not None:
             self._on_open(int(self._data.get("id") or 0))
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Resize the cover band, cells, zoom and action targets.
+
+        Args:
+            viewport: the current viewport classification.
+        """
+        if viewport.is_phone:
+            band, cell, zoom, thumb = (
+                self.PHONE_COVER_HEIGHT,
+                self.PHONE_COVER_CELL_HEIGHT,
+                self.PHONE_ZOOM,
+                self.PHONE_SINGLE_THUMBNAIL_HEIGHT,
+            )
+        elif viewport.is_tablet:
+            band, cell, zoom, thumb = (
+                self.TABLET_COVER_HEIGHT,
+                self.TABLET_COVER_CELL_HEIGHT,
+                self.TABLET_ZOOM,
+                self.TABLET_SINGLE_THUMBNAIL_HEIGHT,
+            )
+        else:
+            band, cell, zoom, thumb = (
+                self.COVER_HEIGHT,
+                self.COVER_CELL_HEIGHT,
+                self.ZOOM,
+                self.SINGLE_THUMBNAIL_HEIGHT,
+            )
+        self._zoom_factor = zoom
+        self._cover_box.height = band
+        for cover_cell in self._cover_cells:
+            cover_cell.height = cell
+        for scale, aspect in self._pieces:
+            scale.scale = self._zoom(aspect, zoom)
+        if self._single_image is not None:
+            self._single_image.width = thumb
+            self._single_image.height = thumb
+        side = (
+            ISSUE_ACTION_ICON_SIZE
+            if viewport.is_desktop
+            else TOUCH_TARGET
+        )
+        for action in self._actions:
+            action.width = side
+            action.height = side
+            action.icon_size = ISSUE_ACTION_ICON_SIZE
 
     # ------------------------------------------------------------------
     # Cover
@@ -141,15 +207,15 @@ class CollectionCard(ft.Container):
         sources = self._existing_covers()
 
         if not sources:
+            self._single_image = self._image(
+                NO_STAMP, self.SINGLE_THUMBNAIL_HEIGHT, faded=True
+            )
             content: ft.Control = ft.Row(
-                controls=[
-                    self._image(
-                        NO_STAMP, self.SINGLE_THUMBNAIL_HEIGHT, faded=True
-                    )
-                ],
+                controls=[self._single_image],
                 alignment=ft.MainAxisAlignment.CENTER,
             )
         else:
+            self._single_image = None
             content = self._dropped(sources)
 
         return ft.Container(
@@ -210,13 +276,17 @@ class CollectionCard(ft.Container):
         )
         image = ft.Image(src=source, fit=ft.BoxFit.CONTAIN, expand=True)
         self._images.append(image)
-
-        return ft.Container(
+        scale = ft.Scale(
+            scale=self._zoom(aspect, self._zoom_factor),
+            alignment=align,
+        )
+        self._pieces.append((scale, aspect))
+        cell = ft.Container(
             content=ft.Container(
                 content=ft.Stack(controls=[shadow, image], expand=True),
                 # Scaling from the piece's outer edge: the growth goes inwards,
                 # so the three cover each other and never the card's border.
-                scale=ft.Scale(scale=self._zoom(aspect), alignment=align),
+                scale=scale,
             ),
             expand=1,
             height=self.COVER_CELL_HEIGHT,
@@ -226,17 +296,20 @@ class CollectionCard(ft.Container):
             # so the three read as dropped instead of lined up.
             margin=ft.Margin.only(top=down),
         )
+        self._cover_cells.append(cell)
+        return cell
 
     @classmethod
-    def _zoom(cls, aspect: float) -> float:
+    def _zoom(cls, aspect: float, base: Optional[float] = None) -> float:
         """How much the piece grows over its cell to overlap and keep its area.
 
         The square root of the ratio to the average stamp: two pieces of different
-        shapes then cover a similar surface, and `ZOOM` is what pushes each one over
-        the edge of its cell.
+        shapes then cover a similar surface, and the base zoom (``ZOOM`` by default)
+        is what pushes each one over the edge of its cell.
         """
         aspect = min(cls.MAX_ASPECT, max(cls.MIN_ASPECT, aspect))
-        return cls.ZOOM * (aspect / cls.DEFAULT_ASPECT) ** 0.5
+        factor = cls.ZOOM if base is None else base
+        return factor * (aspect / cls.DEFAULT_ASPECT) ** 0.5
 
     @classmethod
     def _aspect(cls, year: str, code: str) -> float:
