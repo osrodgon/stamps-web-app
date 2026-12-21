@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-21): **backend 2.335 · frontend 1.401**. The tree is uncommitted.
+Suites at the last run (2026-12-21): **backend 2.335 · frontend 1.419**. The tree is uncommitted.
 
 ---
 
@@ -20,7 +20,8 @@ Plan: `mobile-plan.md` (decisions D1–D10 confirmed 2026-12-21; D2: Flet admin 
 - [x] **M3 — Collections overview** (2026-12-21): `CollectionCard.apply_viewport` scales cover band (190 phone / 220 tablet / 260 desktop), cells (150/180/216), zoom (1.2/1.3/1.4), placeholder (100/108/124) and action hit targets (44 px on phone/tablet, 24 desktop); `CollectionsPage` creates cards with the viewport and reflows existing cards in place on resize; grid keeps its responsive column map. Frontend **1.354** green; checked in Chromium 390/768/1440 (1/2/4 columns).
 - [x] **M4 — Summary band, filters and valuation bar** (2026-12-21): band uses a 6-cell `ResponsiveRow` (4 cols phone/tablet, 2 desktop; hairlines hidden on wrapped rows; padding 12/20), filters use a `ResponsiveRow` with column spans (phone name/sort/chips full width, years 6+6; tablet one row + chips; desktop one row) and no fixed widths; valuation bar stacks on compact. Frontend **1.364** green; checked in Chromium 390/768/1440.
 - [x] **M5 — Series row + incremental loading** (2026-12-21): `IssueProgressCard.apply_viewport` stacks the row below `xl` (68/84 px thumbnail, full-width progress, figures below, 44 px bin; desktop row kept); `CollectionSeriesPage` replaces `TablePagination` on touch with 20-row batches on scroll (320 px threshold), `N de M series` + «Cargar más» fallback and spinner, generation guard, reset on filters, rows kept unkeyed because Flet 0.84 freezes rebuilt keyed controls (hover fixed), error keeps rows; `CollectionListState.loaded` and the detail `back` route preserve filters/loaded state on return. Frontend **1.401** green; checked in Chromium 360/390/768/1440.
-- [ ] **M6 — series detail single scroll**, **M7 — valuation incremental loading**; next M6.
+- [x] **M6 — Series detail screen** (2026-12-21): `IssueHeaderSection` stacks date/chip, tight wrapping badges and right-aligned actions on touch (44 px targets); `CollectionStampCard` scales plates (108/128/176), two-column phone copy grid with auto height and a reflowing six-field `ResponsiveRow` form preserving fields/values; compact `IssueSpecsGrid` two columns on phone; `CollectionIssuePage` makes `_detail_box` the single scroll below `xl` (header, specs, head, cards) and keeps desktop stamps-only scroll, scrolling to top on series change. Frontend **1.419** green; checked in Chromium 360/390/768/1440 including 360 edit/save.
+- [ ] **M7 — valuation incremental loading**; next M7.
 - [ ] **M8 — Add stamps dialog**, **M9 — remaining dialogs**, **M10 — touch polish**, **M11 — close-out**.
 
 ### DataDesk (`backend/datadesk/`)

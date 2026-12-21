@@ -11,9 +11,11 @@ import flet as ft
 import pytest
 
 from components.collection.collection_stamp_card import CollectionStampCard
+from components.constants import TOUCH_TARGET
 from components.form.dropdown import Dropdown as HouseDropdown
 from components.form.text_field import TextField as HouseTextField
 from core.translations import _
+from core.viewport import Viewport
 from settings import NO_STAMP
 
 
@@ -85,7 +87,13 @@ class Cards:
         return page
 
     @classmethod
-    def build(cls, item: dict = None, stamp: dict = None, **callbacks) -> CollectionStampCard:
+    def build(
+        cls,
+        item: dict = None,
+        stamp: dict = None,
+        viewport: Viewport = None,
+        **callbacks,
+    ) -> CollectionStampCard:
         """A card with the callbacks the test needs."""
         return CollectionStampCard(
             cls.page(),
@@ -93,6 +101,7 @@ class Cards:
             "en",
             condition_types=[{"id": 1, "name": "Mint"}, {"id": 2, "name": "Used"}],
             locations=[{"id": 2, "name": "Album 1"}],
+            viewport=viewport,
             **callbacks,
         )
 
@@ -582,3 +591,162 @@ class TestWrites:
 
         assert len(card._page.overlay) == 1
         assert card._confirm_dialog.open is True
+
+
+class TestResponsiveCard:
+    """M6: compact plate, copy grid and reflowing form."""
+
+    @staticmethod
+    def viewport(width: int) -> Viewport:
+        return Viewport.from_width(width, 900)
+
+    def test_phone_uses_the_small_plate_and_auto_copy_height(self) -> None:
+        card = Cards.build(Cards.ITEM, viewport=self.viewport(390))
+
+        assert card._compact is True
+        assert card._plate.width == CollectionStampCard.PHONE_PLATE_SIZE == 108
+        assert card._image.width == 100
+        assert card._copy_box.height is None
+        assert card.padding.left == 12
+        assert card.padding.top == 12
+
+    def test_tablet_uses_the_middle_plate_and_auto_copy_height(self) -> None:
+        card = Cards.build(Cards.ITEM, viewport=self.viewport(768))
+
+        assert card._plate.width == CollectionStampCard.TABLET_PLATE_SIZE == 128
+        assert card._image.width == 120
+        assert card._copy_box.height is None
+
+    def test_phone_copy_grid_is_two_columns_with_full_location(self) -> None:
+        card = Cards.build(Cards.ITEM, viewport=self.viewport(390))
+
+        grid = next(
+            control
+            for control in card._copy_box.content.controls
+            if isinstance(control, ft.ResponsiveRow)
+        )
+
+        assert len(grid.controls) == 5
+        assert [cell.col for cell in grid.controls] == [
+            {"xs": 6},
+            {"xs": 6},
+            {"xs": 6},
+            {"xs": 6},
+            {"xs": 12},
+        ]
+        assert all(cell.expand is False for cell in grid.controls)
+
+    def test_tablet_keeps_the_five_copy_values_in_one_row(self) -> None:
+        card = Cards.build(Cards.ITEM, viewport=self.viewport(768))
+
+        row = next(
+            control
+            for control in card._copy_box.content.controls
+            if isinstance(control, ft.Row)
+            and control.controls
+            and all(isinstance(cell, ft.Column) for cell in control.controls)
+        )
+
+        assert len(row.controls) == 5
+        assert all(cell.expand is True for cell in row.controls)
+
+    def test_compact_action_icons_get_touch_targets(self) -> None:
+        card = Cards.build(Cards.ITEM, viewport=self.viewport(390))
+
+        icons = [
+            control
+            for control in Texts.walk(card._copy_box)
+            if isinstance(control, ft.IconButton)
+        ]
+
+        assert icons
+        assert all(icon.width == TOUCH_TARGET for icon in icons)
+        assert all(icon.height == TOUCH_TARGET for icon in icons)
+
+    def test_resizing_display_reflows_in_place(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        card.apply_viewport(self.viewport(390))
+        phone_grid = card._copy_box.content.controls[1]
+        assert card._plate.width == 108
+        assert isinstance(phone_grid, ft.ResponsiveRow)
+        assert card._copy_box.height is None
+
+        card.apply_viewport(self.viewport(1440))
+        desktop_grid = card._copy_box.content.controls[1]
+        assert card._plate.width == CollectionStampCard.PLATE_SIZE
+        assert card._image.width == CollectionStampCard.PLATE_SIZE - 8
+        assert isinstance(desktop_grid, ft.Row)
+        assert card._copy_box.height == CollectionStampCard.COPY_HEIGHT
+        assert all(
+            icon.width == 24 for icon in Texts.walk(card._copy_box)
+            if isinstance(icon, ft.IconButton)
+        )
+
+    def test_form_is_a_responsive_grid_with_field_columns(self) -> None:
+        card = Cards.build(Cards.ITEM, viewport=self.viewport(390))
+        card._start_edit(None)
+
+        grid = card._form_grid
+
+        assert isinstance(grid, ft.ResponsiveRow)
+        assert grid.controls == [
+            card._condition,
+            card._quantity,
+            card._paid,
+            card._date,
+            card._location,
+            card._note,
+        ]
+        assert card._condition.col == CollectionStampCard.FORM_COLUMNS["condition"]
+        assert card._quantity.col == CollectionStampCard.FORM_COLUMNS["quantity"]
+        assert card._paid.col == CollectionStampCard.FORM_COLUMNS["paid"]
+        assert card._date.col == CollectionStampCard.FORM_COLUMNS["date"]
+        assert card._location.col == CollectionStampCard.FORM_COLUMNS["location"]
+        assert card._note.col == CollectionStampCard.FORM_COLUMNS["note"]
+
+    def test_resize_while_editing_keeps_the_fields_and_values(self) -> None:
+        card = Cards.build(Cards.ITEM, viewport=self.viewport(390))
+        card._start_edit(None)
+        card._quantity.value = "7"
+        card._note.value = "Kept while resizing"
+        fields = (
+            card._condition,
+            card._quantity,
+            card._paid,
+            card._date,
+            card._location,
+            card._note,
+        )
+        grid = card._form_grid
+
+        card.apply_viewport(self.viewport(768))
+
+        assert card._editing is True
+        assert card._form_grid is grid
+        assert (
+            card._condition,
+            card._quantity,
+            card._paid,
+            card._date,
+            card._location,
+            card._note,
+        ) == fields
+        assert card._quantity.value == "7"
+        assert card._note.value == "Kept while resizing"
+        assert card._copy_box.content is not None
+        assert card._copy_box.height is None
+        assert card._plate.width == 128
+        assert all(
+            icon.width == TOUCH_TARGET
+            for icon in Texts.walk(card._copy_box)
+            if isinstance(icon, ft.IconButton)
+        )
+
+        card.apply_viewport(self.viewport(1440))
+
+        assert card._editing is True
+        assert card._form_grid is grid
+        assert card._quantity.value == "7"
+        assert card._copy_box.height is None
+        assert card._plate.width == 176

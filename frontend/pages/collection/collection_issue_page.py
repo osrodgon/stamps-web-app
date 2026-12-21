@@ -34,7 +34,9 @@ from components.constants import (
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
+    ISSUE_ACTION_ICON_SIZE,
     PAGE_SCROLL_GUTTER,
+    TOUCH_TARGET,
 )
 from components.layout.app_drawer import AppDrawer
 from components.collection.remove_series_dialog import RemoveSeriesDialog
@@ -101,6 +103,10 @@ class CollectionIssuePage(StandardPage):
         self._condition_types: list = []
         self._locations: list = []
         self._cards: list[CollectionStampCard] = []
+        self._compact: bool = not self.viewport.is_desktop
+        self._header_section: Optional[IssueHeaderSection] = None
+        self._specs_grid: Optional[IssueSpecsGrid] = None
+        self._stamps_head_box: Optional[ft.Container] = None
         self._lang: str = get_language()
         #: How many copies of the series the collection holds, for the question.
         self._owned_copies: int = 0
@@ -159,6 +165,7 @@ class CollectionIssuePage(StandardPage):
             hover_color=ft.Colors.RED_700,
             on_click=self._ask_remove_series,
         )
+        self._readonly_badge: ft.Container = self._badge()
         self._loading: ft.ProgressBar = ft.ProgressBar(color=SKY_BLUE, visible=False)
         self._error_text: ft.Text = ft.Text(
             _("collections.load_failed"), size=FONT_SIZE_DEFAULT, color=GREY_700
@@ -203,6 +210,8 @@ class CollectionIssuePage(StandardPage):
             expand=True,
             opacity=0.0,
             animate_opacity=180,
+            scroll=ft.ScrollMode.ADAPTIVE if self._compact else None,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
 
         self.content_area = ft.Container(
@@ -223,11 +232,11 @@ class CollectionIssuePage(StandardPage):
             controls=[self.content_area, self.drawer.scrim, self.drawer],
             expand=True,
         )
-
+        self._apply_action_sizes(self.viewport)
         page.run_task(self.read_prefs)
 
     def on_viewport_changed(self, viewport: Viewport) -> None:
-        """Reflow the shell when the layout class changes.
+        """Reflow the shell and the detail when the layout class changes.
 
         Args:
             viewport: the new classified viewport.
@@ -235,21 +244,65 @@ class CollectionIssuePage(StandardPage):
         self.header.apply_viewport(viewport)
         self._crumbs.apply_viewport(viewport)
         self.drawer.apply_viewport(viewport)
+        self._apply_action_sizes(viewport)
+        if self._header_section is not None:
+            self._header_section.apply_viewport(viewport)
+        for card in self._cards:
+            card.apply_viewport(viewport)
+        self._apply_detail_layout(viewport)
+
+    def _apply_action_sizes(self, viewport: Viewport) -> None:
+        """Give the series actions touch targets on phones/tablets."""
+        compact = not viewport.is_desktop
+        for button in (self._previous_button, self._next_button):
+            button.width = TOUCH_TARGET if compact else None
+            button.height = TOUCH_TARGET if compact else None
+        self._remove_button.width = (
+            TOUCH_TARGET if compact else ISSUE_ACTION_ICON_SIZE
+        )
+        self._remove_button.height = (
+            TOUCH_TARGET if compact else ISSUE_ACTION_ICON_SIZE
+        )
+        self._remove_button.icon_size = ISSUE_ACTION_ICON_SIZE
+
+    def _apply_detail_layout(self, viewport: Optional[Viewport] = None) -> None:
+        """Use one detail scroll on touch and only the stamps list on desktop."""
+        current = viewport or self.viewport
+        self._compact = not current.is_desktop
+        self._detail_box.scroll = (
+            ft.ScrollMode.ADAPTIVE if self._compact else None
+        )
+        if (
+            self._header_section is None
+            or self._specs_grid is None
+            or self._stamps_head_box is None
+        ):
+            return
+        if self._compact:
+            self._stamps_list.controls = []
+            self._detail_box.controls = [
+                self._header_section,
+                self._specs_grid,
+                self._stamps_head_box,
+                self._empty_text,
+                self._cards_row,
+            ]
+            return
+        self._stamps_list.controls = [self._empty_text, self._cards_row]
+        self._detail_box.controls = [
+            self._header_section,
+            self._specs_grid,
+            self._stamps_head_box,
+            self._stamps_list,
+        ]
 
     # ------------------------------------------------------------------
     # Layout
     # ------------------------------------------------------------------
 
-    def _actions(self) -> list:
-        """The chip that says it is the catalogue, then the series' actions.
-
-        They share the date line (plan D2b, variant C): the chip is pushed to the
-        right and the arrows, the counter and the bin follow it, so the page keeps
-        the height the old title row took.
-        """
+    def _action_controls(self) -> list:
+        """The arrows, the counter and the bin, in their reading order."""
         return [
-            ft.Container(expand=True),
-            self._badge(),
             self._previous_button,
             self._position_text,
             self._next_button,
@@ -293,6 +346,8 @@ class CollectionIssuePage(StandardPage):
                     self._summary_text,
                 ],
                 spacing=12,
+                run_spacing=4,
+                wrap=True,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
         )
@@ -452,19 +507,19 @@ class CollectionIssuePage(StandardPage):
         ]
         self._cards_row.controls = self._cards
         self._empty_text.visible = not stamps
-        self._detail_box.controls = [
-            IssueHeaderSection(
-                issue,
-                self._lang,
-                hide_action_icons=True,
-                subtitle_trailing=self._actions(),
-                badges_in_subtitle=True,
-                hide_name=True,
-            ),
-            IssueSpecsGrid(issue, compact=True),
-            self._stamps_head(),
-            self._stamps_list,
-        ]
+        self._header_section = IssueHeaderSection(
+            issue,
+            self._lang,
+            hide_action_icons=True,
+            subtitle_trailing=[self._readonly_badge],
+            subtitle_actions=self._action_controls(),
+            badges_in_subtitle=True,
+            hide_name=True,
+            viewport=self.viewport,
+        )
+        self._specs_grid = IssueSpecsGrid(issue, compact=True)
+        self._stamps_head_box = self._stamps_head()
+        self._apply_detail_layout()
         # A cold load arrives from a blank body, so the series is painted once at
         # zero and then fades in; a move between series arrives faded to 0.5 and
         # only comes back up (the rule the series list follows, see
@@ -495,6 +550,7 @@ class CollectionIssuePage(StandardPage):
             on_add=self._add_item,
             on_remove=self._remove_item,
             on_changed=self._refresh_summary,
+            viewport=self.viewport,
         )
         card.col = {
             ft.ResponsiveRowBreakpoint.XS: 12,
@@ -632,13 +688,16 @@ class CollectionIssuePage(StandardPage):
             await self._scroll_stamps_to_top()
 
     async def _scroll_stamps_to_top(self) -> None:
-        """Start the new series at its first stamp.
+        """Start the new series at the top of its scroll area.
 
-        The scroll goes to the control, and a view that is not the page's own
-        has nothing to scroll: Flet raises and there is no position to reset.
+        Desktop scrolls only the stamps list; phones/tablets scroll the whole
+        detail back to the series header. The scroll goes to the control, and a
+        view that is not the page's own has nothing to scroll: Flet raises and
+        there is no position to reset.
         """
+        target = self._detail_box if self._compact else self._stamps_list
         try:
-            await self._stamps_list.scroll_to(offset=0)
+            await target.scroll_to(offset=0)
         except RuntimeError:
             return
 
