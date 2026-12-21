@@ -11,7 +11,9 @@ import flet as ft
 
 from components.collection.issue_progress_card import IssueProgressCard
 from components.colors import AMBER_BG, AMBER_INK, BG_ALT, MINT_BG, MINT_INK
+from components.constants import TOUCH_TARGET
 from core.translations import _
+from core.viewport import Viewport
 from components.table.column_def import fmt_currency
 from settings import NO_STAMP
 
@@ -260,3 +262,81 @@ class TestHover:
         assert hovered_color == BG_ALT
         assert row.bgcolor == ft.Colors.WHITE
         assert row.shadow.blur_radius == base
+
+
+class TestResponsiveLayout:
+    """Phones and tablets stack the row; desktop keeps the original columns."""
+
+    @staticmethod
+    def compact_row(width: float, with_bin: bool = True) -> IssueProgressCard:
+        row = IssueProgressCard(
+            Rows.data(),
+            "en",
+            on_open=lambda _id: None,
+            on_remove=(lambda _row: None) if with_bin else None,
+        )
+        row.apply_viewport(Viewport.from_width(width, 800))
+        return row
+
+    def test_phone_uses_the_compact_column(self) -> None:
+        row = self.compact_row(390)
+
+        assert isinstance(row._open_area.content, ft.Column)
+        assert row._thumbnail_box.width == IssueProgressCard.PHONE_THUMBNAIL_SIZE
+        assert row._image.width == IssueProgressCard.PHONE_THUMBNAIL_SIZE - 8
+        assert row._progress_box.width is None
+        assert row._open_area.content.controls[0].controls == [
+            row._thumbnail_box,
+            row._identity_box,
+        ]
+        assert row._figures_row.controls[0].horizontal_alignment == (
+            ft.CrossAxisAlignment.START
+        )
+
+    def test_tablet_uses_the_middle_thumbnail(self) -> None:
+        row = self.compact_row(768)
+
+        assert isinstance(row._open_area.content, ft.Column)
+        assert row._thumbnail_box.width == IssueProgressCard.TABLET_THUMBNAIL_SIZE
+        assert row._image.width == IssueProgressCard.TABLET_THUMBNAIL_SIZE - 8
+
+    def test_compact_bin_takes_the_touch_target(self) -> None:
+        row = self.compact_row(390)
+
+        assert row._remove_icon is not None
+        assert row._remove_icon.width == TOUCH_TARGET
+        assert row._remove_icon.height == TOUCH_TARGET
+
+    def test_desktop_keeps_the_original_row(self) -> None:
+        row = self.compact_row(1440)
+
+        assert isinstance(row._open_area.content, ft.Row)
+        assert row._thumbnail_box.width == IssueProgressCard.THUMBNAIL_SIZE
+        assert row._image.width == IssueProgressCard.THUMBNAIL_SIZE - 8
+        assert row._progress_box.width == IssueProgressCard.PROGRESS_WIDTH
+        assert row._figures_row.controls[0].horizontal_alignment == (
+            ft.CrossAxisAlignment.END
+        )
+        assert row._remove_icon is not None
+        assert row._remove_icon.width == 24
+
+    def test_it_can_be_built_directly_for_a_viewport(self) -> None:
+        row = IssueProgressCard(
+            Rows.data(),
+            "en",
+            viewport=Viewport.from_width(390, 800),
+        )
+
+        assert isinstance(row._open_area.content, ft.Column)
+        assert row._thumbnail_box.width == IssueProgressCard.PHONE_THUMBNAIL_SIZE
+
+    def test_changing_viewport_reflows_in_place(self) -> None:
+        row = self.compact_row(390, with_bin=False)
+
+        row.apply_viewport(Viewport.from_width(1440, 900))
+        assert isinstance(row._open_area.content, ft.Row)
+        assert row._progress_box.width == IssueProgressCard.PROGRESS_WIDTH
+
+        row.apply_viewport(Viewport.from_width(390, 800))
+        assert isinstance(row._open_area.content, ft.Column)
+        assert row._progress_box.width is None

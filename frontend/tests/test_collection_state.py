@@ -23,6 +23,22 @@ class TestCollectionListState:
         assert state.page == 2
         assert state.size == 30
 
+    def test_loaded_rows_travel_in_the_query(self) -> None:
+        state = CollectionListState.from_query({"loaded": "40"})
+
+        assert state.loaded == 40
+        assert state.query()["loaded"] == 40
+
+    def test_loaded_rows_stay_out_when_zero(self) -> None:
+        state = CollectionListState.from_query({})
+
+        assert state.loaded == 0
+        assert "loaded" not in state.query()
+
+    def test_invalid_loaded_rows_fall_back_to_zero(self) -> None:
+        assert CollectionListState.from_query({"loaded": "abc"}).loaded == 0
+        assert CollectionListState.from_query({"loaded": "-5"}).loaded == 0
+
     def test_it_uses_the_defaults_when_absent(self) -> None:
         state = CollectionListState.from_query({})
 
