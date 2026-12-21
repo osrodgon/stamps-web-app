@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0 and M1 done 2026-12-21, M2/M2b next.**
+for now on the Flet admin, D3–D10 yes); M0–M2 done 2026-12-21, M2b next.**
 
 ## 1. Scope
 
@@ -173,7 +173,7 @@ assumed unchanged. The admin `/stamps` is intentionally left out.
   desktop→tablet, 320 drawer width, menu/scrim/logout). **Frontend 1.287 passed**.
   Desktop 80 px header / 24 padding unchanged.
 
-### M2 — Auth screens (login is the first pain point on mobile)
+### M2 — Auth screens (login is the first pain point on mobile) — done 2026-12-21
 
 Diagnosis of the current login screen (2026-12-21):
 
@@ -229,6 +229,17 @@ Fix plan:
    tappable.
 - Done when: login and signup are fully usable on a phone (portrait and landscape) with
   the keyboard open, without horizontal scroll or overlapping brand.
+- Implemented: `components/auth/auth_layout.py` (`AuthLayout`: background in a Stack, a
+  centred bounded scroll column with the card, brand in flow on phones/tablets, desktop
+  keeps the pinned brand); `LoginCard`/`SignupCard` bounded width (420 desktop / 380
+  compact, minus 16 px margins), direct column fields with `expand=False` and stretch,
+  no intrinsic width / `no_wrap`, wrapped sign-up prompt, input hints, touch-height
+  buttons, stacked names/buttons below `sm`, `apply_viewport`, `set_busy`; `Brand` gains
+  `in_flow` and `apply_viewport` (28/34/48 px title, short lines, scaled subtitle);
+  `LoginPage`/`SignupPage` use `AuthLayout`, expose `apply_viewport` and reset busy
+  around their requests; language button is 44 px high. Frontend **1.334** green; login
+  and signup checked in Chromium at 390×844, 768×1024, 1440×900 and 390×520 (no
+  errors, fields/buttons/brand fit and scroll).
 
 ### M2b — 404 page (`pages/common/not_found_page.py`)
 

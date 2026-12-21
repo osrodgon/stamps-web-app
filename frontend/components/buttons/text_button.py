@@ -19,7 +19,15 @@ class TextButton(ft.TextButton):
         (Inherited from ft.TextButton)
     """
 
-    def __init__(self, text, on_click=None, data=None, size=FONT_SIZE_SMALL_HEADING, font_family="Roboto"):
+    def __init__(
+        self,
+        text: str,
+        on_click=None,
+        data=None,
+        size: int = FONT_SIZE_SMALL_HEADING,
+        font_family: str = "Roboto",
+        height: int | None = None,
+    ) -> None:
         """
         Initializes a TextButton with the specified text and styling.
 
@@ -47,3 +55,5 @@ class TextButton(ft.TextButton):
         )
         self.on_click = on_click
         self.data = data
+        if height is not None:
+            self.height = height
