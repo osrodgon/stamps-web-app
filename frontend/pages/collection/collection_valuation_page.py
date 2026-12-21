@@ -32,8 +32,6 @@ from components.constants import (
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
-    HEADER_HEIGHT,
-    PAGE_PADDING,
     PAGE_SCROLL_GUTTER,
 )
 from components.layout.app_drawer import AppDrawer
@@ -84,7 +82,7 @@ class CollectionValuationPage(StandardPage):
         collection_service: Optional[CollectionService] = None,
         valuation_service: Optional[CollectionValuationService] = None,
     ) -> None:
-        super().__init__(page=page, header_height=HEADER_HEIGHT)
+        super().__init__(page=page)
         self._collection_id = collection_id
         self._mode = mode if mode in self.MODES else "series"
         self._collection_service = collection_service
@@ -170,9 +168,9 @@ class CollectionValuationPage(StandardPage):
         )
         self.content_area = ft.Container(
             expand=True,
-            padding=PAGE_PADDING,
             content=self._content,
         )
+        self.register_content_area(self.content_area)
         self.main.content = ft.Stack(
             controls=[self.content_area, self.drawer],
             expand=True,

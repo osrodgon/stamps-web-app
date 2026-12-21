@@ -3,11 +3,22 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-17): **backend 2.335 · frontend 1.195**. The tree is uncommitted.
+Suites at the last run (2026-12-21): **backend 2.335 · frontend 1.240**. The tree is uncommitted.
 
 ---
 
 ## Pending
+
+### Mobile and tablet responsive frontend
+
+Plan: `mobile-plan.md` (decisions D1–D10 confirmed 2026-12-21; D2: Flet admin `/stamps` untouched for now). Mockups: `mockups/responsive-index.html`.
+
+- [x] **M0 — Responsive foundation** (2026-12-21): `core/viewport.py` (`Breakpoints`, `Viewport`), size tokens in `components/constants.py`, single `handle_resize` in `main.py` (only on layout-class change), `StandardPage` header/padding per viewport with `register_content_area` and `on_viewport_changed`, collection pages updated. Frontend **1.240** green.
+- [ ] **M1 — Shell**: compact header/back arrow, drawer scrim, page padding; next.
+- [ ] **M2 — Auth screens** (login/signup), **M2b — 404**.
+- [ ] **M3 — Collections overview**, **M4 — summary band and filters**.
+- [ ] **M5 — Series row + incremental loading**, **M6 — series detail single scroll**, **M7 — valuation incremental loading**.
+- [ ] **M8 — Add stamps dialog**, **M9 — remaining dialogs**, **M10 — touch polish**, **M11 — close-out**.
 
 ### DataDesk (`backend/datadesk/`)
 

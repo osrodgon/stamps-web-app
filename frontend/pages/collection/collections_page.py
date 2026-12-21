@@ -25,7 +25,6 @@ from components.constants import (
     FONT_SIZE_DEFAULT,
     FONT_SIZE_HEADING,
     FONT_SIZE_SMALL_HEADING,
-    HEADER_HEIGHT,
     ICON_SIZE_LARGE,
     PAGE_PADDING,
 )
@@ -66,7 +65,7 @@ class CollectionsPage(StandardPage):
     def __init__(
         self, page: ft.Page, service: Optional[CollectionService] = None
     ) -> None:
-        super().__init__(page=page, header_height=HEADER_HEIGHT)
+        super().__init__(page=page)
 
         self._service: Optional[CollectionService] = service
         self._collections: list[dict] = []
@@ -111,7 +110,6 @@ class CollectionsPage(StandardPage):
 
         self.content_area = ft.Container(
             expand=True,
-            padding=PAGE_PADDING,
             content=ft.Column(
                 controls=[
                     self._count,
@@ -124,6 +122,7 @@ class CollectionsPage(StandardPage):
                 spacing=self.GRID_SPACING,
             ),
         )
+        self.register_content_area(self.content_area)
 
         self.main.content = ft.Stack(
             controls=[self.content_area, self.drawer],

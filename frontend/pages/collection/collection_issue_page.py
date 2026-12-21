@@ -34,8 +34,6 @@ from components.constants import (
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
-    HEADER_HEIGHT,
-    PAGE_PADDING,
     PAGE_SCROLL_GUTTER,
 )
 from components.layout.app_drawer import AppDrawer
@@ -82,7 +80,7 @@ class CollectionIssuePage(StandardPage):
         collection_service: Optional[CollectionService] = None,
         item_service: Optional[CollectionItemService] = None,
     ) -> None:
-        super().__init__(page=page, header_height=HEADER_HEIGHT)
+        super().__init__(page=page)
 
         self._collection_id: int = collection_id
         self._issue_id: int = issue_id
@@ -197,7 +195,6 @@ class CollectionIssuePage(StandardPage):
 
         self.content_area = ft.Container(
             expand=True,
-            padding=PAGE_PADDING,
             content=ft.Column(
                 controls=[
                     self._loading,
@@ -208,6 +205,7 @@ class CollectionIssuePage(StandardPage):
                 spacing=16,
             ),
         )
+        self.register_content_area(self.content_area)
 
         self.main.content = ft.Stack(
             controls=[self.content_area, self.drawer],

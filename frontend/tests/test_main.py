@@ -1,14 +1,23 @@
 """Unit tests for main.py — entry point, routing, and page configuration."""
 
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import flet as ft
 import pytest
 
 from components.constants import FONT_FAMILY_SMALL_CAPS, FONT_FAMILY_SMALL_CAPS_BOLD
-from main import _locale_config, configure_page, route_change, view_pop, ROUTE_HANDLERS
+from main import (
+    ROUTE_HANDLERS,
+    _locale_config,
+    configure_page,
+    handle_resize,
+    route_change,
+    view_pop,
+)
 from core.urls import URLs
+from core.viewport import Viewport
 from settings import ASSETS_DIR, FONT_SMALL_CAPS, FONT_SMALL_CAPS_BOLD
 
 
@@ -78,6 +87,11 @@ class TestConfigurePage:
         page = MagicMock()
         configure_page(page)
         assert page.locale_configuration is not None
+
+    def test_installs_the_single_resize_handler(self) -> None:
+        page = MagicMock()
+        configure_page(page)
+        assert page.on_resize is handle_resize
 
     def test_locale_configuration_has_supported_locales(self) -> None:
         page = MagicMock()
@@ -307,6 +321,20 @@ class TestRouteChange:
             await route_change(event_mock)
 
         event_mock.page.update.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_resize_handler_on_a_new_screen(
+        self, event_mock: MagicMock
+    ) -> None:
+        event_mock.page.route = URLs.Frontend.login
+        event_mock.page.on_resize = handle_resize
+        with patch.object(ft, "SharedPreferences") as mock_prefs:
+            mock_prefs.return_value = MagicMock()
+            mock_prefs.return_value.get = AsyncMock(return_value=None)
+
+            await route_change(event_mock)
+
+        assert event_mock.page.on_resize is handle_resize
 
 
 class TestViewPop:
