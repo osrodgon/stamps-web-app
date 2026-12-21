@@ -8,15 +8,23 @@ keeps the current screen in white so the eye lands on it.
 It is fed with `(text, handler)` pairs: a pair with a handler is a link, the last one
 is the current screen and is not. The pages keep the texts up to date with `set_text`,
 which is what fills the collection's name when the API answers.
+
+On narrow viewports (below `md`, 768 px) the row switches to the compact form: a
+back button for the nearest parent step and only the current screen's text, so the
+header fits a phone and going back does not depend on the keyboard.
 """
 
 from __future__ import annotations
 
+import asyncio
 from typing import Callable, Optional
 
 import flet as ft
 
+from components.buttons.icon_button import IconButton
 from components.buttons.link_button import LinkButton
+from components.colors import DARK_BLUE_GREY
+from core.viewport import Breakpoints, Viewport
 
 #: The colour of a crate in the header: a light blue over DARK_BLUE_GREY.
 LINK_COLOR: str = ft.Colors.BLUE_200
@@ -32,23 +40,52 @@ class HeaderCrumbs(ft.Row):
     and a tooltip, so a long collection name truncates instead of pushing the
     header's right side out of the window and the path stays contiguous.
 
+    Below `md` the row is compact: an optional back button (the nearest earlier
+    step with a handler, or ``on_back``) and the current step at 16px.
+
     Args:
         parts: `(text, on_click)` for each step; `None` as the handler makes it a
             label instead of a link. The last one is always the current screen.
+        on_back: optional callback for the compact back button, receiving the click
+            event. When omitted, the nearest earlier step with a callback is used.
+        compact: start in compact mode (the default is the full path).
     """
 
     SIZE: int = 20
+    COMPACT_SIZE: int = 16
+    SPACING: int = 6
+    COMPACT_SPACING: int = 2
 
-    def __init__(self, parts: list[tuple[str, Optional[Callable]]]) -> None:
+    def __init__(
+        self,
+        parts: list[tuple[str, Optional[Callable]]],
+        on_back: Optional[Callable] = None,
+        compact: bool = False,
+    ) -> None:
         """Build the row from the steps it is given."""
+        self._back_handler: Optional[Callable] = on_back or self._derive_back(parts)
+        self._compact: bool = compact
+        #: Every step by index: a `Text` for a label, a `LinkButton` for a link.
+        self._steps: dict[int, ft.Control] = {}
+        self._normal_controls: list[ft.Control] = []
+        self._compact_controls: list[ft.Control] = []
+        self._compact_label: Optional[ft.Text] = None
         super().__init__(
-            spacing=6,
+            spacing=self.SPACING,
             expand=True,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
-        #: Every step by index: a `Text` for a label, a `LinkButton` for a link.
-        self._steps: dict[int, ft.Control] = {}
         self._paint(parts)
+
+    @staticmethod
+    def _derive_back(
+        parts: list[tuple[str, Optional[Callable]]],
+    ) -> Optional[Callable]:
+        """The nearest earlier step that has a handler, if any."""
+        for _text, handler in reversed(parts[:-1]):
+            if callable(handler):
+                return handler
+        return None
 
     def _paint(self, parts: list[tuple[str, Optional[Callable]]]) -> None:
         """Turn the pairs into links, labels and separators."""
@@ -98,7 +135,76 @@ class HeaderCrumbs(ft.Row):
                 controls.append(
                     ft.Text("›", size=self.SIZE, color=SEPARATOR_COLOR)
                 )
-        self.controls = controls
+        self._normal_controls = controls
+        self._build_compact(parts)
+        self._show_mode()
+
+    def _build_compact(
+        self,
+        parts: list[tuple[str, Optional[Callable]]],
+    ) -> None:
+        """Build the compact row: back button plus the current step's label."""
+        current = parts[-1][0] if parts else ""
+        self._compact_label = ft.Text(
+            current,
+            size=self.COMPACT_SIZE,
+            color=ft.Colors.WHITE,
+            weight=ft.FontWeight.BOLD,
+            max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS,
+            tooltip=current or None,
+        )
+        controls: list[ft.Control] = []
+        if self._back_handler is not None:
+            controls.append(
+                IconButton(
+                    icon=ft.Icons.ARROW_BACK,
+                    bgcolor=DARK_BLUE_GREY,
+                    on_click=self._handle_back,
+                )
+            )
+        controls.append(
+            ft.Container(
+                expand=True,
+                alignment=ft.Alignment.CENTER_LEFT,
+                content=self._compact_label,
+            )
+        )
+        self._compact_controls = controls
+
+    def _show_mode(self) -> None:
+        """Put the normal or compact controls in the row."""
+        self.controls = (
+            self._compact_controls if self._compact else self._normal_controls
+        )
+        self.spacing = self.COMPACT_SPACING if self._compact else self.SPACING
+
+    def _handle_back(self, event: Optional[ft.ControlEvent] = None) -> None:
+        """Run the back callback of the compact row.
+
+        Page navigation handlers are async; schedule their coroutine the same
+        way the paginator and the other non-Flet callbacks do.
+        """
+        if self._back_handler is None:
+            return
+        result = self._back_handler(event)
+        if asyncio.iscoroutine(result):
+            asyncio.create_task(result)
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Switch between the full path and the compact row at ``md``.
+
+        Args:
+            viewport: the current viewport classification.
+        """
+        self.set_compact(viewport.width < Breakpoints.MD)
+
+    def set_compact(self, compact: bool) -> None:
+        """Show the compact row (below ``md``) or the full path."""
+        if compact == self._compact:
+            return
+        self._compact = compact
+        self._show_mode()
 
     def text(self, index: int) -> str:
         """What one step says right now.
@@ -133,3 +239,6 @@ class HeaderCrumbs(ft.Row):
         elif isinstance(step, LinkButton):
             step.content.value = text
             step.tooltip = text or None
+        if index == len(self._steps) - 1 and self._compact_label is not None:
+            self._compact_label.value = text
+            self._compact_label.tooltip = text or None

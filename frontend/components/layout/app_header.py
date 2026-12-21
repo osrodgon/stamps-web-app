@@ -9,6 +9,7 @@ inside expandable Rows with SPACE_BETWEEN distribution.
 
 import flet as ft
 from core.logger import Logger
+from core.viewport import Breakpoints, Viewport
 from components.colors import DARK_BLUE_GREY
 from components.constants import HEADER_HEIGHT, STANDARD_PADDING
 
@@ -41,6 +42,8 @@ class AppHeader(ft.Container, Logger):
     left_area: ft.Row
     center_area: ft.Row
     right_area: ft.Row
+    #: Side padding of the compact (phone/tablet) header.
+    COMPACT_PADDING: int = 8
 
     def __init__(self, height: int = HEADER_HEIGHT) -> None:
         """Initialize AppHeader with three empty area Rows.
@@ -81,7 +84,20 @@ class AppHeader(ft.Container, Logger):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             expand=True,
         )
-    
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Tighten the side padding below ``md`` so the header fits phones.
+
+        Args:
+            viewport: the current viewport classification.
+        """
+        side = (
+            self.COMPACT_PADDING
+            if viewport.width < Breakpoints.MD
+            else STANDARD_PADDING
+        )
+        self.padding = ft.Padding.only(left=side, right=side)
+
     # --- Left Area ---
 
     def add_left(self, control: ft.Control) -> None:

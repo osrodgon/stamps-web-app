@@ -4,6 +4,7 @@ import flet as ft
 
 from components.layout.app_header import AppHeader
 from components.colors import DARK_BLUE_GREY
+from core.viewport import Viewport
 
 
 class TestAppHeaderInit:
@@ -115,3 +116,31 @@ class TestAppHeaderLayout:
 
         assert header.left_area.expand is not True
         assert header.right_area.expand is not True
+
+
+class TestAppHeaderResponsive:
+    """Side padding tightens below `md` and stays unchanged otherwise."""
+
+    @staticmethod
+    def sides(header: AppHeader) -> tuple[object, object]:
+        return header.padding.left, header.padding.right
+
+    def test_phone_uses_compact_padding(self) -> None:
+        header = AppHeader()
+
+        header.apply_viewport(Viewport.from_width(390))
+
+        assert self.sides(header) == (
+            AppHeader.COMPACT_PADDING,
+            AppHeader.COMPACT_PADDING,
+        )
+
+    def test_tablet_and_desktop_keep_standard_padding(self) -> None:
+        header = AppHeader()
+        header.apply_viewport(Viewport.from_width(390))
+
+        header.apply_viewport(Viewport.from_width(768))
+        assert self.sides(header) == (10, 10)
+
+        header.apply_viewport(Viewport.from_width(1440))
+        assert self.sides(header) == (10, 10)
