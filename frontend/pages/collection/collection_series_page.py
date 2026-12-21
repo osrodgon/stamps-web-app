@@ -37,8 +37,6 @@ from components.constants import (
     FONT_FAMILY_SMALL_CAPS,
     FONT_SIZE_DEFAULT,
     FONT_SIZE_XS,
-    HEADER_HEIGHT,
-    PAGE_PADDING,
     PAGE_SCROLL_GUTTER,
 )
 from components.form.dialogs.add_stamps_dialog import AddStampsDialog
@@ -99,7 +97,7 @@ class CollectionSeriesPage(StandardPage):
         catalogue_service: Optional[CatalogueService] = None,
         valuation_service: Optional[CollectionValuationService] = None,
     ) -> None:
-        super().__init__(page=page, header_height=HEADER_HEIGHT)
+        super().__init__(page=page)
 
         self._collection_id: int = collection_id
         self._collection_service: Optional[CollectionService] = collection_service
@@ -285,9 +283,9 @@ class CollectionSeriesPage(StandardPage):
         )
         self.content_area = ft.Container(
             expand=True,
-            padding=PAGE_PADDING,
             content=self._column,
         )
+        self.register_content_area(self.content_area)
 
         self.main.content = ft.Stack(
             controls=[self.content_area, self.drawer],

@@ -1,5 +1,6 @@
 """Unit tests for components/templates/standard_page.py — base page template."""
 
+from typing import Optional
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -101,3 +102,124 @@ class TestStandardPageLogMethods:
         sp._log = MagicMock()
         await sp.logout()
         sp._log.debug.assert_called_once()
+
+
+class TestStandardPageResponsive:
+    """Shell sizes follow the viewport class and the resize hook."""
+
+    @staticmethod
+    def page(width: int = 1440, height: int = 900) -> MagicMock:
+        page = MagicMock(route="/test")
+        page.width = width
+        page.height = height
+        page.update = MagicMock()
+        return page
+
+    @staticmethod
+    def build(
+        width: int = 1440,
+        height: int = 900,
+        header_height: Optional[int] = None,
+    ) -> tuple[StandardPage, MagicMock]:
+        page = TestStandardPageResponsive.page(width, height)
+        with patch.object(ft.View, "__init__", return_value=None):
+            sp = StandardPage(page=page, header_height=header_height)
+        return sp, page
+
+    def test_phone_header_and_padding(self) -> None:
+        sp, _ = self.build(width=390, height=844)
+        area = ft.Container()
+
+        sp.register_content_area(area)
+
+        assert sp.viewport.is_phone
+        assert sp.header.height == 56
+        assert sp.content_padding == 12
+        assert area.padding == 12
+
+    def test_tablet_header_and_padding(self) -> None:
+        sp, _ = self.build(width=768, height=1024)
+        area = ft.Container()
+
+        sp.register_content_area(area)
+
+        assert sp.viewport.is_tablet
+        assert sp.header.height == 64
+        assert sp.content_padding == 16
+        assert area.padding == 16
+
+    def test_desktop_header_and_padding_are_unchanged(self) -> None:
+        sp, _ = self.build(width=1440, height=900)
+        area = ft.Container()
+
+        sp.register_content_area(area)
+
+        assert sp.viewport.is_desktop
+        assert sp.header.height == 80
+        assert sp.content_padding == 24
+        assert area.padding == 24
+
+    def test_register_content_area_returns_the_same_control(self) -> None:
+        sp, _ = self.build(width=390, height=844)
+        area = ft.Container()
+
+        assert sp.register_content_area(area) is area
+
+    def test_set_app_header_takes_the_shell_height(self) -> None:
+        sp, _ = self.build(width=390, height=844)
+        app_header = MagicMock(spec=ft.Container)
+
+        sp.set_app_header(app_header)
+
+        assert app_header.height == 56
+
+    def test_apply_viewport_reflows_in_place(self) -> None:
+        sp, page = self.build(width=1440, height=900)
+        area = ft.Container()
+        sp.register_content_area(area)
+        hook = MagicMock()
+        sp.on_viewport_changed = hook
+
+        sp.apply_viewport(390, 844)
+
+        assert sp.viewport.is_phone
+        assert sp.header.height == 56
+        assert sp.content_padding == 12
+        assert area.padding == 12
+        hook.assert_called_once_with(sp.viewport)
+        page.update.assert_called_once()
+
+    def test_apply_viewport_updates_the_header_content(self) -> None:
+        sp, _ = self.build(width=1440, height=900)
+        app_header = MagicMock(spec=ft.Container)
+        sp.set_app_header(app_header)
+
+        sp.apply_viewport(768, 1024)
+
+        assert sp.header.height == 64
+        assert app_header.height == 64
+
+    def test_apply_viewport_ignores_same_layout_class(self) -> None:
+        sp, page = self.build(width=1440, height=900)
+        hook = MagicMock()
+        sp.on_viewport_changed = hook
+
+        sp.apply_viewport(1400, 900)
+
+        assert sp.viewport.width == 1400.0
+        assert sp.header.height == 80
+        assert sp.content_padding == 24
+        hook.assert_not_called()
+        page.update.assert_not_called()
+
+    def test_explicit_header_height_stays_fixed(self) -> None:
+        sp, _ = self.build(width=390, height=844, header_height=100)
+        app_header = MagicMock(spec=ft.Container)
+        sp.set_app_header(app_header)
+
+        sp.apply_viewport(1440, 900)
+
+        assert sp.viewport.is_desktop
+        assert sp.content_padding == 24
+        assert sp.header.height == 100
+        assert app_header.height == 100

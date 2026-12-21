@@ -1,56 +1,87 @@
+from typing import Any, Optional
+
 import flet as ft
 from core.base_ui import BaseUI
 from core.urls import URLs
 from core.translations import _
 from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
-from components.constants import HEADER_HEIGHT, CARD_BORDER_RADIUS
+from components.constants import (
+    CARD_BORDER_RADIUS,
+    HEADER_HEIGHT,
+    HEADER_HEIGHT_PHONE,
+    HEADER_HEIGHT_TABLET,
+    PAGE_PADDING,
+    PAGE_PADDING_PHONE,
+    PAGE_PADDING_TABLET,
+)
+from core.viewport import Viewport
 
 class StandardPage(ft.View, BaseUI):
     """
     A base page template with header and main content areas.
-    
+
     Used as the base class for authenticated pages like:
     - Stamps Manager Page
     - Collections Page
-    
+
     Layout:
-    - Header: Contains AppHeader, fixed height (80px), expands horizontally
+    - Header: Contains AppHeader, height depends on the viewport class
+      (56 phone, 64 tablet, 80 desktop unless an explicit height is given)
     - Main: Expands to fill remaining space (vertical & horizontal)
-    
+
     Attributes:
         header (ft.Container): Header section containing AppHeader.
         main (ft.Container): Main content area that expands.
         main_page (ft.Page): The underlying Flet page instance.
+        viewport (Viewport): Classified size of the page.
+        content_padding (int): Padding for the registered content area.
     """
-    
+
     header: ft.Container
     main: ft.Container
     main_page: ft.Page
+    viewport: Viewport
+    content_padding: int
     #: How far the content fades while a request is in the air.
     LOADING_DIM: float = 0.5
-    
-    def __init__(self, page: ft.Page, header_height: int = HEADER_HEIGHT):
+
+    def __init__(
+        self,
+        page: ft.Page,
+        header_height: Optional[int] = None,
+    ) -> None:
         """
         Initialize StandardPage with header and main containers.
-        
+
         Args:
             page: The Flet page instance.
-            header_height: Height of the header in pixels. Default: 80.
+            header_height: Optional fixed height in pixels. When omitted, the
+                height follows the viewport class (56 phone, 64 tablet, 80
+                desktop).
         """
         self.main_page = page
-        
-        # Header - fixed height at top, contains AppHeader (to be created)
+        self.viewport = Viewport.from_page(page)
+        self._fixed_header_height: Optional[int] = header_height
+        self.content_padding: int = self._padding_for(self.viewport)
+        self._content_area: Optional[ft.Container] = None
+
+        # Header - fixed at top, contains AppHeader (to be created)
+        height = (
+            header_height
+            if header_height is not None
+            else self._header_height_for(self.viewport)
+        )
         self.header = ft.Container(
-            height=header_height,
+            height=height,
             expand=False,
         )
-        
+
         # Main - expands to fill remaining space
         self.main = ft.Container(
             expand=True,
         )
-        
+
         super().__init__(
             route=page.route,
             padding=0,
@@ -62,16 +93,94 @@ class StandardPage(ft.View, BaseUI):
                 )
             ]
         )
-    
+
+    @staticmethod
+    def _header_height_for(viewport: Viewport) -> int:
+        """The default header height for a viewport class."""
+        if viewport.is_phone:
+            return HEADER_HEIGHT_PHONE
+        if viewport.is_tablet:
+            return HEADER_HEIGHT_TABLET
+        return HEADER_HEIGHT
+
+    @staticmethod
+    def _padding_for(viewport: Viewport) -> int:
+        """The content-area padding for a viewport class."""
+        if viewport.is_phone:
+            return PAGE_PADDING_PHONE
+        if viewport.is_tablet:
+            return PAGE_PADDING_TABLET
+        return PAGE_PADDING
+
+    def register_content_area(self, area: ft.Container) -> ft.Container:
+        """Adopt the page's content area so the shell manages its padding.
+
+        Args:
+            area: the container that frames the content, sibling of the drawer
+                inside the main stack.
+
+        Returns:
+            The same container, with its padding set for the current viewport.
+        """
+        self._content_area = area
+        area.padding = self.content_padding
+        return area
+
+    def apply_viewport(self, width: Any, height: Any = None) -> None:
+        """Update shell sizes and notify the screen on a layout-class change.
+
+        It only reflows when the viewport crosses a phone/tablet/desktop
+        boundary. The view is never rebuilt; subclasses update their controls in
+        ``on_viewport_changed`` so typed values and focus are preserved.
+
+        Args:
+            width: new viewport width in logical pixels.
+            height: new viewport height in logical pixels.
+        """
+        viewport = Viewport.from_width(width, height)
+        if viewport.layout_class == self.viewport.layout_class:
+            self.viewport = viewport
+            return
+
+        self.viewport = viewport
+        self.content_padding = self._padding_for(viewport)
+        new_header_height = (
+            self._fixed_header_height
+            if self._fixed_header_height is not None
+            else self._header_height_for(viewport)
+        )
+        if self.header.height != new_header_height:
+            self.header.height = new_header_height
+            if self.header.content is not None:
+                self.header.content.height = new_header_height
+        if self._content_area is not None:
+            self._content_area.padding = self.content_padding
+        self.on_viewport_changed(viewport)
+        update = getattr(self.main_page, "update", None)
+        if callable(update):
+            update()
+
+    def on_viewport_changed(self, viewport: Viewport) -> None:
+        """Hook for subclasses to reflow their controls in place.
+
+        It is called only after the layout class changes. Subclasses should
+        update existing controls instead of rebuilding the view.
+
+        Args:
+            viewport: the new classified viewport.
+        """
+        return
+
     def set_app_header(self, app_header: ft.Container) -> ft.Container:
         """Set the AppHeader control in the header container.
-        
+
         Args:
             app_header: The AppHeader control to display in the header.
-            
+
         Returns:
             The app_header that was set.
         """
+        app_header.height = self.header.height
         self.header.content = app_header
         return app_header
 

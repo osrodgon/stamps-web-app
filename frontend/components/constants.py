@@ -42,12 +42,22 @@ SOFT_SHADOW_OPACITY: float = 0.10
 
 # --- Layout ---
 HEADER_HEIGHT: int = 80
+#: Compact header height on phones; tablet uses ``HEADER_HEIGHT_TABLET``.
+HEADER_HEIGHT_PHONE: int = 56
+HEADER_HEIGHT_TABLET: int = 64
 DRAWER_WIDTH: int = 300
 DRAWER_ANIMATION_DURATION: int = 300
 STANDARD_PADDING: int = 10
 #: Room on the right so the floating scrollbar does not paint over the cards.
 PAGE_SCROLL_GUTTER: int = 16
 PAGE_PADDING: int = 24
+#: Page padding on phones and tablets; desktop keeps ``PAGE_PADDING``.
+PAGE_PADDING_PHONE: int = 12
+PAGE_PADDING_TABLET: int = 16
+#: Minimum touch target for controls on phones and tablets.
+TOUCH_TARGET: int = 44
+#: Inset margin for dialogs on phones.
+DIALOG_MARGIN: int = 8
 TABLE_HEADER_HEIGHT: int = 50
 CHEVRON_CONTAINER_SIZE: int = 24
 STAMP_THUMBNAIL_SIZE: int = 160

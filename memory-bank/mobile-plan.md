@@ -1,6 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
-Proposed 2026-12-20. Status: **proposal, awaiting decisions; no code changed yet.**
+Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
+for now on the Flet admin, D3–D10 yes); M0 done 2026-12-21, M1 next.**
 
 ## 1. Scope
 
@@ -82,7 +83,7 @@ They use 390 × 844 (phone) and 768 × 1024 (tablet) frames and the real Roboto 
 RobotoSmallCaps faces, stamp assets, colours and control shapes. Desktop (≥1200) is
 assumed unchanged. The admin `/stamps` is intentionally left out.
 
-## 5. Decisions to confirm before coding
+## 5. Decisions (confirmed 2026-12-21: D1 yes; D2 no action for now; D3–D10 yes)
 
 - **D1** — Target is responsive **web** (mobile/tablet browsers), not native app packaging.
 - **D2** — Flet admin `/stamps`: recommend **not** making it responsive. Either leave it
@@ -113,24 +114,37 @@ assumed unchanged. The admin `/stamps` is intentionally left out.
 
 ## 6. Action plan
 
-### M0 — Responsive foundation (no visible change)
+### M0 — Responsive foundation (no visible change) — done 2026-12-21
 
-- New `frontend/core/viewport.py`: `Breakpoints` constants and `Viewport` class
-  (`from_width`, `from_page`, `is_phone`, `is_tablet`, `is_desktop`, `layout_class`,
-  `available_width`), with safe fallback to desktop for `None`/non-numeric widths
-  (mocked pages in tests).
-- Add size tokens to `components/constants.py`: compact header height (56), compact
-  page padding (12), tablet padding (16), mobile touch target (44–48), dialog margin.
-- `frontend/main.py`: install a single `page.on_resize` handler that forwards
-  `PageResizeEvent.width/height` to the current view's `apply_viewport(width, height)`
-  only when the breakpoint class changes. Never rebuild the view; pages/components update
-  properties in place. Keep `takes_route`/`open_route` and keyboard handling untouched.
-- `StandardPage`: own the viewport, apply header height and content padding, expose a
-  hook so subclasses can reflow their components without rebuilding the view.
-- Tests: `test_viewport.py` (breakpoints, `None`/`MagicMock` fallback), `test_main.py`
-  (resize wired, only on class change, no view rebuild), `test_standard_page.py`
-  (header/padding at 360/768/1440).
-- Done when: desktop appearance is identical and all existing frontend tests are green.
+- `frontend/core/viewport.py`: `Breakpoints` (`XS–XXL`, `DESKTOP = XL`) and `Viewport`
+  (`from_width`, `from_page`, `_number`, `is_phone`, `is_tablet`, `is_desktop`,
+  `layout_class`, `available_width`). Phone < 576, tablet 576–1199, desktop ≥ 1200;
+  `None`, `MagicMock`, non-numeric, non-finite and non-positive sizes fall back to
+  desktop (1280 × 800) so mocked pages keep the old layout.
+- `frontend/components/constants.py`: `HEADER_HEIGHT_PHONE=56`,
+  `HEADER_HEIGHT_TABLET=64` (`HEADER_HEIGHT=80` unchanged), `PAGE_PADDING_PHONE=12`,
+  `PAGE_PADDING_TABLET=16` (`PAGE_PADDING=24` unchanged), `TOUCH_TARGET=44`,
+  `DIALOG_MARGIN=8`.
+- `frontend/main.py`: `configure_page` installs `page.on_resize = handle_resize`;
+  `handle_resize` reads `PageResizeEvent.width/height`, finds the top view and forwards
+  the normalized size to `view.apply_viewport` only when its `layout_class` differs from
+  the view's current `viewport.layout_class`. No view rebuild; `route_change` keeps the
+  handler; `takes_route`/`open_route`/keyboard untouched.
+- `frontend/components/templates/standard_page.py`: `StandardPage` owns
+  `viewport` and `content_padding`; default header height follows the viewport
+  (56/64/80) while an explicit `header_height` remains a fixed override. New
+  `register_content_area` sets and updates the page padding; `apply_viewport` updates
+  header (and its content's height), registered content padding, calls the
+  `on_viewport_changed(viewport)` hook and `main_page.update()`; same-class resizes only
+  update the stored viewport. `set_app_header` syncs the AppHeader height to the shell.
+- The four collection pages pass no explicit header height, register `content_area`
+  (padding moved from `PAGE_PADDING` to the shell), and inherit the responsive shell;
+  the admin page stays untouched (D2).
+- Tests: `test_viewport.py`, `test_standard_page.py` (responsive class, registration,
+  resize hook, same-class ignore, fixed override, AppHeader sync), `test_main.py`
+  (`configure_page` wires the handler, forwarding only on class change, no view rebuild,
+  handler kept across routes, fallback desktop). **Frontend 1.240 passed** on
+  2026-12-21; desktop header 80 / padding 24 unchanged.
 
 ### M1 — Shell: header, breadcrumb, drawer, page padding
 

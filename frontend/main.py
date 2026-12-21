@@ -11,6 +11,7 @@ and supports dynamic language switching via the translation module.
 import flet as ft
 from core.base_ui import BaseUI
 from core.utils import _read_client_timezone, validate_jwt_token
+from core.viewport import Viewport
 from pages.auth.signup_page import SignupPage
 from pages.auth.login_page import LoginPage
 from pages.common.not_found_page import NotFoundPage
@@ -69,6 +70,8 @@ def configure_page(page: ft.Page):
     - Custom fonts (Roboto variants)
     - Theme with Linux page transition disabled
     - Window favicon icon
+    - The single resize handler that reflows the current view on a layout-class
+      change
 
     Args:
         page (ft.Page): The Flet page instance to configure.
@@ -113,6 +116,39 @@ def configure_page(page: ft.Page):
     page.window.icon = FAV_ICON
 
     page.locale_configuration = _locale_config(get_language())
+    page.on_resize = handle_resize
+
+
+def handle_resize(e: ft.PageResizeEvent) -> None:
+    """Forward a page resize to the current view when its layout class changes.
+
+    The view is kept; ``StandardPage.apply_viewport`` updates the shell and the
+    screen reflows its controls in place. Pixel changes inside the same class
+    (phone/tablet/desktop) are ignored so typing and scroll position are not
+    disturbed.
+
+    Args:
+        e: the resize event carrying the new page width and height.
+    """
+    page = getattr(e, "page", None)
+    if page is None:
+        return
+    views = getattr(page, "views", None) or []
+    view = views[-1] if views else None
+    if view is None:
+        return
+
+    viewport = Viewport.from_width(
+        getattr(e, "width", None),
+        getattr(e, "height", None),
+    )
+    current = getattr(view, "viewport", None)
+    if getattr(current, "layout_class", None) == viewport.layout_class:
+        return
+
+    apply_viewport = getattr(view, "apply_viewport", None)
+    if callable(apply_viewport):
+        apply_viewport(viewport.width, viewport.height)
 
 
 async def route_change(e: ft.RouteChangeEvent):
