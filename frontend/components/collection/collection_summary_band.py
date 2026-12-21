@@ -10,7 +10,7 @@ of each copy.
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import List, Optional
 
 import flet as ft
 
@@ -33,6 +33,7 @@ from components.constants import (
 from components.table.column_def import fmt_currency, fmt_number
 from components.text.label_text import LabelText
 from core.translations import _
+from core.viewport import Viewport
 
 
 class CollectionSummaryBand(ft.Container):
@@ -46,12 +47,23 @@ class CollectionSummaryBand(ft.Container):
             a dash.
         filters: an optional filter row drawn under the figures, inside the same
             card (plan L3b). The band owns the frame; the page owns the controls.
+        viewport: initial viewport classification (desktop by default).
     """
 
     RING_SIZE: int = 66
     RING_STROKE: int = 8
     HAIRLINE_HEIGHT: int = 40
     BAND_SPACING: int = 22
+    #: 12-column grid spans: phone/tablet 4 each (two rows of three),
+    #: desktop 2 each (one row of six).
+    CELL_COLUMNS: dict = {
+        "xs": 4,
+        "sm": 4,
+        "md": 4,
+        "lg": 4,
+        "xl": 2,
+    }
+    GRID_SPACING: dict = {"xs": 8, "md": 12, "xl": BAND_SPACING}
 
     def __init__(
         self,
@@ -59,6 +71,7 @@ class CollectionSummaryBand(ft.Container):
         lang: str,
         valuation: Optional[dict] = None,
         filters: Optional[ft.Control] = None,
+        viewport: Optional[Viewport] = None,
     ) -> None:
         super().__init__()
         self._summary: dict = summary or {}
@@ -66,6 +79,8 @@ class CollectionSummaryBand(ft.Container):
         self._lang: str = lang
         self._filters: Optional[ft.Control] = filters
         self._filters_rule: Optional[ft.Container] = None
+        self._hairlines: List[ft.Container] = []
+        self._viewport: Viewport = viewport or Viewport.from_width(None)
 
         self._series: int = int(self._summary.get("series") or 0)
         self._stamps: int = int(self._summary.get("stamps") or 0)
@@ -115,40 +130,47 @@ class CollectionSummaryBand(ft.Container):
             else " "
         )
 
-        stats = ft.Row(
-            controls=[
-                ft.Stack(
-                    controls=[self._ring, self._percentage],
-                    width=self.RING_SIZE,
-                    height=self.RING_SIZE,
-                    alignment=ft.Alignment.CENTER,
-                ),
-                self.__hairline(),
-                self.__stat(
-                    _("collections.summary_series"), self._series_value, self._split
-                ),
-                self.__hairline(),
-                self.__stat(
-                    _("collections.summary_stamps"), self._stamps_value, self._to_find
-                ),
-                self.__hairline(),
-                self.__stat(_("collections.paid"), self._paid_value),
-                self.__hairline(),
-                self.__stat(
-                    _("collections.valuation_value"),
-                    self._value_value,
-                    self._value_sub,
-                ),
-                self.__hairline(),
-                self.__stat(
-                    _("collections.valuation_difference"),
-                    self._difference_value,
-                    self._difference_sub,
-                ),
-            ],
-            spacing=self.BAND_SPACING,
+        self._stat_columns: List[ft.Column] = [
+            self.__stat(
+                _("collections.summary_series"), self._series_value, self._split
+            ),
+            self.__stat(
+                _("collections.summary_stamps"), self._stamps_value, self._to_find
+            ),
+            self.__stat(_("collections.paid"), self._paid_value),
+            self.__stat(
+                _("collections.valuation_value"),
+                self._value_value,
+                self._value_sub,
+            ),
+            self.__stat(
+                _("collections.valuation_difference"),
+                self._difference_value,
+                self._difference_sub,
+            ),
+        ]
+        ring_stack = ft.Stack(
+            controls=[self._ring, self._percentage],
+            width=self.RING_SIZE,
+            height=self.RING_SIZE,
+            alignment=ft.Alignment.CENTER,
+        )
+        cells: List[ft.Control] = [
+            ft.Container(
+                content=ring_stack,
+                col=self.CELL_COLUMNS,
+                alignment=ft.Alignment.CENTER_LEFT,
+            )
+        ]
+        for column in self._stat_columns:
+            cells.append(self.__stat_cell(column))
+        stats = ft.ResponsiveRow(
+            controls=cells,
+            spacing=self.GRID_SPACING,
+            run_spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
+        self._stats_row: ft.ResponsiveRow = stats
         body: list = [stats]
         if filters is not None:
             self._filters_rule = ft.Container(height=1, bgcolor=ROW_BORDER)
@@ -170,6 +192,28 @@ class CollectionSummaryBand(ft.Container):
             offset=ft.Offset(0, 2),
         )
         self.visible = self._total > 0
+        self.apply_viewport(self._viewport)
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Reflow the band: hide rules on wrapped rows and adjust padding.
+
+        The grid itself is declarative (``ResponsiveRow``); this keeps the
+        vertical separators only on the desktop single row and matches the
+        compact paddings on phones/tablets.
+
+        Args:
+            viewport: the current viewport classification.
+        """
+        self._viewport = viewport
+        desktop = viewport.is_desktop
+        for hairline in self._hairlines:
+            hairline.visible = desktop
+        if viewport.is_phone:
+            self.padding = ft.Padding.symmetric(horizontal=12, vertical=12)
+        elif viewport.is_tablet:
+            self.padding = ft.Padding.symmetric(horizontal=20, vertical=14)
+        else:
+            self.padding = ft.Padding.symmetric(horizontal=20, vertical=12)
 
     def show_filters(self, visible: bool) -> None:
         """Show or hide the filter row the band hosts (the valuation takes its place)."""
@@ -238,6 +282,21 @@ class CollectionSummaryBand(ft.Container):
             ],
             spacing=2,
             tight=True,
+        )
+
+    def __stat_cell(self, column: ft.Column) -> ft.Container:
+        """One stat in its grid cell, with the desktop-only left hairline."""
+        hairline = self.__hairline()
+        self._hairlines.append(hairline)
+        column.expand = True
+        return ft.Container(
+            content=ft.Row(
+                controls=[hairline, column],
+                spacing=12,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            col=self.CELL_COLUMNS,
+            alignment=ft.Alignment.CENTER_LEFT,
         )
 
     def __hairline(self) -> ft.Container:

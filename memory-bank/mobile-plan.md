@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M3 done 2026-12-21, M4 next.**
+for now on the Flet admin, D3–D10 yes); M0–M4 done 2026-12-21, M5 next.**
 
 ## 1. Scope
 
@@ -276,18 +276,28 @@ The 404 page has no header and now follows the viewport class:
   overview checked in Chromium at 390×844, 768×1024 and 1440×900 (images not painted in
   this devcontainer, layout/columns verified).
 
-### M4 — Shared summary band and series filters
+### M4 — Shared summary band and series filters — done 2026-12-21
 
-- `CollectionSummaryBand`: replace the stats `Row` with a `ResponsiveRow` (desktop one
-  row identical; tablet wraps to 3+2; phone ring + figures in a 2-column grid). Hide
-  vertical hairlines between wrapped rows. Keep the filter slot below the rule.
-- `collection_series_page._build_filters`: `ResponsiveRow` with name field full width on
-  phone, from/to year boxes 6+6, sort full width, chips on their own row; remove fixed
-  140/170 widths on narrow or wrap each field in a `col` container. Do not use
-  `Row(wrap=True)` with expanding children.
-- Tests: `test_collection_summary_band.py`, `test_collection_series_page.py` assert
-  structure/columns at 360 and 1440; screenshots.
-- Done when: band and filters fit at 360 px with all controls reachable.
+- `CollectionSummaryBand`: the figures are a six-cell `ResponsiveRow` (4 columns on
+  phone/tablet → ring+Series+Stamps then Paid+Value+Difference; 2 columns on desktop →
+  one row). Hairlines are visible only on desktop and padding is 12 phone / 20×14
+  tablet / 20×12 desktop. Stat columns expand inside their cells so long subtitles wrap
+  instead of overlapping neighbours. Optional `viewport` constructor arg and
+  `apply_viewport`; both series and valuation pages pass the viewport and reflow the
+  band on resize.
+- Filters in `CollectionSeriesPage`: `_build_filters` returns a `ResponsiveRow`;
+  columns: name `12/12/4/4/3`, years `6/6/2/2/2` each, sort `12/12/4/4/2`, chips
+  `12/12/12/12/3` for xs/sm/md/lg/xl. Removed fixed widths from the year boxes and the
+  sort dropdown; fields keep `expand=False` and the house shapes. Chips stay on one row
+  inside their cell.
+- `CollectionValuationBar`: optional `viewport` and `apply_viewport`; compact layout
+  puts the label + link on the top line and coverage + unvalued pill below; desktop
+  keeps its one-line row. Series page passes the viewport and reflows it.
+- Tests: `test_collection_summary_band.py` (ResponsiveRow cells, hairlines/padding per
+  viewport), `test_collection_series_page.py` (responsive filter columns, no fixed
+  widths), `test_collection_valuation_bar.py` (compact stacking/toggle),
+  `test_completion_chips.py`. **Frontend 1.364 passed**; checked in Chromium at 390×844,
+  768×1024 and 1440×900 (band rows, filter rows and chips fit without overlap).
 
 ### M5 — Series row card and incremental loading
 

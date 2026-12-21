@@ -120,11 +120,12 @@ class TestConstruction(PageTest):
 class TestFilters(PageTest):
     """The house controls, in a row the summary band hosts (plan L3b)."""
 
-    def test_the_row_does_not_wrap(self, view):
-        """A wrapping Row with an expand child breaks Flutter (B5)."""
+    def test_the_filters_use_a_responsive_row(self, view):
+        """Phone, tablet and desktop reflow from the same controls (M4)."""
         row = view._build_filters()
 
-        assert row.wrap is not True
+        assert isinstance(row, ft.ResponsiveRow)
+        assert not isinstance(row, ft.Row)
 
     def test_the_row_carries_the_four_filters_and_a_spacer(self, view):
         row = view._build_filters()
@@ -893,3 +894,65 @@ class TestValuationEntry(PageTest):
         view._open_valuation()
 
         view.main_page.run_task.assert_not_called()
+
+
+class TestFilterColumns(PageTest):
+    """The filter grid spans columns per breakpoint and removes fixed widths."""
+
+    def test_the_controls_carry_the_responsive_columns(self, view) -> None:
+        row = view._build_filters()
+
+        assert row.controls == [
+            view._name_field,
+            view._from_year,
+            view._to_year,
+            view._sort,
+            view._chips,
+        ]
+        assert view._name_field.col == CollectionSeriesPage.FILTER_COLUMNS["name"]
+        assert view._from_year.col == CollectionSeriesPage.FILTER_COLUMNS["year"]
+        assert view._to_year.col == CollectionSeriesPage.FILTER_COLUMNS["year"]
+        assert view._sort.col == CollectionSeriesPage.FILTER_COLUMNS["sort"]
+        assert view._chips.col == CollectionSeriesPage.FILTER_COLUMNS["chips"]
+
+    def test_phone_spans(self) -> None:
+        cols = CollectionSeriesPage.FILTER_COLUMNS
+
+        assert cols["name"]["xs"] == 12
+        assert cols["year"]["xs"] == 6
+        assert cols["sort"]["xs"] == 12
+        assert cols["chips"]["xs"] == 12
+
+    def test_tablet_spans(self) -> None:
+        cols = CollectionSeriesPage.FILTER_COLUMNS
+
+        assert cols["name"]["md"] == 4
+        assert cols["year"]["md"] == 2
+        assert cols["sort"]["md"] == 4
+        assert cols["chips"]["md"] == 12
+
+    def test_desktop_spans_sum_to_twelve(self) -> None:
+        cols = CollectionSeriesPage.FILTER_COLUMNS
+
+        assert (
+            cols["name"]["xl"]
+            + cols["year"]["xl"] * 2
+            + cols["sort"]["xl"]
+            + cols["chips"]["xl"]
+            == 12
+        )
+
+    def test_no_fixed_widths_remain_on_the_filters(self, view) -> None:
+        view._build_filters()
+
+        assert view._name_field.width is None
+        assert view._from_year.width is None
+        assert view._to_year.width is None
+        assert view._sort.width is None
+        assert view._name_field.expand is False
+        assert view._from_year.expand is False
+        assert view._to_year.expand is False
+        assert view._sort.expand is False
+
+    def test_chips_stay_on_one_row_in_their_cell(self, view) -> None:
+        assert view._chips.content.wrap is not True

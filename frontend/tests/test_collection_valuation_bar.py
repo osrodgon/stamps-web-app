@@ -7,6 +7,7 @@ import flet as ft
 from components.buttons.link_button import LinkButton
 from components.collection.collection_valuation_bar import CollectionValuationBar
 from core.translations import _
+from core.viewport import Viewport
 
 
 class Bars:
@@ -74,3 +75,41 @@ class TestTheBar:
         bar = Bars.build(Bars.summary(physical_copies=0, valued=0, unvalued=0))
 
         assert bar.visible is False
+
+
+class TestResponsiveValuationBar:
+    """The bar stacks on phones/tablets and stays one line on desktop."""
+
+    @staticmethod
+    def build(viewport: Viewport) -> CollectionValuationBar:
+        return CollectionValuationBar(
+            Bars.summary(),
+            "en",
+            on_open=MagicMock(),
+            viewport=viewport,
+        )
+
+    def test_desktop_stays_one_row(self) -> None:
+        bar = self.build(Viewport.from_width(1440))
+
+        assert isinstance(bar.content, ft.Row)
+
+    def test_phone_puts_link_on_top_and_coverage_below(self) -> None:
+        bar = self.build(Viewport.from_width(390))
+
+        assert isinstance(bar.content, ft.Column)
+        top, bottom = bar.content.controls
+        assert isinstance(top, ft.Row)
+        assert top.controls[0] is bar._label
+        assert top.controls[-1] is bar._link
+        assert isinstance(bottom, ft.Row)
+        assert bottom.controls == [bar._coverage, bar._pill]
+
+    def test_apply_viewport_switches_both_ways(self) -> None:
+        bar = self.build(Viewport.from_width(1440))
+
+        bar.apply_viewport(Viewport.from_width(390))
+        assert isinstance(bar.content, ft.Column)
+
+        bar.apply_viewport(Viewport.from_width(1440))
+        assert isinstance(bar.content, ft.Row)
