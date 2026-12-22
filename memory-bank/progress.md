@@ -3,13 +3,21 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.525**. The tree is uncommitted.
+Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.526**. The tree is uncommitted.
 
 The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
 ---
 
 ## Pending
+
+### Edit and view mode
+
+- [ ] **View mode by default and edit toggle (planned 2026-12-22)**: plan
+      `edit-view-mode-plan.md` (ED0–ED7). **ED0 done**: mobile drawer animation fixed by keeping
+      the scrim mounted (`opacity` + `ignore_interactions`). Mockup `mockups/edit-view-mode.html`.
+      View mode hides editing controls; toggle in the drawer `MODE` section and Settings `MODE`
+      card; scalable menu/settings shell for future entries. ED1 is next.
 
 ### Theme
 
