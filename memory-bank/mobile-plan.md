@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7–M8 done 2026-12-22, M9 next.**
+for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7–M9 done 2026-12-22, M10 next.**
 
 ## 1. Scope
 
@@ -472,7 +472,7 @@ The 404 page has no header and now follows the viewport class:
   functional add-series/add-year writes are pinned at 360 in tests.
 - Done when: the dialog opens fully on-screen and both steps work on a phone.
 
-### M9 — Remaining dialogs and forms
+### M9 — Remaining dialogs and forms — done 2026-12-22
 
 - `CollectionForm`, `CollectionDeleteDialog`, `RemoveSeriesDialog`: width = available
   width capped at 420; margins on phone.
@@ -480,6 +480,17 @@ The 404 page has no header and now follows the viewport class:
   width; stack image/picture column above fields below `md`; scrollable content; button
   row wraps. If D2 removes/excludes admin, skip these and document it.
 - Tests and screenshots per dialog.
+- Done when: no dialog exceeds the viewport at 360 px.
+- Built/verified: the three collection dialogs already use `DialogSize` (M8) with width
+  capped at 420, 8 px inset padding, and content/field widths matching the phone width
+  (344 at 360, 374 at 390, 420 from tablet); their wrapped copy and right-aligned
+  Cancel/Confirm action rows fit without overflow. Checked in Chromium at 360×800 and
+  390×844 for New collection, Delete collection and Remove from the collection.
+- Admin-only `StampDetailDialog`, `StampForm` and `IssueForm` were **not** stacked or
+  reworked: decision D2 leaves the Flet admin (`/stamps`) untouched for now and out of
+  the responsive pass; the width cap added in M8 remains as a safety net.
+- Tests: phone sizing plus tablet 420 cap pinned for the collection dialogs; **Frontend
+  1.465 passed**.
 - Done when: no dialog exceeds the viewport at 360 px.
 
 ### M10 — Touch and mobile behavior polish

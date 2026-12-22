@@ -207,7 +207,7 @@ class TestDelete(DialogTest):
 
 
 class TestPhoneDialogSizing(DialogTest):
-    """M8: the short collection dialogs cap their width on a phone."""
+    """M8/M9: the short collection dialogs cap their width on a phone."""
 
     def test_create_form_fits_a_360_phone(self, page, service) -> None:
         page.width = 360
@@ -229,3 +229,14 @@ class TestPhoneDialogSizing(DialogTest):
 
         assert dialog._dialog.inset_padding.left == 8
         assert dialog._dialog.content.width == 344
+
+    def test_tablet_keeps_the_420_cap(self, page, service) -> None:
+        page.width = 768
+        page.height = 1024
+        form = CollectionForm(page, service)
+
+        form.show()
+
+        assert form._dialog.content.width == 420
+        assert form._name.width == 420
+        assert form._dialog.inset_padding.left == 8
