@@ -5,6 +5,8 @@ from unittest.mock import MagicMock
 import flet as ft
 
 from components.layout.app_drawer import AppDrawer
+from components.layout.menu_item import MenuItem
+from components.layout.menu_section import MenuSection
 from core.viewport import Viewport
 
 
@@ -132,11 +134,12 @@ class TestDrawerCallbacks:
     """Choosing an item closes the drawer before calling its handler."""
 
     @staticmethod
-    def tile(drawer: AppDrawer, index: int) -> ft.ListTile:
+    def tile(drawer: AppDrawer, index: int) -> MenuItem:
         tiles = [
-            control
-            for control in drawer.menu_items.controls
-            if isinstance(control, ft.ListTile)
+            entry
+            for section in drawer.sections
+            for entry in section.entries
+            if isinstance(entry, MenuItem)
         ]
         return tiles[index]
 
@@ -190,3 +193,53 @@ class TestDrawerCallbacks:
 
         assert drawer.user_full_name.value == "Carmen García"
         assert drawer.user_email.value == "carmen@ejemplo.es"
+
+
+class TestDrawerSections:
+    """The drawer is a list of labelled sections and can grow."""
+
+    def test_default_sections_have_account_and_session_entries(self) -> None:
+        drawer = AppDrawer(viewport=Viewport.from_width(390))
+
+        assert [section.section_title for section in drawer.sections] == [
+            "Account",
+            "Session",
+        ]
+        assert [entry.label for section in drawer.sections for entry in section.entries] == [
+            "Profile",
+            "Settings",
+            "Logout",
+        ]
+
+    def test_a_custom_section_is_appended_without_changing_the_drawer(self) -> None:
+        drawer = AppDrawer(viewport=Viewport.from_width(390))
+        called: list[bool] = []
+
+        drawer.add_section(
+            MenuSection(
+                "Extra",
+                entries=[
+                    MenuItem("New entry", on_click=lambda: called.append(True))
+                ],
+            )
+        )
+        drawer.open()
+        entry = drawer.sections[-1].entries[0]
+        entry.on_click(MagicMock())
+
+        assert called == [True]
+        assert drawer.is_open is False
+        assert drawer.sections[-1] in drawer.menu_items.controls
+
+    def test_sections_forward_the_viewport_to_their_entries(self) -> None:
+        entry = MagicMock()
+        section = MenuSection("Extra", entries=[entry])
+        drawer = AppDrawer(
+            sections=[section],
+            viewport=Viewport.from_width(390),
+        )
+        entry.apply_viewport.reset_mock()
+
+        drawer.apply_viewport(Viewport.from_width(1440))
+
+        entry.apply_viewport.assert_called_once_with(Viewport.from_width(1440))

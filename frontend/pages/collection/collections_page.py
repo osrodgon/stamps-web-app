@@ -33,7 +33,6 @@ from components.form.dialogs.collection_form import (
     CollectionDeleteDialog,
     CollectionForm,
 )
-from components.layout.app_drawer import AppDrawer
 from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
@@ -97,10 +96,7 @@ class CollectionsPage(StandardPage):
         )
         self.header.add_right(self._add_button)
 
-        self.drawer = AppDrawer(
-            on_logout=self.request_logout,
-            viewport=self.viewport,
-        )
+        self.drawer = self.build_drawer()
 
         self._count: ft.Text = ft.Text(
             "", size=FONT_SIZE_DEFAULT, color=GREY_700, visible=False, font_family=FONT_FAMILY_SMALL_CAPS

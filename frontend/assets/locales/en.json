@@ -23,7 +23,16 @@
     },
     "profile": {
         "profile": "Profile",
-        "settings": "Settings"
+        "settings": "Settings",
+        "placeholder": "Account, password and personal details will be available here in a future step."
+    },
+    "menu": {
+        "account": "Account",
+        "session": "Session"
+    },
+    "settings": {
+        "section_mode": "Mode",
+        "mode_placeholder": "Edit and view mode options will live here in the next step."
     },
     "filter": {
         "series_year": "Serie / Year",

@@ -46,7 +46,6 @@ from components.constants import (
 from components.form.dialogs.add_stamps_dialog import AddStampsDialog
 from components.form.dropdown import Dropdown
 from components.form.text_field import TextField
-from components.layout.app_drawer import AppDrawer
 from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
@@ -201,10 +200,7 @@ class CollectionSeriesPage(StandardPage):
         )
         self.header.add_right(self._add_button)
 
-        self.drawer = AppDrawer(
-            on_logout=self.request_logout,
-            viewport=self.viewport,
-        )
+        self.drawer = self.build_drawer()
 
         self._name_field: TextField = TextField(
             label=_("collections.filter_series"),

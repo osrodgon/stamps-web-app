@@ -21,6 +21,8 @@ from settings import ORG_LOGO
 from core.translations import _
 from core.viewport import Breakpoints, Viewport
 from components.constants import DRAWER_ANIMATION_DURATION, DRAWER_WIDTH
+from components.layout.menu_item import MenuItem
+from components.layout.menu_section import MenuSection
 
 
 class AppDrawer(ft.Container):
@@ -55,18 +57,21 @@ class AppDrawer(ft.Container):
         on_logout: Optional[Callable] = None,
         on_profile: Optional[Callable] = None,
         on_settings: Optional[Callable] = None,
+        sections: Optional[list[MenuSection]] = None,
         viewport: Optional[Viewport] = None,
     ) -> None:
         """
         Initialize the AppDrawer component.
 
-        Sets up the drawer layout with profile header, menu items, and logo.
+        Sets up the drawer layout with profile header, menu sections and logo.
         Configures animation properties for smooth slide transitions.
 
         Args:
             on_logout: called when the logout item is clicked.
             on_profile: called when the profile item is clicked.
             on_settings: called when the settings item is clicked.
+            sections: explicit menu sections; overrides the default account/session
+                sections built from the callbacks.
             viewport: initial viewport classification; desktop by default.
         """
         super().__init__()
@@ -122,31 +127,19 @@ class AppDrawer(ft.Container):
             alignment=ft.Alignment.CENTER
         )
 
-        # 2. Menu Items Area
+        # 2. Menu Items Area (sections make future entries additive)
         # Using a Column with expand=True so it pushes the logo to the bottom
+        self.sections: list[MenuSection] = list(
+            sections
+            if sections is not None
+            else self._default_sections(on_profile, on_settings, on_logout)
+        )
+        self._bind_sections()
         self.menu_items = ft.Column(
-            controls=[
-                ft.Divider(height=1, color=ft.Colors.BLACK),
-                ft.ListTile(
-                    leading=ft.Icon(ft.Icons.PERSON, color=ft.Colors.BLACK_54),
-                    title=ft.Text(_("profile.profile"), color=ft.Colors.BLACK_87),
-                    on_click=self._closing(on_profile),
-                ),
-                ft.ListTile(
-                    leading=ft.Icon(ft.Icons.SETTINGS, color=ft.Colors.BLACK_54),
-                    title=ft.Text(_("profile.settings"), color=ft.Colors.BLACK_87),
-                    on_click=self._closing(on_settings),
-                ),
-                ft.Divider(height=1, color=ft.Colors.BLACK_12),
-                ft.ListTile(
-                    leading=ft.Icon(ft.Icons.LOGOUT, color=ft.Colors.RED_400),
-                    title=ft.Text(_("auth.logout"), color=ft.Colors.RED_400),
-                    on_click=self._closing(on_logout),
-                ),
-            ],
+            controls=self.sections,
             expand=True,  # This takes up all available middle space
-            scroll=ft.ScrollMode.ADAPTIVE,
-            spacing=0
+            scroll=ft.ScrollMode.AUTO,
+            spacing=0,
         )
 
         # 3. Logo Area (Bottom)
@@ -178,6 +171,59 @@ class AppDrawer(ft.Container):
         )
         self.apply_viewport(viewport or Viewport.from_width(None))
 
+    @staticmethod
+    def _default_sections(
+        on_profile: Optional[Callable],
+        on_settings: Optional[Callable],
+        on_logout: Optional[Callable],
+    ) -> list[MenuSection]:
+        """Build the default Account and Session sections."""
+        return [
+            MenuSection(
+                _("menu.account"),
+                entries=[
+                    MenuItem(
+                        _("profile.profile"),
+                        icon=ft.Icons.PERSON,
+                        on_click=on_profile,
+                    ),
+                    MenuItem(
+                        _("profile.settings"),
+                        icon=ft.Icons.SETTINGS,
+                        on_click=on_settings,
+                    ),
+                ],
+            ),
+            MenuSection(
+                _("menu.session"),
+                entries=[
+                    MenuItem(
+                        _("auth.logout"),
+                        icon=ft.Icons.LOGOUT,
+                        on_click=on_logout,
+                        color=ft.Colors.RED_400,
+                        icon_color=ft.Colors.RED_400,
+                    ),
+                ],
+            ),
+        ]
+
+    def _bind_sections(self) -> None:
+        """Wrap navigation entries so they close the drawer before acting."""
+        for section in self.sections:
+            for entry in section.entries:
+                if isinstance(entry, MenuItem):
+                    entry.bind_closing(self._closing)
+
+    def add_section(self, section: MenuSection) -> None:
+        """Append a section to the menu (future menu entries extension point)."""
+        self.sections.append(section)
+        for entry in section.entries:
+            if isinstance(entry, MenuItem):
+                entry.bind_closing(self._closing)
+        self.menu_items.controls = list(self.sections)
+        self._refresh()
+
     # ------------------------------------------------------------------
     # Viewport and window
     # ------------------------------------------------------------------
@@ -194,6 +240,8 @@ class AppDrawer(ft.Container):
             self.width = min(DRAWER_WIDTH, available)
         else:
             self.width = DRAWER_WIDTH
+        for section in self.sections:
+            section.apply_viewport(viewport)
         self._sync_scrim()
         self._refresh()
 

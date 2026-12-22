@@ -39,6 +39,12 @@ class TestROUTE_HANDLERS:
     def test_has_stamps_manager_key(self) -> None:
         assert URLs.Frontend.stamps_manager in ROUTE_HANDLERS
 
+    def test_has_settings_key(self) -> None:
+        assert URLs.Frontend.settings in ROUTE_HANDLERS
+
+    def test_has_profile_key(self) -> None:
+        assert URLs.Frontend.profile in ROUTE_HANDLERS
+
     def test_logout_not_mapped(self) -> None:
         assert URLs.Frontend.logout not in ROUTE_HANDLERS
 

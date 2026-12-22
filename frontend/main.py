@@ -16,6 +16,8 @@ from pages.auth.signup_page import SignupPage
 from pages.auth.login_page import LoginPage
 from pages.common.not_found_page import NotFoundPage
 from pages.collection.collections_page import CollectionsPage
+from pages.settings.settings_page import SettingsPage
+from pages.profile.profile_page import ProfilePage
 from pages.admin.stamps_manager_page import StampsManagerPage
 from core.urls import URLs
 from core.log_setup import log_setup
@@ -56,6 +58,8 @@ ROUTE_HANDLERS = {
     URLs.Frontend.login: LoginPage,
     URLs.Frontend.signup: SignupPage,
     URLs.Frontend.collections: CollectionsPage,
+    URLs.Frontend.settings: SettingsPage,
+    URLs.Frontend.profile: ProfilePage,
     URLs.Frontend.stamps_manager: StampsManagerPage,
     # TODO: Implement these pages
     # URLs.Frontend.logout: LogoutPage,

@@ -15,6 +15,9 @@ from components.constants import (
     PAGE_PADDING_PHONE,
     PAGE_PADDING_TABLET,
 )
+from components.layout.app_drawer import AppDrawer
+from components.layout.menu_item import MenuItem
+from components.layout.menu_section import MenuSection
 from core.viewport import Viewport
 
 class StandardPage(ft.View, BaseUI):
@@ -220,6 +223,71 @@ class StandardPage(ft.View, BaseUI):
         if self._header_container.content and self.page:
             self.page.update()
             
+    def default_menu_sections(self) -> list[MenuSection]:
+        """The Account and Session sections shared by every drawer."""
+        return [
+            MenuSection(
+                _("menu.account"),
+                entries=[
+                    MenuItem(
+                        _("profile.profile"),
+                        icon=ft.Icons.PERSON,
+                        on_click=self.open_profile,
+                    ),
+                    MenuItem(
+                        _("profile.settings"),
+                        icon=ft.Icons.SETTINGS,
+                        on_click=self.open_settings,
+                    ),
+                ],
+            ),
+            MenuSection(
+                _("menu.session"),
+                entries=[
+                    MenuItem(
+                        _("auth.logout"),
+                        icon=ft.Icons.LOGOUT,
+                        on_click=self.request_logout,
+                        color=ft.Colors.RED_400,
+                        icon_color=ft.Colors.RED_400,
+                    ),
+                ],
+            ),
+        ]
+
+    def build_drawer(
+        self, sections: Optional[list[MenuSection]] = None
+    ) -> AppDrawer:
+        """Build the drawer from sections so every page wires it the same way.
+
+        Args:
+            sections: optional full section list; defaults to the shared Account
+                and Session sections. Future menus can insert or append sections.
+
+        Returns:
+            The configured `AppDrawer`.
+        """
+        return AppDrawer(
+            sections=sections or self.default_menu_sections(),
+            viewport=self.viewport,
+        )
+
+    def open_settings(
+        self, event: Optional[ft.ControlEvent] = None
+    ) -> None:
+        """Open the Settings hub."""
+        self.main_page.run_task(
+            self.main_page.push_route, URLs.Frontend.settings
+        )
+
+    def open_profile(
+        self, event: Optional[ft.ControlEvent] = None
+    ) -> None:
+        """Open the Profile screen."""
+        self.main_page.run_task(
+            self.main_page.push_route, URLs.Frontend.profile
+        )
+
     def request_settings(self) -> None:
         """Handle settings request from the header menu.
         
