@@ -22,6 +22,7 @@ import flet as ft
 from components.buttons.action_icon import ActionIcon
 from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
+from components.buttons.touch_target import TouchTarget
 from components.colors import (
     DARK_IMG_BG,
     GREY_700,
@@ -847,13 +848,21 @@ class CollectionStampCard(ft.Container):
                 _("collections.remove_confirm", name=self._stamp.get("name") or "")
             ),
             actions=[
-                DefaultButton(
-                    text=_("collections.cancel"), on_click=self.__close, expand=False
+                TouchTarget.apply_button(
+                    DefaultButton(
+                        text=_("collections.cancel"),
+                        on_click=self.__close,
+                        expand=False,
+                    ),
+                    self._viewport,
                 ),
-                AlertButton(
-                    text=_("collections.remove"),
-                    on_click=self.__remove,
-                    expand=False,
+                TouchTarget.apply_button(
+                    AlertButton(
+                        text=_("collections.remove"),
+                        on_click=self.__remove,
+                        expand=False,
+                    ),
+                    self._viewport,
                 ),
             ],
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),

@@ -16,6 +16,7 @@ import flet as ft
 
 from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
+from components.buttons.touch_target import TouchTarget
 from components.colors import GREY_700, RED
 from components.constants import CARD_BORDER_RADIUS, FONT_SIZE_XS
 from components.form.dialogs.dialog_size import DialogSize
@@ -72,6 +73,22 @@ class RemoveSeriesDialog(BaseUI):
     def show(self) -> None:
         """Open the confirmation."""
         size = DialogSize(page=self.page)
+        cancel = TouchTarget.apply_button(
+            DefaultButton(
+                text=_("collections.cancel"),
+                on_click=self._close,
+                expand=False,
+            ),
+            size.viewport,
+        )
+        confirm = TouchTarget.apply_button(
+            AlertButton(
+                text=_("collections.remove"),
+                on_click=self._confirm,
+                expand=False,
+            ),
+            size.viewport,
+        )
         self._dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -94,18 +111,7 @@ class RemoveSeriesDialog(BaseUI):
                 spacing=12,
                 tight=True,
             ),
-            actions=[
-                DefaultButton(
-                    text=_("collections.cancel"),
-                    on_click=self._close,
-                    expand=False,
-                ),
-                AlertButton(
-                    text=_("collections.remove"),
-                    on_click=self._confirm,
-                    expand=False,
-                ),
-            ],
+            actions=[cancel, confirm],
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
             inset_padding=size.inset_padding(),
         )

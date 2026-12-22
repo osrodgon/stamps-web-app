@@ -219,6 +219,7 @@ class TestPhoneDialogSizing(DialogTest):
         assert form._dialog.inset_padding.left == 8
         assert form._dialog.content.width == 344
         assert form._name.width == 344
+        assert all(action.height == 44 for action in form._dialog.actions)
 
     def test_delete_dialog_fits_a_360_phone(self, page, service) -> None:
         page.width = 360
@@ -229,6 +230,7 @@ class TestPhoneDialogSizing(DialogTest):
 
         assert dialog._dialog.inset_padding.left == 8
         assert dialog._dialog.content.width == 344
+        assert all(action.height == 44 for action in dialog._dialog.actions)
 
     def test_tablet_keeps_the_420_cap(self, page, service) -> None:
         page.width = 768

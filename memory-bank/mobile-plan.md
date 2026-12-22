@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7–M9 done 2026-12-22, M10 next.**
+for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7–M10 done 2026-12-22, M11 next.**
 
 ## 1. Scope
 
@@ -493,7 +493,7 @@ The 404 page has no header and now follows the viewport class:
   1.465 passed**.
 - Done when: no dialog exceeds the viewport at 360 px.
 
-### M10 — Touch and mobile behavior polish
+### M10 — Touch and mobile behavior polish — done 2026-12-22
 
 - Increase touch targets on mobile: `ActionIcon` (currently 24 px) and `IconButton`
   (40 px) to ≥44 px hit area; ensure all actions are visible without hover (cards/rows
@@ -507,6 +507,25 @@ The 404 page has no header and now follows the viewport class:
 - Admin D2 outcome: leave desktop-only notice or remove.
 - Tests for touch-size helpers; real-device/manual pass (avoid relying on devcontainer
   screenshots for Flutter images, which do not paint there).
+- Built: added `TouchTarget` (`components/buttons/touch_target.py`) for icon/button
+  sizing (desktop size vs 44 px touch). `ActionIcon` and header `IconButton` gained
+  `apply_viewport`; collection headers (menu, add, calendar, compact back button) apply
+  44 px boxes on phone/tablet and restore 40/24 desktop boxes. `LoadMoreFooter`,
+  `AddStampsDialog` buttons/chevrons, short dialog action buttons, copy-delete
+  confirmation, empty/retry buttons and the valuation tabs/CompletionChips got touch
+  heights/padding. Action icons in cards/rows/hover and copy actions already had 44 px
+  boxes; all actions remain visible without hover (icons, chevrons, labeled buttons,
+  visible Cancel/Confirm in dialogs).
+- Scrollbar gutter now comes from `Viewport.scroll_gutter` (8 phone / 12 tablet / 16
+  desktop) on series, valuation and detail lists; phone/tablet content padding stays
+  12/16. Flet web's viewport meta was checked in Chromium (`width=device-width,
+  initial-scale=1.0, maximum-scale=1.0, user-scalable=no`); auth pages and dialogs are
+  scrollable/bounded for short heights, numeric/email keyboards and DatePicker remain
+  in place, and the Flet admin `/stamps` stays desktop-only out of this pass per D2.
+- Tests: new `test_touch_target.py` for helper, icon components, headers, footer, dialog
+  actions and gutters, plus chip/tab/confirmation checks; **Frontend 1.484 passed**.
+  Checked in Chromium at 360×800 (series header/chips and Add stamps dialog); real
+  touch feel still belongs to the M11 manual pass.
 - Done when: no control requires hover or a physical keyboard.
 
 ### M11 — Close-out verification

@@ -127,3 +127,4 @@ class TestPhoneDialogSizing:
 
         assert dialog._dialog.inset_padding.left == 8
         assert dialog._dialog.content.width == 344
+        assert all(action.height == 44 for action in dialog._dialog.actions)

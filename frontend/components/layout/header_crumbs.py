@@ -70,6 +70,7 @@ class HeaderCrumbs(ft.Row):
         self._normal_controls: list[ft.Control] = []
         self._compact_controls: list[ft.Control] = []
         self._compact_label: Optional[ft.Text] = None
+        self._back_button: Optional[IconButton] = None
         super().__init__(
             spacing=self.SPACING,
             expand=True,
@@ -156,13 +157,12 @@ class HeaderCrumbs(ft.Row):
         )
         controls: list[ft.Control] = []
         if self._back_handler is not None:
-            controls.append(
-                IconButton(
-                    icon=ft.Icons.ARROW_BACK,
-                    bgcolor=DARK_BLUE_GREY,
-                    on_click=self._handle_back,
-                )
+            self._back_button = IconButton(
+                icon=ft.Icons.ARROW_BACK,
+                bgcolor=DARK_BLUE_GREY,
+                on_click=self._handle_back,
             )
+            controls.append(self._back_button)
         controls.append(
             ft.Container(
                 expand=True,
@@ -198,6 +198,8 @@ class HeaderCrumbs(ft.Row):
             viewport: the current viewport classification.
         """
         self.set_compact(viewport.width < Breakpoints.MD)
+        if self._back_button is not None:
+            self._back_button.apply_viewport(viewport)
 
     def set_compact(self, compact: bool) -> None:
         """Show the compact row (below ``md``) or the full path."""

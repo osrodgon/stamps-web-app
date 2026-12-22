@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.465**. The tree is uncommitted.
+Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.484**. The tree is uncommitted.
 
 ---
 
@@ -24,7 +24,8 @@ Plan: `mobile-plan.md` (decisions D1–D10 confirmed 2026-12-21; D2: Flet admin 
 - [x] **M7 — Valuation screens** (2026-12-22): shared `LoadMoreFooter` reused from M5; series and stamps tabs load 20-row batches on touch with scroll/guards/error handling and keep loaded rows per tab; head/breakdown/split/foot responsive on phone; `ValuationTable` has minimum widths, a fixed header above vertically scrolling rows and horizontal scroll inside the card below `xl`; desktop keeps its pager and layout. Frontend **1.447** green; checked in Chromium 360/390/768/1440 for both tabs.
 - [x] **M8 — Add stamps dialog** (2026-12-22): shared `DialogSize` helper (width/height/inset) applied across dialogs; `AddStampsDialog` responsive width and capped scroll lists, responsive filters, stacked phone series rows/footers, responsive values fields/preview header and footer; all writes preserved and tested at 360. Frontend **1.464** green; checked in Chromium 360/390/768/1440.
 - [x] **M9 — Remaining dialogs and forms** (2026-12-22): collection short dialogs verified at 360 with `DialogSize` width cap/margins and fitting action rows; admin-only dialogs skipped per D2 (only width cap remains); tablet 420 cap pinned. Frontend **1.465** green; checked in Chromium 360/390.
-- [ ] **M10 — touch polish**, **M11 — close-out**; next M10.
+- [x] **M10 — Touch and mobile behavior polish** (2026-12-22): `TouchTarget` helper; 44 px touch boxes on action/header/dialog/tab/chip controls and buttons with desktop sizes restored; viewport scrollbar gutters 8/12/16; viewport meta checked; admin stays desktop-only per D2. Frontend **1.484** green; checked in Chromium 360 px series and dialog.
+- [ ] **M11 — close-out**; next M11.
 
 ### DataDesk (`backend/datadesk/`)
 

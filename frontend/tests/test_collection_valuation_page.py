@@ -491,6 +491,11 @@ class TestMobileValuationLayout(MobileValuationTest):
         assert "20" in footer._status.value
         assert "45" in footer._status.value
 
+    async def test_phone_tabs_are_touch_high(self, view) -> None:
+        await self.prepare(view)
+
+        assert all(tab.height == 44 for tab in view._tabs.controls)
+
     async def test_phone_breakdown_split_line_and_foot_stack(self, view) -> None:
         await self.prepare(view)
 
@@ -569,7 +574,7 @@ class TestMobileValuationLayout(MobileValuationTest):
         scroller = view._card.content.controls[3]
         assert scroller.controls[0].width == max(
             view._tables["series"].minimum_width(),
-            768 - 32 - 32 - PAGE_SCROLL_GUTTER,
+            768 - 32 - 32 - 12,
         )
 
 class TestDesktopValuationLayout(PageTest):

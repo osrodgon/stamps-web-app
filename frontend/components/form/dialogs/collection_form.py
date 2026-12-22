@@ -21,6 +21,7 @@ import flet as ft
 from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
 from components.buttons.primary_button import PrimaryButton
+from components.buttons.touch_target import TouchTarget
 from components.colors import GREY_700, RED
 from components.constants import CARD_BORDER_RADIUS, FONT_SIZE_XS
 from components.form.dialogs.dialog_size import DialogSize
@@ -97,6 +98,16 @@ class CollectionForm(BaseUI):
         size = DialogSize(page=self.page)
         width = size.width(self.WIDTH)
         self._name.width = width
+        cancel = TouchTarget.apply_button(
+            DefaultButton(
+                text=_("collections.cancel"), on_click=self._close, expand=False
+            ),
+            size.viewport,
+        )
+        confirm = TouchTarget.apply_button(
+            PrimaryButton(text=action, on_click=self._submit, expand=False),
+            size.viewport,
+        )
 
         self._dialog = ft.AlertDialog(
             modal=True,
@@ -107,12 +118,7 @@ class CollectionForm(BaseUI):
                 spacing=12,
                 tight=True,
             ),
-            actions=[
-                DefaultButton(
-                    text=_("collections.cancel"), on_click=self._close, expand=False
-                ),
-                PrimaryButton(text=action, on_click=self._submit, expand=False),
-            ],
+            actions=[cancel, confirm],
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
             inset_padding=size.inset_padding(),
         )
@@ -205,6 +211,20 @@ class CollectionDeleteDialog(BaseUI):
         )
 
         size = DialogSize(page=self.page)
+        cancel = TouchTarget.apply_button(
+            DefaultButton(
+                text=_("collections.cancel"), on_click=self._close, expand=False
+            ),
+            size.viewport,
+        )
+        confirm = TouchTarget.apply_button(
+            AlertButton(
+                text=_("collections.delete_confirm"),
+                on_click=self._confirm,
+                expand=False,
+            ),
+            size.viewport,
+        )
         self._dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -225,16 +245,7 @@ class CollectionDeleteDialog(BaseUI):
                 spacing=12,
                 tight=True,
             ),
-            actions=[
-                DefaultButton(
-                    text=_("collections.cancel"), on_click=self._close, expand=False
-                ),
-                AlertButton(
-                    text=_("collections.delete_confirm"),
-                    on_click=self._confirm,
-                    expand=False,
-                ),
-            ],
+            actions=[cancel, confirm],
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
             inset_padding=size.inset_padding(),
         )

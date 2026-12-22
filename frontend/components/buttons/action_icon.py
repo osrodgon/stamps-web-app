@@ -12,8 +12,10 @@ from typing import Callable, Optional
 
 import flet as ft
 
+from components.buttons.touch_target import TouchTarget
 from components.colors import GREY_700
 from components.constants import ISSUE_ACTION_ICON_SIZE
+from core.viewport import Viewport
 
 
 class ActionIcon(ft.IconButton):
@@ -36,6 +38,7 @@ class ActionIcon(ft.IconButton):
         on_click: Optional[Callable] = None,
         size: int = ISSUE_ACTION_ICON_SIZE,
         visible: bool = True,
+        viewport: Optional[Viewport] = None,
     ) -> None:
         super().__init__(
             icon=icon,
@@ -56,4 +59,16 @@ class ActionIcon(ft.IconButton):
             ),
             tooltip=tooltip,
             on_click=on_click,
+        )
+        self._desktop_size: int = size
+        if viewport is not None:
+            self.apply_viewport(viewport)
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Use a 44 px hit area on phones/tablets and the original box on desktop."""
+        TouchTarget.apply_icon(
+            self,
+            viewport,
+            desktop=self._desktop_size,
+            icon_size=self._desktop_size,
         )

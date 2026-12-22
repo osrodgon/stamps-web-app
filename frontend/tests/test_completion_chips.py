@@ -10,6 +10,7 @@ from components.collection.completion_chips import CompletionChips
 from components.colors import AMBER_INK, MINT_INK, ROW_BORDER, SKY_BLUE
 from components.constants import FONT_SIZE_DEFAULT
 from core.translations import _
+from core.viewport import Viewport
 
 
 class Chips:
@@ -107,6 +108,15 @@ class TestSelection:
 
 class TestResponsiveChips:
     """The pills stay on one row inside their ResponsiveRow cell."""
+
+    def test_touch_pills_get_more_vertical_padding(self) -> None:
+        chips = CompletionChips(on_change=lambda key: None, lang="en")
+        desktop = chips._chips["all"].padding.top
+
+        chips.apply_viewport(Viewport.from_width(390, 844))
+
+        assert chips._chips["all"].padding.top > desktop
+        assert chips._chips["all"].padding.top == 12
 
     def test_the_pill_row_does_not_wrap(self) -> None:
         chips = Chips.build()

@@ -17,6 +17,7 @@ import flet as ft
 
 from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
+from components.buttons.touch_target import TouchTarget
 from components.collection.collection_card import CollectionCard
 from components.colors import DARK_BLUE_GREY, GREY_700, ROW_BORDER, SKY_BLUE
 from components.constants import (
@@ -73,27 +74,28 @@ class CollectionsPage(StandardPage):
         self._lang: str = get_language()
 
         self.header = self.set_app_header(AppHeader())
-        menu = IconButton(
+        self._menu: IconButton = IconButton(
             icon=ft.Icons.MENU,
             bgcolor=DARK_BLUE_GREY,
             on_click=self.menu_clicked,
+            viewport=self.viewport,
         )
         #: The root of the path, in the same place the deeper screens use it.
         self._crumbs: HeaderCrumbs = HeaderCrumbs([(_("collections.title"), None)])
         self._crumbs.apply_viewport(self.viewport)
         self.header.apply_viewport(self.viewport)
-        self.header.add_left(menu)
-        self.header.center_area.alignment = ft.MainAxisAlignment.START
+        self.header.add_left(self._menu)
+        self.header.center_area.alignment=ft.MainAxisAlignment.START
         self.header.add_center(self._crumbs)
         # The action lives in the header, as the admin's "add issue" does.
-        self.header.add_right(
-            IconButton(
-                icon=ft.Icons.ADD,
-                bgcolor=DARK_BLUE_GREY,
-                on_click=self._handle_new,
-                tooltip=_("collections.new"),
-            )
+        self._add_button: IconButton = IconButton(
+            icon=ft.Icons.ADD,
+            bgcolor=DARK_BLUE_GREY,
+            on_click=self._handle_new,
+            tooltip=_("collections.new"),
+            viewport=self.viewport,
         )
+        self.header.add_right(self._add_button)
 
         self.drawer = AppDrawer(
             on_logout=self.request_logout,
@@ -146,6 +148,9 @@ class CollectionsPage(StandardPage):
         self.header.apply_viewport(viewport)
         self._crumbs.apply_viewport(viewport)
         self.drawer.apply_viewport(viewport)
+        self._menu.apply_viewport(viewport)
+        self._add_button.apply_viewport(viewport)
+        TouchTarget.apply_button(self._empty_action, viewport)
         for card in self._grid.controls:
             apply = getattr(card, "apply_viewport", None)
             if callable(apply):
@@ -157,6 +162,15 @@ class CollectionsPage(StandardPage):
 
     def _build_empty_state(self) -> ft.Container:
         """What a user with no collections sees, with the one action that helps."""
+        self._empty_action: PrimaryButton = TouchTarget.apply_button(
+            PrimaryButton(
+                text=_("collections.new"),
+                icon=ft.Icons.ADD,
+                on_click=self._handle_new,
+                expand=False,
+            ),
+            self.viewport,
+        )
         return ft.Container(
             visible=False,
             alignment=ft.Alignment.CENTER,
@@ -180,12 +194,7 @@ class CollectionsPage(StandardPage):
                         size=FONT_SIZE_DEFAULT,
                         color=GREY_700,
                     ),
-                    PrimaryButton(
-                        text=_("collections.new"),
-                        icon=ft.Icons.ADD,
-                        on_click=self._handle_new,
-                        expand=False,
-                    ),
+                    self._empty_action,
                 ],
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=12,
