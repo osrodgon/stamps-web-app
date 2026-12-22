@@ -5,6 +5,8 @@ What is checked here is the constructor, the summary label, the render of the se
 and the mapping of the write answers; the rest is checked by hand.
 """
 
+from types import SimpleNamespace
+from typing import Optional
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import flet as ft
@@ -727,6 +729,12 @@ class TestResponsiveLayout(MobilePageTest):
         assert view._remove_button.width == 44
         assert view._previous_button.width == 44
         assert view._next_button.width == 44
+        assert view._swipe_detector.content is view._detail_box
+        assert view._swipe_detector in view.content_area.content.controls
+        assert view._detail_box not in view.content_area.content.controls
+        assert view._swipe_detector.on_horizontal_drag_start == view._on_swipe_start
+        assert view._swipe_detector.on_horizontal_drag_update == view._on_swipe_update
+        assert view._swipe_detector.on_horizontal_drag_end == view._on_swipe_end
 
     def test_mobile_renders_header_specs_head_and_cards_in_one_column(
         self, view
@@ -811,6 +819,26 @@ class TestResponsiveLayout(MobilePageTest):
         assert all(card._plate.width == 108 for card in cards)
         assert header._viewport.is_phone
 
+    def test_resize_keeps_the_handlers_and_swipe_guard_turns_them_off(
+        self, view
+    ) -> None:
+        assert view._swipe_detector.on_horizontal_drag_start == view._on_swipe_start
+        assert view._swipe_detector.on_horizontal_drag_update == view._on_swipe_update
+        assert view._swipe_detector.on_horizontal_drag_end == view._on_swipe_end
+
+        view.apply_viewport(1440, 900)
+
+        assert view._swipe_detector.on_horizontal_drag_start == view._on_swipe_start
+        assert view._swipe_detector.on_horizontal_drag_update == view._on_swipe_update
+        assert view._swipe_detector.on_horizontal_drag_end == view._on_swipe_end
+        assert view._can_swipe() is False
+
+        view.apply_viewport(390, 844)
+
+        assert view._compact is True
+        assert view._swipe_detector.on_horizontal_drag_start == view._on_swipe_start
+        assert view._swipe_detector.on_horizontal_drag_end == view._on_swipe_end
+
     def test_resize_keeps_an_open_copy_form_and_its_values(self, view) -> None:
         with patch(
             "components.collection.collection_stamp_card.os.path.exists",
@@ -829,3 +857,99 @@ class TestResponsiveLayout(MobilePageTest):
         assert card._quantity.value == "9"
         assert card._plate.width == 128
         assert card._copy_box.height is None
+
+
+class TestSwipeNavigation(MobilePageTest):
+    """Phones/tablets can swipe between the neighbouring series."""
+
+    @staticmethod
+    def event(x: Optional[float] = None) -> SimpleNamespace:
+        position = SimpleNamespace(x=x) if x is not None else None
+        return SimpleNamespace(local_position=position)
+
+    def paint(self, view: CollectionIssuePage, neighbours: dict) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(Details.payload(neighbours))
+        view.main_page.run_task.reset_mock()
+
+    def swipe(self, view: CollectionIssuePage, start: float, end: float) -> None:
+        view._on_swipe_start(self.event(start))
+        view._on_swipe_update(self.event((start + end) / 2))
+        view._on_swipe_update(self.event(end))
+        view._on_swipe_end(self.event(end))
+
+    @staticmethod
+    def middle() -> dict:
+        return {
+            "position": 2,
+            "total": 5,
+            "previous": 2,
+            "next": 4,
+        }
+
+    def test_swiping_left_opens_the_next_series(self, view) -> None:
+        self.paint(view, self.middle())
+
+        self.swipe(view, 300, 200)
+
+        view.main_page.run_task.assert_called_once()
+        assert view.main_page.run_task.call_args.args[1] == 4
+
+    def test_swiping_right_opens_the_previous_series(self, view) -> None:
+        self.paint(view, self.middle())
+
+        self.swipe(view, 100, 200)
+
+        view.main_page.run_task.assert_called_once()
+        assert view.main_page.run_task.call_args.args[1] == 2
+
+    def test_a_short_swipe_does_nothing(self, view) -> None:
+        self.paint(view, self.middle())
+
+        self.swipe(view, 200, 230)
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_no_neighbour_means_no_navigation(self, view) -> None:
+        self.paint(view, {"position": 1, "total": 5, "previous": None, "next": 4})
+
+        self.swipe(view, 300, 200)
+        view.main_page.run_task.assert_called_once()
+
+        view.main_page.run_task.reset_mock()
+        self.swipe(view, 100, 200)
+        view.main_page.run_task.assert_not_called()
+
+    def test_swiping_is_ignored_while_a_copy_is_being_edited(self, view) -> None:
+        self.paint(view, self.middle())
+        view._cards[0]._editing = True
+
+        self.swipe(view, 300, 200)
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_swiping_is_ignored_while_a_dialog_is_open(self, view) -> None:
+        self.paint(view, self.middle())
+        view.main_page.overlay.append(SimpleNamespace(open=True))
+
+        self.swipe(view, 300, 200)
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_an_incomplete_gesture_does_nothing(self, view) -> None:
+        self.paint(view, self.middle())
+
+        view._on_swipe_end(self.event(100))
+
+        view.main_page.run_task.assert_not_called()
+
+    def test_desktop_does_not_swipe(self, view) -> None:
+        self.paint(view, self.middle())
+        view.apply_viewport(1440, 900)
+
+        self.swipe(view, 300, 200)
+
+        view.main_page.run_task.assert_not_called()
