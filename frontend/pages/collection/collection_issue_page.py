@@ -74,6 +74,8 @@ class CollectionIssuePage(StandardPage):
         item_service: injected for tests; built from the stored JWT otherwise.
     """
 
+    SWIPE_THRESHOLD: float = 64.0
+
     def __init__(
         self,
         page: ft.Page,
@@ -109,6 +111,9 @@ class CollectionIssuePage(StandardPage):
         self._lang: str = get_language()
         #: How many copies of the series the collection holds, for the question.
         self._owned_copies: int = 0
+        #: Horizontal swipe tracking on touch screens.
+        self._swipe_start_x: Optional[float] = None
+        self._swipe_delta: float = 0.0
         self.header = self.set_app_header(AppHeader())
         self._menu: IconButton = IconButton(
             icon=ft.Icons.MENU,
@@ -215,13 +220,24 @@ class CollectionIssuePage(StandardPage):
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
 
+        # Flet rejects a GestureDetector with no handler, so the three handlers
+        # are always wired; `_can_swipe` turns them off on desktop and while a
+        # copy is being edited or a dialog is open.
+        self._swipe_detector: ft.GestureDetector = ft.GestureDetector(
+            content=self._detail_box,
+            expand=True,
+            visible=False,
+            on_horizontal_drag_start=self._on_swipe_start,
+            on_horizontal_drag_update=self._on_swipe_update,
+            on_horizontal_drag_end=self._on_swipe_end,
+        )
         self.content_area = ft.Container(
             expand=True,
             content=ft.Column(
                 controls=[
                     self._loading,
                     self._error_box,
-                    self._detail_box,
+                    self._swipe_detector,
                 ],
                 expand=True,
                 spacing=16,
@@ -526,6 +542,7 @@ class CollectionIssuePage(StandardPage):
         # `StandardPage.show_loading`).
         first_paint = not self._detail_box.visible
         self._detail_box.visible = True
+        self._swipe_detector.visible = True
         if first_paint:
             self._detail_box.opacity = 0.0
             self.main_page.update()
@@ -601,6 +618,47 @@ class CollectionIssuePage(StandardPage):
         following = self._neighbours.get("next")
         if following is not None:
             self.main_page.run_task(self.__push_series, int(following))
+
+    def _can_swipe(self) -> bool:
+        """Whether the detail may respond to a horizontal swipe."""
+        if not self._compact or not self._detail_box.visible:
+            return False
+        if any(card.editing for card in self._cards):
+            return False
+        return not Dialogs.is_open(self.main_page)
+
+    def _on_swipe_start(self, event: ft.DragStartEvent) -> None:
+        """Begin tracking a horizontal swipe over the detail."""
+        self._swipe_start_x = None
+        self._swipe_delta = 0.0
+        if not self._can_swipe():
+            return
+        position = getattr(event, "local_position", None)
+        x = getattr(position, "x", None)
+        if isinstance(x, (int, float)):
+            self._swipe_start_x = float(x)
+
+    def _on_swipe_update(self, event: ft.DragUpdateEvent) -> None:
+        """Track how far the finger has travelled horizontally."""
+        if self._swipe_start_x is None:
+            return
+        position = getattr(event, "local_position", None)
+        x = getattr(position, "x", None)
+        if isinstance(x, (int, float)):
+            self._swipe_delta = float(x) - self._swipe_start_x
+
+    def _on_swipe_end(self, event: Optional[ft.DragEndEvent] = None) -> None:
+        """Open the next or previous series after a long enough swipe."""
+        delta = self._swipe_delta
+        started = self._swipe_start_x is not None
+        self._swipe_start_x = None
+        self._swipe_delta = 0.0
+        if not started or not self._can_swipe():
+            return
+        if delta <= -self.SWIPE_THRESHOLD:
+            self._go_next()
+        elif delta >= self.SWIPE_THRESHOLD:
+            self._go_previous()
 
     def _on_key(self, event: ft.KeyboardEvent) -> None:
         """`[` and `]` walk the series and `Esc` goes back, as in DataDesk.
@@ -746,6 +804,7 @@ class CollectionIssuePage(StandardPage):
         """Show the message and the retry button."""
         self._error_box.visible = True
         self._detail_box.visible = False
+        self._swipe_detector.visible = False
         self._empty_text.visible = False
         self.main_page.update()
 

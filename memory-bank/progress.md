@@ -3,7 +3,9 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.514**. The tree is uncommitted.
+Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.525**. The tree is uncommitted.
+
+The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
 ---
 
@@ -142,6 +144,14 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Swipe between series on touch detail (2026-12-22)
+
+On phones/tablets the series detail is wrapped in a `GestureDetector`: swipe left for the next series, right for the previous one (64 px threshold), ignored while editing a copy or while a dialog is open. The gesture handlers stay wired and `_can_swipe` turns them off on desktop; arrows and keyboard remain. Frontend **1.525 passed**; verified touch and mouse swipes in Chromium at 390 px.
+
+### Valuation table fixed headers on every viewport (2026-12-22)
+
+The valuation series and stamps tables now keep their column header outside the vertical `ListView` on desktop too, using the same fixed-width horizontal scroller as phones/tablets; rows scroll while the header stays put. Frontend **1.516 passed**; verified in Chromium at 1440 while scrolling.
 
 ### Scrollbars and installable PWA (2026-12-22)
 

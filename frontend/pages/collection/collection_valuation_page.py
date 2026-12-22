@@ -503,14 +503,22 @@ class CollectionValuationPage(StandardPage):
         table_control = self.__table(rows)
         if isinstance(table_control, ValuationTable):
             self._tables[self._mode] = table_control
-        else:
-            self._tables[self._mode] = None
-        if self._incremental and isinstance(table_control, ValuationTable):
-            self._table_view.padding = None
-            self._table_view.controls = [table_control, self._load_more_footer]
-            self._update_footer()
+            if self._incremental:
+                self._table_view.padding = None
+                self._table_view.controls = [
+                    table_control,
+                    self._load_more_footer,
+                ]
+                self._update_footer()
+            else:
+                self._load_more_footer.hide()
+                self._table_view.padding = ft.Padding.only(
+                    right=self.viewport.scroll_gutter
+                )
+                self._table_view.controls = [table_control]
             table_region: ft.Control = self.__table_scroller(table_control)
         else:
+            self._tables[self._mode] = None
             self._load_more_footer.hide()
             self._table_view.padding = ft.Padding.only(
                 right=self.viewport.scroll_gutter
@@ -545,7 +553,8 @@ class CollectionValuationPage(StandardPage):
 
         The header lives above the vertical ``_table_view`` inside the same
         fixed-width inner column, so vertical scroll moves only the rows while
-        the horizontal scroller carries both.
+        the horizontal scroller carries both. It is used on every viewport, not
+        only on touch screens.
         """
         width = max(table.minimum_width(), self.__available_table_width())
         inner = ft.Column(
@@ -868,7 +877,7 @@ class CollectionValuationPage(StandardPage):
         return ValuationTable(
             columns,
             self.__rows_for("series", rows),
-            with_header=not self._incremental,
+            with_header=False,
         )
 
     def __series_row(self, row: dict) -> list[ft.Control]:
@@ -913,7 +922,7 @@ class CollectionValuationPage(StandardPage):
         return ValuationTable(
             columns,
             self.__rows_for("stamps", rows),
-            with_header=not self._incremental,
+            with_header=False,
         )
 
     def __stamp_row(self, row: dict) -> list[ft.Control]:

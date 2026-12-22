@@ -167,15 +167,23 @@ class TestTheScroll(PageTest):
         assert view._content.scroll is None
 
     @pytest.mark.asyncio
-    async def test_only_the_table_scrolls(self, view) -> None:
+    async def test_only_the_table_scrolls_and_its_header_stays_fixed(
+        self, view
+    ) -> None:
         await self.load(view)
 
+        table = view._table_view.controls[0]
+        scroller = view._card.content.controls[3]
+        inner = scroller.controls[0].content
         assert isinstance(view._table_view, ft.ListView)
         assert view._table_view.expand is True
         assert view._table_view.padding.right == 0
         assert view._table_view.scroll == ft.ScrollMode.AUTO
-        assert view._table_view in view._card.content.controls
-        assert view._table_view.controls
+        assert isinstance(scroller, ft.ListView)
+        assert scroller.horizontal is True
+        assert isinstance(table, ValuationTable)
+        assert inner.controls == [table.header, view._table_view]
+        assert table.header not in table.content.controls
 
 
 class TestTheTwoScreens(PageTest):
@@ -580,7 +588,8 @@ class TestMobileValuationLayout(MobileValuationTest):
 class TestDesktopValuationLayout(PageTest):
     """Desktop keeps the single-line split and footer and the pager."""
 
-    async def test_desktop_keeps_single_line_split_and_footer(self) -> None:
+    @staticmethod
+    def desktop_view() -> CollectionValuationPage:
         page = MagicMock(spec=ft.Page)
         page.width = 1440
         page.height = 900
@@ -590,13 +599,16 @@ class TestDesktopValuationLayout(PageTest):
         page.run_task = MagicMock()
         page.update = MagicMock()
         page.push_route = AsyncMock()
-        view = CollectionValuationPage(
+        return CollectionValuationPage(
             page,
             7,
             "series",
             collection_service=MagicMock(),
             valuation_service=MagicMock(),
         )
+
+    async def test_desktop_keeps_single_line_split_and_footer(self) -> None:
+        view = self.desktop_view()
         await self.load(view)
 
         head, breakdown, split, _, _, foot = view._card.content.controls
@@ -606,6 +618,33 @@ class TestDesktopValuationLayout(PageTest):
         assert isinstance(breakdown, ft.ResponsiveRow)
         assert isinstance(split, ft.Row)
         assert isinstance(foot.content, ft.Row)
+
+    async def test_desktop_fixes_the_header_above_the_scrolling_rows(self) -> None:
+        view = self.desktop_view()
+        await self.load(view)
+
+        scroller = view._card.content.controls[3]
+        inner = scroller.controls[0].content
+        table = view._tables["series"]
+
+        assert isinstance(table, ValuationTable)
+        assert inner.controls == [table.header, view._table_view]
+        assert table.header not in table.content.controls
+        assert view._table_view.controls[0] is table
+        assert len(table.content.controls) == 1
+
+    async def test_desktop_stamps_table_also_fixes_its_header(self) -> None:
+        view = self.desktop_view()
+        await self.load(view)
+        await view.open_route("/collections/7/valuation/stamps")
+
+        scroller = view._card.content.controls[3]
+        inner = scroller.controls[0].content
+        table = view._tables["stamps"]
+
+        assert isinstance(table, ValuationTable)
+        assert inner.controls == [table.header, view._table_view]
+        assert table.header not in table.content.controls
 
 
 class TestIncrementalValuation(MobileValuationTest):
