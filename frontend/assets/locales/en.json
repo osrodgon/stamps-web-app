@@ -261,6 +261,7 @@
         "load_more": "Load more",
         "loading_more": "Loading more…",
         "series_loaded": "{shown} of {total} series",
+        "stamps_loaded": "{shown} of {total} stamps",
         "add_first_stamp": "Add your first stamp",
         "previous_series": "Previous series",
         "next_series": "Next series",

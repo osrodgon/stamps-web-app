@@ -261,6 +261,7 @@
         "load_more": "Cargar más",
         "loading_more": "Cargando más…",
         "series_loaded": "{shown} de {total} series",
+        "stamps_loaded": "{shown} de {total} sellos",
         "add_first_stamp": "Añade tu primer sello",
         "previous_series": "Serie anterior",
         "next_series": "Serie siguiente",

@@ -27,12 +27,15 @@ class ValuationColumn:
         align: how the header and the cells are aligned.
         flex: the share of the remaining width when the column grows. With two
             columns, 2 and 3 give them 40% and 60%; None means an equal share.
+        min_width: the width a growing column keeps when the table scrolls
+            horizontally on narrow viewports.
     """
 
     label: str
     width: Optional[int] = None
     align: ft.TextAlign = ft.TextAlign.LEFT
     flex: Optional[int] = None
+    min_width: Optional[int] = None
 
 
 class ValuationTable(ft.Container):
@@ -45,19 +48,54 @@ class ValuationTable(ft.Container):
 
     CELL_PADDING: int = 8
     ROW_PADDING: int = 7
+    DEFAULT_GROWING_WIDTH: int = 150
 
     def __init__(
         self,
         columns: list[ValuationColumn],
         rows: list[list[ft.Control]],
+        with_header: bool = True,
     ) -> None:
         super().__init__()
         self._columns: list[ValuationColumn] = columns
+        self._with_header = with_header
+        self._header = self.__header()
+        self._row_controls = self.__body(rows)
         self.content = ft.Column(
-            controls=[self.__header(), *self.__body(rows)],
+            controls=(
+                [self._header, *self._row_controls]
+                if with_header
+                else [*self._row_controls]
+            ),
             spacing=0,
             tight=True,
         )
+
+    @property
+    def header(self) -> ft.Container:
+        """The header control, for screens that keep it fixed above the rows."""
+        return self._header
+
+    def minimum_width(self) -> int:
+        """The narrowest width the table keeps before scrolling sideways."""
+        return sum(
+            column.width
+            if column.width is not None
+            else column.min_width
+            if column.min_width is not None
+            else self.DEFAULT_GROWING_WIDTH
+            for column in self._columns
+        )
+
+    def append_rows(self, rows: list[list[ft.Control]]) -> None:
+        """Add rows at the end, closing the previous last row with a rule."""
+        if not rows:
+            return
+        if self._row_controls:
+            self._row_controls[-1].border = self.__row_border(close=False)
+        new_rows = self.__body(rows)
+        self._row_controls.extend(new_rows)
+        self.content.controls.extend(new_rows)
 
     def __header(self) -> ft.Container:
         """The labels, in small capitals, over a rule."""
@@ -83,17 +121,26 @@ class ValuationTable(ft.Container):
                         ],
                         spacing=0,
                     ),
-                    border=None
-                    if index == len(rows) - 1
-                    else ft.Border.only(
-                        bottom=ft.BorderSide(
-                            1, ft.Colors.with_opacity(0.45, ROW_BORDER)
-                        )
+                    border=(
+                        None
+                        if index == len(rows) - 1
+                        else self.__row_border(close=False)
                     ),
                     padding=ft.Padding.symmetric(vertical=self.ROW_PADDING),
                 )
             )
         return painted
+
+    @staticmethod
+    def __row_border(close: bool) -> Optional[ft.Border]:
+        """The hairline under a row, unless it closes the table."""
+        if close:
+            return None
+        return ft.Border.only(
+            bottom=ft.BorderSide(
+                1, ft.Colors.with_opacity(0.45, ROW_BORDER)
+            )
+        )
 
     def __cell(self, control: ft.Control, column: ValuationColumn) -> ft.Container:
         """One cell in its column, wide or growing, aligned as the column says."""

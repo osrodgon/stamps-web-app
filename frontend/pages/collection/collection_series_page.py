@@ -18,13 +18,13 @@ from urllib.parse import urlencode
 
 import flet as ft
 
-from components.buttons.default_button import DefaultButton
 from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
 from components.collection.collection_summary_band import CollectionSummaryBand
 from components.collection.collection_valuation_bar import CollectionValuationBar
 from components.collection.completion_chips import CompletionChips
 from components.collection.issue_progress_card import IssueProgressCard
+from components.collection.load_more_footer import LoadMoreFooter
 from components.colors import (
     AMBER_INK,
     DARK_BLUE_GREY,
@@ -51,7 +51,6 @@ from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
 from core.dialogs import Dialogs
-from components.table.column_def import fmt_number
 from components.table.table_pagination import TablePagination
 from components.templates.standard_page import StandardPage
 from core.severity import Severity
@@ -290,41 +289,8 @@ class CollectionSeriesPage(StandardPage):
 
         #: Incremental footer (phones/tablets): count + «Cargar más» / spinner,
         #: appended after the rows inside the scrolling list.
-        self._load_more_status: ft.Text = ft.Text(
-            "", size=FONT_SIZE_XS, color=GREY_700
-        )
-        self._load_more_button: DefaultButton = DefaultButton(
-            text=_("collections.load_more"),
-            on_click=self._on_load_more_clicked,
-            expand=False,
-        )
-        self._load_more_spinner: ft.ProgressRing = ft.ProgressRing(
-            width=18,
-            height=18,
-            stroke_width=2,
-            color=SKY_BLUE,
-            visible=False,
-        )
-        self._load_more_text: ft.Text = ft.Text(
-            _("collections.loading_more"),
-            size=FONT_SIZE_XS,
-            color=GREY_700,
-            visible=False,
-        )
-        self._load_more_box: ft.Container = ft.Container(
-            visible=False,
-            padding=ft.Padding.symmetric(vertical=4),
-            content=ft.Row(
-                controls=[
-                    self._load_more_status,
-                    ft.Container(expand=True),
-                    self._load_more_button,
-                    self._load_more_spinner,
-                    self._load_more_text,
-                ],
-                spacing=8,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
+        self._load_more_footer: LoadMoreFooter = LoadMoreFooter(
+            on_load_more=self._on_load_more_clicked,
         )
 
         #: The rows are the only thing that scrolls: the head and the filters stay
@@ -337,7 +303,7 @@ class CollectionSeriesPage(StandardPage):
                 self._error_box,
                 self._empty_box,
                 self._rows_box,
-                self._load_more_box,
+                self._load_more_footer,
             ],
             expand=True,
             scroll=ft.ScrollMode.ADAPTIVE,
@@ -412,7 +378,7 @@ class CollectionSeriesPage(StandardPage):
         self._empty_box.visible = False
         self._empty_text.visible = False
         self._pagination.visible = False
-        self._load_more_box.visible = False
+        self._load_more_footer.hide()
         if self._loaded_once and self._item_service is not None:
             self.main_page.run_task(self.load_series)
 
@@ -876,26 +842,16 @@ class CollectionSeriesPage(StandardPage):
         """Paint the paginator (desktop) or the incremental footer (touch)."""
         if self._incremental:
             self._pagination.visible = False
-            has_rows = bool(self._rows_data)
-            self._load_more_box.visible = has_rows and (
-                self._has_more or self._loading_more
+            self._load_more_footer.update_state(
+                shown=len(self._rows_data),
+                total=self._total,
+                loading=self._loading_more,
+                has_more=self._has_more,
+                has_rows=bool(self._rows_data),
+                lang=self._lang,
             )
-            self._load_more_status.value = (
-                _(
-                    "collections.series_loaded",
-                    shown=fmt_number(len(self._rows_data), self._lang, zero="0"),
-                    total=fmt_number(self._total, self._lang, zero="0"),
-                )
-                if self._total
-                else ""
-            )
-            self._load_more_button.visible = (
-                self._has_more and not self._loading_more
-            )
-            self._load_more_spinner.visible = self._loading_more
-            self._load_more_text.visible = self._loading_more
             return
-        self._load_more_box.visible = False
+        self._load_more_footer.hide()
         self._pagination.visible = self._total > 0
         self._pagination.update_state(
             page=self._page_number,
@@ -917,7 +873,7 @@ class CollectionSeriesPage(StandardPage):
         self._error_box.visible = True
         self._rows_box.visible = False
         self._empty_text.visible = False
-        self._load_more_box.visible = False
+        self._load_more_footer.hide()
         self._pagination.visible = False
         self.main_page.update()
 

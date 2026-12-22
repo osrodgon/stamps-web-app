@@ -16,6 +16,7 @@ import flet as ft
 from components.buttons.icon_button import IconButton
 from components.buttons.link_button import LinkButton
 from components.collection.collection_summary_band import CollectionSummaryBand
+from components.collection.load_more_footer import LoadMoreFooter
 from components.collection.valuation_table import ValuationColumn, ValuationTable
 from components.colors import (
     AMBER_BG,
@@ -74,6 +75,8 @@ class CollectionValuationPage(StandardPage):
     SERIES_PAGE_SIZE: int = 15
     STAMPS_PAGE_SIZE: int = 15
     PAGE_SIZES: tuple[int, ...] = (10, 15, 25, 50)
+    INCREMENTAL_BATCH: int = 20
+    SCROLL_THRESHOLD: float = 320.0
 
     def __init__(
         self,
@@ -105,6 +108,15 @@ class CollectionValuationPage(StandardPage):
         }
         self._totals = {"series": 0, "stamps": 0}
         self._errors = {"series": False, "stamps": False}
+        self._incremental: bool = not self.viewport.is_desktop
+        self._has_more = {"series": False, "stamps": False}
+        self._loading_more: bool = False
+        self._loading_mode: Optional[str] = None
+        self._generation: int = 0
+        self._tables: dict[str, Optional[ValuationTable]] = {
+            "series": None,
+            "stamps": None,
+        }
 
         self.header = self.set_app_header(AppHeader())
         menu = IconButton(
@@ -147,6 +159,10 @@ class CollectionValuationPage(StandardPage):
             spacing=0,
             scroll=ft.ScrollMode.ADAPTIVE,
             padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            on_scroll=self._on_scroll,
+        )
+        self._load_more_footer: LoadMoreFooter = LoadMoreFooter(
+            on_load_more=self._on_load_more_clicked,
         )
         self._card = ft.Container(
             expand=True,
@@ -158,7 +174,7 @@ class CollectionValuationPage(StandardPage):
                 color=ft.Colors.with_opacity(0.06, ft.Colors.BLACK),
                 offset=ft.Offset(0, 1),
             ),
-            padding=ft.Padding.all(16),
+            padding=ft.Padding.all(12 if self.viewport.is_phone else 16),
         )
         self._content = ft.Column(
             controls=[
@@ -185,7 +201,7 @@ class CollectionValuationPage(StandardPage):
         page.run_task(self.read_prefs)
 
     def on_viewport_changed(self, viewport: Viewport) -> None:
-        """Reflow the shell when the layout class changes.
+        """Reflow the shell, layout and loading mode for the new viewport.
 
         Args:
             viewport: the new classified viewport.
@@ -197,6 +213,30 @@ class CollectionValuationPage(StandardPage):
         apply_band = getattr(band, "apply_viewport", None)
         if callable(apply_band):
             apply_band(viewport)
+        self._card.padding = ft.Padding.all(12 if viewport.is_phone else 16)
+        incremental = not viewport.is_desktop
+        if incremental != self._incremental:
+            self._change_loading_mode(incremental)
+        elif self._collection is not None:
+            self._render()
+
+    def _change_loading_mode(self, incremental: bool) -> None:
+        """Switch between the desktop pager and incremental loading."""
+        self._incremental = incremental
+        self._generation += 1
+        self._loading_more = False
+        self._loading_mode = None
+        self._series = None
+        self._stamps = None
+        self._pages = {"series": 1, "stamps": 1}
+        self._totals = {"series": 0, "stamps": 0}
+        self._has_more = {"series": False, "stamps": False}
+        self._errors = {"series": False, "stamps": False}
+        self._tables = {"series": None, "stamps": None}
+        self._table_view.controls = []
+        self._load_more_footer.hide()
+        if self._collection is not None:
+            self.main_page.run_task(self._load_mode, self._mode)
 
     # ------------------------------------------------------------------
     # Data
@@ -281,20 +321,46 @@ class CollectionValuationPage(StandardPage):
             return None
         return response.json().get("data") or None
 
-    async def _load_mode(self, mode: str) -> None:
-        """Read one page of the active list and paint it."""
+    async def _load_mode(self, mode: str, append: bool = False) -> None:
+        """Read the first batch/page of a list, or append the next batch."""
         if self._valuation_service is None:
             self._errors[mode] = True
             self._render()
             return
-        #: The house loading rule: the bar only on a blank screen; once there is
-        #: something to read, the table fades instead, so a page change does not
-        #: push the card down and back (2026-12-14).
-        has_content = bool(self._table_view.controls)
-        self.show_loading(self._loading, self._table_view, True, has_content)
-        self.main_page.update()
-        page = self._pages[mode]
-        size = self._sizes[mode]
+        if append and (
+            not self._incremental
+            or self._loading_more
+            or not self._has_more.get(mode, False)
+        ):
+            return
+        if append:
+            self._loading_more = True
+            self._loading_mode = mode
+            self._update_footer()
+            self.main_page.update()
+            page = self._pages[mode] + 1
+            size = self.INCREMENTAL_BATCH
+            generation = self._generation
+            has_content = True
+        else:
+            self._generation += 1
+            generation = self._generation
+            self._loading_more = False
+            self._loading_mode = None
+            self._has_more[mode] = False
+            page = 1 if self._incremental else self._pages[mode]
+            size = (
+                self.INCREMENTAL_BATCH
+                if self._incremental
+                else self._sizes[mode]
+            )
+            #: The house loading rule: the bar only on a blank screen; once there
+            #: is something to read, the table fades instead, so a page change
+            #: does not push the card down and back (2026-12-14).
+            has_content = bool(self._table_view.controls)
+            self.show_loading(self._loading, self._table_view, True, has_content)
+            self.main_page.update()
+
         if mode == "series":
             response = await self._valuation_service.series_page(
                 self._collection_id, page=page, page_size=size
@@ -303,8 +369,20 @@ class CollectionValuationPage(StandardPage):
             response = await self._valuation_service.stamps_page(
                 self._collection_id, page=page, page_size=size
             )
-        self.show_loading(self._loading, self._table_view, False, has_content)
+        if generation != self._generation:
+            return
+        if append:
+            self._loading_more = False
+            self._loading_mode = None
+        else:
+            self.show_loading(
+                self._loading, self._table_view, False, has_content
+            )
         if response is None:
+            if append:
+                self._update_footer()
+                self.main_page.update()
+                return
             self._errors[mode] = True
             self._render()
             return
@@ -312,21 +390,100 @@ class CollectionValuationPage(StandardPage):
             await self._expire_session()
             return
         if response.status_code != 200:
+            if append:
+                self._update_footer()
+                self.main_page.update()
+                return
             self._errors[mode] = True
             self._render()
             return
+
         payload = response.json().get("data") or {}
         pagination = payload.get("pagination") or {}
         rows = payload.get(mode) or []
+        returned_page = int(pagination.get("page") or page)
+        total = int(pagination.get("total") or 0)
+        if append:
+            target = self._list_for(mode)
+            if target is None:
+                target = []
+                if mode == "series":
+                    self._series = target
+                else:
+                    self._stamps = target
+            target.extend(rows)
+            self._pages[mode] = returned_page
+            self._totals[mode] = total or self._totals[mode] or len(target)
+            self._has_more[mode] = (
+                bool(rows) and len(target) < self._totals[mode]
+            )
+            table = self._tables.get(mode)
+            if mode == self._mode and isinstance(table, ValuationTable) and rows:
+                table.append_rows(self.__rows_for(mode, rows))
+            if mode == self._mode:
+                self._update_footer()
+                self.main_page.update()
+            return
+
         self._errors[mode] = False
         if mode == "series":
-            self._series = rows
+            self._series = list(rows)
         else:
-            self._stamps = rows
-        self._pages[mode] = int(pagination.get("page") or page)
-        self._sizes[mode] = int(pagination.get("page_size") or size)
-        self._totals[mode] = int(pagination.get("total") or 0)
-        self._render()
+            self._stamps = list(rows)
+        self._pages[mode] = returned_page
+        if self._incremental:
+            self._totals[mode] = total
+            self._has_more[mode] = bool(rows) and len(rows) < total
+        else:
+            self._sizes[mode] = int(pagination.get("page_size") or size)
+            self._totals[mode] = total
+            self._has_more[mode] = False
+        if mode == self._mode:
+            self._render()
+
+    async def _load_more(self) -> None:
+        """Fetch the next batch of the active list and append it."""
+        await self._load_mode(self._mode, append=True)
+
+    def _on_load_more_clicked(
+        self, event: Optional[ft.ControlEvent] = None
+    ) -> None:
+        """The «Cargar más» fallback schedules the next batch."""
+        self.main_page.run_task(self._load_more)
+
+    def _on_scroll(self, event: ft.ScrollEvent) -> None:
+        """Ask for the next batch when the table nears its end."""
+        if not self._incremental or self._loading_more:
+            return
+        if not self._has_more.get(self._mode, False):
+            return
+        pixels = float(getattr(event, "pixels", 0) or 0)
+        maximum = float(getattr(event, "max_scroll_extent", 0) or 0)
+        if maximum <= 0:
+            return
+        if maximum - pixels <= self.SCROLL_THRESHOLD:
+            self.main_page.run_task(self._load_more)
+
+    def _update_footer(self) -> None:
+        """Paint the shared incremental footer for the active tab."""
+        if not self._incremental:
+            self._load_more_footer.hide()
+            return
+        mode = self._mode
+        rows = self._list_for(mode) or []
+        self._load_more_footer.set_status_key(
+            "collections.series_loaded"
+            if mode == "series"
+            else "collections.stamps_loaded"
+        )
+        self._load_more_footer.update_state(
+            shown=len(rows),
+            total=self._totals[mode],
+            loading=self._loading_more and self._loading_mode == mode,
+            has_more=self._has_more[mode],
+            has_rows=bool(rows),
+            lang=self._lang,
+        )
 
     # ------------------------------------------------------------------
     # Paint
@@ -339,12 +496,28 @@ class CollectionValuationPage(StandardPage):
             self.__tab("stamps", _("collections.summary_stamps")),
         ]
         rows = self._list_for(self._mode)
-        self._table_view.controls = [self.__table(rows)]
+        table_control = self.__table(rows)
+        if isinstance(table_control, ValuationTable):
+            self._tables[self._mode] = table_control
+        else:
+            self._tables[self._mode] = None
+        if self._incremental and isinstance(table_control, ValuationTable):
+            self._table_view.padding = None
+            self._table_view.controls = [table_control, self._load_more_footer]
+            self._update_footer()
+            table_region: ft.Control = self.__table_scroller(table_control)
+        else:
+            self._load_more_footer.hide()
+            self._table_view.padding = ft.Padding.only(
+                right=PAGE_SCROLL_GUTTER
+            )
+            self._table_view.controls = [table_control]
+            table_region = self._table_view
         controls: list[ft.Control] = [
             self.__head(),
             self.__breakdown(),
             self.__split_line(),
-            self._table_view,
+            table_region,
         ]
         pager = self.__pager(self._mode, rows)
         if pager is not None:
@@ -356,6 +529,45 @@ class CollectionValuationPage(StandardPage):
             expand=True,
         )
         self.main_page.update()
+
+    def __rows_for(self, mode: str, rows: list) -> list[list[ft.Control]]:
+        """The controls of the table rows, for building or appending."""
+        if mode == "series":
+            return [self.__series_row(row) for row in rows]
+        return [self.__stamp_row(row) for row in rows]
+
+    def __table_scroller(self, table: ValuationTable) -> ft.Control:
+        """Keep the header fixed and scroll header and rows sideways together.
+
+        The header lives above the vertical ``_table_view`` inside the same
+        fixed-width inner column, so vertical scroll moves only the rows while
+        the horizontal scroller carries both.
+        """
+        width = max(table.minimum_width(), self.__available_table_width())
+        inner = ft.Column(
+            controls=[table.header, self._table_view],
+            spacing=0,
+            expand=True,
+        )
+        return ft.ListView(
+            controls=[ft.Container(width=width, content=inner)],
+            horizontal=True,
+            expand=True,
+            spacing=0,
+            padding=0,
+            scroll=ft.ScrollMode.ADAPTIVE,
+        )
+
+    def __available_table_width(self) -> int:
+        """The card's inner width, for sizing the horizontally scrolling table."""
+        card_padding = 12 if self.viewport.is_phone else 16
+        width = (
+            self.viewport.width
+            - 2 * self.content_padding
+            - 2 * card_padding
+            - PAGE_SCROLL_GUTTER
+        )
+        return max(1, int(width))
 
     def __tab(self, mode: str, label: str) -> ft.Control:
         """One tab, with the count of its own list."""
@@ -400,19 +612,18 @@ class CollectionValuationPage(StandardPage):
             on_click=lambda event: self._go_mode(mode),
         )
 
-    def __head(self) -> ft.Row:
+    def __head(self) -> ft.Control:
         """The shared title, hint and unvalued pill above the breakdown."""
         unvalued = int((self._summary or {}).get("unvalued") or 0)
-        controls: list[ft.Control] = [
-            LabelText(_("collections.valuation"), bold=True),
-            ft.Text(
-                _("collections.valuation_hint"),
-                size=FONT_SIZE_XS,
-                color=GREY_700,
-            ),
-        ]
+        label = LabelText(_("collections.valuation"), bold=True)
+        hint = ft.Text(
+            _("collections.valuation_hint"),
+            size=FONT_SIZE_XS,
+            color=GREY_700,
+        )
+        pill: list[ft.Control] = []
         if unvalued:
-            controls.append(
+            pill.append(
                 ft.Container(
                     content=ft.Text(
                         _("collections.valuation_unvalued", count=unvalued),
@@ -424,13 +635,31 @@ class CollectionValuationPage(StandardPage):
                     border_radius=999,
                 )
             )
+        if self.viewport.is_phone:
+            return ft.Column(
+                controls=[
+                    ft.Row(
+                        controls=[label, *pill],
+                        spacing=8,
+                        run_spacing=4,
+                        wrap=True,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                    hint,
+                ],
+                spacing=4,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            )
         return ft.Row(
-            controls=controls,
+            controls=[label, hint, *pill],
             spacing=10,
+            run_spacing=4,
+            wrap=not self.viewport.is_desktop,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
-    def __breakdown(self) -> ft.Row:
+    def __breakdown(self) -> ft.ResponsiveRow:
         """The condition columns, shared by both screens."""
         by_condition = (self._summary or {}).get("by_condition") or {}
         new = by_condition.get("new") or {}
@@ -462,26 +691,30 @@ class CollectionValuationPage(StandardPage):
             if unvalued
             else _("collections.valuation_all_valued")
         )
-        return ft.Row(
+        return ft.ResponsiveRow(
             controls=[
                 self.__mini(
                     _("collections.valuation_new"),
                     self.__money(new.get("value")),
                     self.__copies(new.get("copies")),
+                    col={"xs": 6, "md": 4},
                 ),
                 self.__mini(
                     _("collections.valuation_used"),
                     self.__money(used.get("value")),
                     self.__copies(used.get("copies")),
+                    col={"xs": 6, "md": 4},
                 ),
                 self.__mini(
                     _("collections.valuation_unvalued_label"),
                     "—",
                     note,
                     amber=True,
+                    col={"xs": 12, "md": 4},
                 ),
             ],
-            spacing=24,
+            spacing={"xs": 12, "sm": 12, "md": 24},
+            run_spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.START,
         )
 
@@ -491,8 +724,9 @@ class CollectionValuationPage(StandardPage):
         value: str,
         note: str,
         amber: bool = False,
+        col: Optional[dict] = None,
     ) -> ft.Column:
-        return ft.Column(
+        cell = ft.Column(
             controls=[
                 LabelText(label),
                 ft.Text(
@@ -509,39 +743,57 @@ class CollectionValuationPage(StandardPage):
             ],
             spacing=2,
             tight=True,
-            expand=True,
         )
+        if col is not None:
+            cell.col = col
+        return cell
 
-    def __split_line(self) -> ft.Row:
+    def __split_line(self) -> ft.Control:
         valuation = self._summary or {}
+        figures: list[ft.Control] = [
+            self.__figure(
+                "collections.valuation_series_count",
+                valuation.get("series"),
+            ),
+            self.__figure(
+                "collections.valuation_complete_copies",
+                valuation.get("complete_copies"),
+            ),
+            self.__figure(
+                "collections.valuation_copies",
+                valuation.get("physical_copies"),
+            ),
+            self.__figure(
+                "collections.valuation_loose_copies",
+                valuation.get("loose_copies"),
+            ),
+        ]
+        hint = ft.Text(
+            _("collections.valuation_series_hint")
+            if self._mode == "series"
+            else _("collections.valuation_stamps_hint_short"),
+            size=FONT_SIZE_XS,
+            color=GREY_700,
+            margin=ft.Margin.only(right=PAGE_SCROLL_GUTTER),
+        )
+        if self.viewport.is_phone:
+            return ft.Column(
+                controls=[
+                    ft.Row(
+                        controls=figures,
+                        spacing=14,
+                        run_spacing=4,
+                        wrap=True,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                    hint,
+                ],
+                spacing=4,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            )
         return ft.Row(
-            controls=[
-                self.__figure(
-                    "collections.valuation_series_count",
-                    valuation.get("series"),
-                ),
-                self.__figure(
-                    "collections.valuation_complete_copies",
-                    valuation.get("complete_copies"),
-                ),
-                self.__figure(
-                    "collections.valuation_copies",
-                    valuation.get("physical_copies"),
-                ),
-                self.__figure(
-                    "collections.valuation_loose_copies",
-                    valuation.get("loose_copies"),
-                ),
-                ft.Container(expand=True),
-                ft.Text(
-                    _("collections.valuation_series_hint")
-                    if self._mode == "series"
-                    else _("collections.valuation_stamps_hint_short"),
-                    size=FONT_SIZE_XS,
-                    color=GREY_700,
-                    margin=ft.Margin.only(right=PAGE_SCROLL_GUTTER),
-                ),
-            ],
+            controls=[*figures, ft.Container(expand=True), hint],
             spacing=14,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
@@ -572,7 +824,9 @@ class CollectionValuationPage(StandardPage):
 
     def __series_table(self, rows: list) -> ValuationTable:
         columns = [
-            ValuationColumn(_("collections.summary_series")),
+            ValuationColumn(
+                _("collections.summary_series"), min_width=170
+            ),
             ValuationColumn(
                 _("collections.valuation_column_copies"),
                 width=70,
@@ -604,7 +858,11 @@ class CollectionValuationPage(StandardPage):
                 align=ft.TextAlign.RIGHT,
             ),
         ]
-        return ValuationTable(columns, [self.__series_row(row) for row in rows])
+        return ValuationTable(
+            columns,
+            self.__rows_for("series", rows),
+            with_header=not self._incremental,
+        )
 
     def __series_row(self, row: dict) -> list[ft.Control]:
         return [
@@ -626,9 +884,11 @@ class CollectionValuationPage(StandardPage):
     def __stamps_table(self, rows: list) -> ValuationTable:
         columns = [
             ValuationColumn(
-                _("collections.valuation_column_stamp"), flex=2
+                _("collections.valuation_column_stamp"), flex=2, min_width=150
             ),
-            ValuationColumn(_("collections.summary_series"), flex=3),
+            ValuationColumn(
+                _("collections.summary_series"), flex=3, min_width=150
+            ),
             ValuationColumn(
                 _("collections.valuation_column_condition"), width=95
             ),
@@ -643,7 +903,11 @@ class CollectionValuationPage(StandardPage):
                 align=ft.TextAlign.RIGHT,
             ),
         ]
-        return ValuationTable(columns, [self.__stamp_row(row) for row in rows])
+        return ValuationTable(
+            columns,
+            self.__rows_for("stamps", rows),
+            with_header=not self._incremental,
+        )
 
     def __stamp_row(self, row: dict) -> list[ft.Control]:
         condition = row.get("condition_type") or {}
@@ -723,7 +987,7 @@ class CollectionValuationPage(StandardPage):
 
     def __pager(self, mode: str, rows: Optional[list]) -> Optional[TablePagination]:
         total = self._totals[mode]
-        if not rows or total <= 0:
+        if self._incremental or not rows or total <= 0:
             return None
         return TablePagination(
             page=self._pages[mode],
@@ -766,16 +1030,27 @@ class CollectionValuationPage(StandardPage):
                 paid=self.__money(valuation.get("paid")),
                 difference=self.__signed(valuation.get("difference")),
             )
-        return ft.Container(
-            content=ft.Row(
+        left_text = ft.Text(left, size=FONT_SIZE_XS, color=GREY_700)
+        right_text = ft.Text(right, size=FONT_SIZE_XS, color=GREY_700)
+        if self.viewport.is_phone:
+            content: ft.Control = ft.Column(
+                controls=[left_text, right_text],
+                spacing=4,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            )
+        else:
+            content = ft.Row(
                 controls=[
-                    ft.Text(left, size=FONT_SIZE_XS, color=GREY_700),
+                    left_text,
                     ft.Container(expand=True),
-                    ft.Text(right, size=FONT_SIZE_XS, color=GREY_700),
+                    right_text,
                 ],
                 spacing=10,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
+            )
+        return ft.Container(
+            content=content,
             border=ft.Border.only(
                 top=ft.BorderSide(
                     1, ft.Colors.with_opacity(0.45, ROW_BORDER)
@@ -861,6 +1136,10 @@ class CollectionValuationPage(StandardPage):
         """Switch between the two valuation screens without rebuilding."""
         ids = RouteResolver.valuation_ids(route)
         mode = ids[1] if ids is not None else "series"
+        if mode != self._mode:
+            self._generation += 1
+            self._loading_more = False
+            self._loading_mode = None
         self._mode = mode
         self.route = route
         if self._list_for(mode) is None:

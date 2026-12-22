@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7 next.**
+for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7 done 2026-12-22, M8 next.**
 
 ## 1. Scope
 
@@ -394,7 +394,7 @@ The 404 page has no header and now follows the viewport class:
 - Done when: no horizontal overflow on the series detail, the page scrolls as one vertical
   column on phone/tablet, and copy editing works.
 
-### M7 — Valuation screens
+### M7 — Valuation screens — done 2026-12-22
 
 - `CollectionValuationPage`: breakdown and split-line `Row`s → `ResponsiveRow`/stacked
   layout on phone; foot `Row` → `Column` on phone; head hint wraps; tabs remain.
@@ -413,6 +413,29 @@ The 404 page has no header and now follows the viewport class:
 - Tests: `test_collection_valuation_page.py`, `test_valuation_table.py` for narrow
   horizontal scroll, incremental append/reset/error/fallback and unchanged wide layout;
   screenshots.
+- Built: extracted the shared `LoadMoreFooter` (`components/collection/load_more_footer.py`)
+  from the M5 series list and reused it on both valuation tabs, with the new locale key
+  `collections.stamps_loaded`. On phones the head stacks the label/pill and hint, the
+  breakdown is a `ResponsiveRow` (New/Used two columns, Unvalued full width; three columns
+  from `md`), the split line wraps figures and hint, the foot is a `Column`, and the card
+  padding drops to 12; tablet keeps the foot/split rows and three column breakdown.
+  `ValuationTable` gained `min_width` per column, `minimum_width()` and `append_rows`;
+  below `xl` the table sits inside a horizontally scrolling `ListView` whose inner width is
+  `max(minimum_width, available)` (series 670, stamps 565) so tablet/desktop still fit
+  without scrolling while phones scroll sideways, and vertical scrolling stays in
+  `_table_view` inside the card. The table header is rendered outside `_table_view` above
+  it inside the same horizontal scroller (`with_header=False` table), so it stays fixed
+  while rows scroll vertically and moves with them horizontally. Both tabs replace
+  `TablePagination` below `xl` with 20-row batches, 320 px scroll threshold, generation
+  guards, stale-answer ignore, reset on mode/viewport changes, failed next batch keeping
+  rows and the shared footer at the end of the table; rows append to the live table and
+  each tab keeps its loaded rows when switching tabs. Desktop keeps the pager, page-size
+  selector and single-line layout with the header still inside the table.
+- Tests: 47 focused (+28 suite), **Frontend 1.447 passed**; checked in Chromium at
+  390×844, 768×1024 and 1440×1000 for both Series and Sellos: stacked phone card, fixed
+  header while rows scroll, horizontal table scroll, tablet full table and desktop pager,
+  with phone scrolling auto-loading all 45 series in three batches and the footer showing
+  the stamps counter on the stamps tab.
 - Done when: both valuation tabs are readable, operably and incrementally loading at
   360 px and desktop pagination is unchanged.
 
