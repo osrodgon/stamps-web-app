@@ -5,8 +5,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.base_ui import BaseUI
+from core.edit_mode import EditMode
 from core.severity import Severity
 from settings import (
+    EDIT_MODE,
     USER_JWT_TOKEN,
     USER_ID,
     USER_NAME,
@@ -187,7 +189,24 @@ class TestDeleteUser:
         with patch("core.base_ui.ft.SharedPreferences", return_value=mock_prefs):
             await ui._delete_user()
 
-            assert mock_prefs.remove.call_count == 7
+            assert mock_prefs.remove.call_count == 8
+
+    async def test_removes_edit_mode(self, ui: BaseUI) -> None:
+        mock_prefs = MagicMock()
+        mock_prefs.remove = AsyncMock()
+        with patch("core.base_ui.ft.SharedPreferences", return_value=mock_prefs):
+            await ui._delete_user()
+
+            mock_prefs.remove.assert_any_call(EDIT_MODE)
+
+    async def test_resets_edit_mode_to_view(self, ui: BaseUI) -> None:
+        mock_prefs = MagicMock()
+        mock_prefs.remove = AsyncMock()
+        EditMode.is_editing = True
+        with patch("core.base_ui.ft.SharedPreferences", return_value=mock_prefs):
+            await ui._delete_user()
+
+        assert EditMode.is_editing is False
 
     async def test_removes_email(self, ui: BaseUI) -> None:
         mock_prefs = MagicMock()

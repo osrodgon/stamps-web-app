@@ -177,6 +177,29 @@ class StandardPage(ft.View, BaseUI):
         """
         return
 
+    def apply_edit_mode(self, editing: bool) -> None:
+        """Apply an edit/view mode change to the active view in place.
+
+        The view is kept (filters, scroll position and route stay intact);
+        subclasses reveal or hide their editing controls in
+        ``on_edit_mode_changed``.
+
+        Args:
+            editing: whether edit mode is now enabled.
+        """
+        self.on_edit_mode_changed(editing)
+        update = getattr(self.main_page, "update", None)
+        if callable(update):
+            update()
+
+    def on_edit_mode_changed(self, editing: bool) -> None:
+        """Hook for subclasses to reveal or hide editing controls in place.
+
+        Args:
+            editing: whether edit mode is now enabled.
+        """
+        return
+
     def set_app_header(self, app_header: ft.Container) -> ft.Container:
         """Set the AppHeader control in the header container.
 

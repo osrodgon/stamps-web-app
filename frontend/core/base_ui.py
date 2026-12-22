@@ -23,6 +23,7 @@ import os
 
 import flet as ft
 
+from core.edit_mode import EditMode
 from core.logger import Logger
 from core.translations import _
 from core.severity import Severity
@@ -95,6 +96,7 @@ class BaseUI(Logger):
         await prefs.remove(USER_FIRST_NAME)
         await prefs.remove(USER_LAST_NAME)
         await prefs.remove(USER_EMAIL)
+        await EditMode.reset(prefs)
         self.log.debug("User preferences removed")    
     
     async def show_notification(self, message: str, severity: Severity = Severity.INFO, duration=2000, wait=False):

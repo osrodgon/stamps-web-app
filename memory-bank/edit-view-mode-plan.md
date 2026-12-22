@@ -1,6 +1,6 @@
 # Edit and view mode — safe browsing by default, editing on demand
 
-Drafted 2026-12-22. Status: **ED0 and ED1 done 2026-12-22; ED2–ED7
+Drafted 2026-12-22. Status: **ED0–ED2 done 2026-12-22; ED3–ED7
 planned**. Mockup in `mockups/edit-view-mode.html` (+ `edit-view-mode.png`).
 Coordinate with `user-settings-plan.md` (drawer entries, Settings/Profile
 screens, and the `config_api` preference store).
@@ -202,7 +202,7 @@ deleted (with its PNG) when ED7 closes, by the house mockup rule.
 |---|---|---|---|---|
 | ED0 | Investigate mobile hamburger animation — **done 2026-12-22** | — | S/M | Cause found and fixed: scrim stays mounted (`opacity` + `ignore_interactions`); mobile slide animates |
 | ED1 | Extensible menu shell + Settings hub skeleton — **done 2026-12-22** | ED0 (D7) | M | Drawer uses MenuSection/MenuItem/MenuToggle via `StandardPage.build_drawer`; Settings/Profile routes and section/card primitives exist; future entries fit |
-| ED2 | Edit-mode state, storage and startup load | — | S | `EditMode` default view, persists across reload, resets on logout, available before first paint |
+| ED2 | Edit-mode state, storage and startup load — **done 2026-12-22** | — | S | `EditMode` default view, persists across reload, resets on logout, available before first paint; `StandardPage.apply_edit_mode` hook |
 | ED3 | Mode toggle in drawer and Settings | ED1, ED2 | S/M | Drawer toggle and Settings card switch view/edit; active page repaints in place; touch targets and i18n keys |
 | ED4 | Gate collections overview and series list | ED3 | M | View mode hides create/rename/delete, add stamps and remove-series actions; list stays readable; handlers guarded |
 | ED5 | Gate series detail, copy cards and valuation | ED3 | M | View mode hides remove-series, add/edit/remove copy; reading, filters, valuation, arrows, swipe and keyboard remain |
@@ -300,6 +300,24 @@ animation on mobile, and determine the cheapest reliable fix.
   reset and storage interface (future API adapter point).
 - `StandardPage.apply_edit_mode`/`on_edit_mode_changed` hook with base tests;
   no screen gating yet.
+
+#### ED2 close-out — 2026-12-22
+
+- Added `core/edit_mode.py`: `EditModeStorage` wraps `SharedPreferences`
+  (`EDIT_MODE = "stamps_app.edit_mode"` in `settings.py`), `EditMode` holds the
+  process-wide `is_editing` flag (default `False`), `load`/`set`/`reset`,
+  listener subscribe/unsubscribe and a replaceable storage adapter
+  (`set_storage`) for the future API settings store.
+- `main.main` loads `EditMode` with the shared `SharedPreferences` before the
+  initial route/view is built; `BaseUI._delete_user()` removes the key and
+  resets the running session to view mode.
+- `StandardPage.apply_edit_mode(editing)` calls the overridable
+  `on_edit_mode_changed(editing)` hook (no-op base) and updates the page in
+  place.
+- Tests: `test_edit_mode.py` (default, persistence, reset, listener and storage
+  adapter), logout reset in `test_base_ui.py`, startup ordering in
+  `test_main.py`, base hook in `test_standard_page.py`. Frontend suite
+  **1.577 passed**. No screen gating yet; ED3 adds the switches.
 
 ### ED3 — Mode toggle in drawer and Settings
 
