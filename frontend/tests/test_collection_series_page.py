@@ -1026,7 +1026,7 @@ class TestIncrementalSetup(MobilePageTest):
     def test_it_is_incremental_and_hides_the_paginator(self, view) -> None:
         assert view._incremental is True
         assert view._pagination.visible is False
-        assert view._load_more_box.visible is False
+        assert view._load_more_footer.visible is False
         assert view._page_size == CollectionSeriesPage.INCREMENTAL_BATCH == 20
         assert view._page_number == 1
         assert view._rows_list.on_scroll == view._on_scroll
@@ -1047,7 +1047,7 @@ class TestIncrementalSetup(MobilePageTest):
         assert view._incremental is False
         assert view._page_size == view._list_state.size
         assert view._pagination.visible is False
-        assert view._load_more_box.visible is False
+        assert view._load_more_footer.visible is False
 
     def test_it_restores_filters_and_loaded_rows_from_the_route(self) -> None:
         page = MagicMock(spec=ft.Page)
@@ -1118,11 +1118,11 @@ class TestIncrementalLoading(MobilePageTest):
         assert view._page_size == 20
         assert view._total == 65
         assert view._has_more is True
-        assert view._load_more_box.visible is True
-        assert view._load_more_button.visible is True
-        assert view._load_more_spinner.visible is False
-        assert "2" in view._load_more_status.value
-        assert "65" in view._load_more_status.value
+        assert view._load_more_footer.visible is True
+        assert view._load_more_footer._button.visible is True
+        assert view._load_more_footer._spinner.visible is False
+        assert "2" in view._load_more_footer._status.value
+        assert "65" in view._load_more_footer._status.value
         assert view._pagination.visible is False
         assert isinstance(
             view._rows_column.controls[0]._open_area.content, ft.Column
@@ -1148,7 +1148,7 @@ class TestIncrementalLoading(MobilePageTest):
         assert view._rows_column.controls[:2] == first_cards
         assert view._page_number == 2
         assert view._has_more is True
-        assert view._load_more_button.visible is True
+        assert view._load_more_footer._button.visible is True
         assert view._item_service.get_series.await_args.kwargs["page"] == 2
         assert view._item_service.get_series.await_args.kwargs["page_size"] == 20
 
@@ -1160,8 +1160,8 @@ class TestIncrementalLoading(MobilePageTest):
         await view.load_series()
 
         assert view._has_more is False
-        assert view._load_more_box.visible is False
-        assert view._load_more_button.visible is False
+        assert view._load_more_footer.visible is False
+        assert view._load_more_footer._button.visible is False
 
     async def test_a_failed_next_batch_keeps_the_rows_and_the_retry(self, view) -> None:
         view._item_service.get_series = AsyncMock(
@@ -1178,8 +1178,8 @@ class TestIncrementalLoading(MobilePageTest):
         assert len(view._rows_column.controls) == 2
         assert view._loading_more is False
         assert view._has_more is True
-        assert view._load_more_box.visible is True
-        assert view._load_more_button.visible is True
+        assert view._load_more_footer.visible is True
+        assert view._load_more_footer._button.visible is True
         assert view._error_box.visible is False
 
     async def test_a_failed_first_batch_shows_the_error(self, view) -> None:
@@ -1188,7 +1188,7 @@ class TestIncrementalLoading(MobilePageTest):
         await view.load_series()
 
         assert view._error_box.visible is True
-        assert view._load_more_box.visible is False
+        assert view._load_more_footer.visible is False
         assert view._pagination.visible is False
 
     async def test_duplicate_load_more_is_ignored(self, view) -> None:
@@ -1286,7 +1286,7 @@ class TestIncrementalLoading(MobilePageTest):
         assert view._page_number == 1
         assert view._total == 1
         assert view._has_more is False
-        assert view._load_more_box.visible is False
+        assert view._load_more_footer.visible is False
 
     async def test_rows_are_not_keyed_so_hover_survives_a_reset(self, view) -> None:
         view._item_service.get_series = AsyncMock(
@@ -1322,7 +1322,7 @@ class TestIncrementalLoading(MobilePageTest):
         await started.wait()
 
         assert view._has_more is False
-        assert view._load_more_box.visible is False
+        assert view._load_more_footer.visible is False
         view._on_scroll(
             SimpleNamespace(
                 pixels=900, max_scroll_extent=1000, viewport_dimension=400
@@ -1333,7 +1333,7 @@ class TestIncrementalLoading(MobilePageTest):
         release.set()
         await task
         assert view._has_more is True
-        assert view._load_more_box.visible is True
+        assert view._load_more_footer.visible is True
 
     async def test_loaded_state_restores_a_bigger_first_batch(self) -> None:
         page = MagicMock(spec=ft.Page)
