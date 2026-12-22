@@ -529,7 +529,7 @@ class CollectionValuationPage(StandardPage):
         controls.append(self.__foot())
         self._card.content = ft.Column(
             controls=controls,
-            spacing=10,
+            spacing=6 if self.viewport.is_phone else 10,
             expand=True,
         )
         self.main_page.update()
@@ -704,20 +704,20 @@ class CollectionValuationPage(StandardPage):
                     _("collections.valuation_new"),
                     self.__money(new.get("value")),
                     self.__copies(new.get("copies")),
-                    col={"xs": 6, "md": 4},
+                    col={"xs": 4, "md": 4},
                 ),
                 self.__mini(
                     _("collections.valuation_used"),
                     self.__money(used.get("value")),
                     self.__copies(used.get("copies")),
-                    col={"xs": 6, "md": 4},
+                    col={"xs": 4, "md": 4},
                 ),
                 self.__mini(
                     _("collections.valuation_unvalued_label"),
                     "—",
                     note,
                     amber=True,
-                    col={"xs": 12, "md": 4},
+                    col={"xs": 4, "md": 4},
                 ),
             ],
             spacing={"xs": 12, "sm": 12, "md": 24},
