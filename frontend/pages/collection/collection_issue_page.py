@@ -201,7 +201,7 @@ class CollectionIssuePage(StandardPage):
             padding=ft.Padding.only(right=self.viewport.scroll_gutter),
             controls=[self._empty_text, self._cards_row],
             expand=True,
-            scroll=ft.ScrollMode.ADAPTIVE,
+            scroll=ft.ScrollMode.AUTO,
             spacing=16,
         )
         self._detail_box: ft.Column = ft.Column(
@@ -211,7 +211,7 @@ class CollectionIssuePage(StandardPage):
             expand=True,
             opacity=0.0,
             animate_opacity=180,
-            scroll=ft.ScrollMode.ADAPTIVE if self._compact else None,
+            scroll=ft.ScrollMode.AUTO if self._compact else None,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
 
@@ -267,7 +267,7 @@ class CollectionIssuePage(StandardPage):
         current = viewport or self.viewport
         self._compact = not current.is_desktop
         self._detail_box.scroll = (
-            ft.ScrollMode.ADAPTIVE if self._compact else None
+            ft.ScrollMode.AUTO if self._compact else None
         )
         if (
             self._header_section is None

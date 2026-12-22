@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import flet as ft
 import pytest
 
-from components.constants import PAGE_SCROLL_GUTTER
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
 from core.translations import _
@@ -117,7 +116,8 @@ class TestConstruction(PageTest):
 
         assert isinstance(stamps, ft.ListView)
         assert stamps.expand is True
-        assert stamps.padding.right == PAGE_SCROLL_GUTTER
+        assert stamps.padding.right == 0
+        assert stamps.scroll == ft.ScrollMode.AUTO
         assert view._cards_row in stamps.controls
         assert view._empty_text in stamps.controls
 
@@ -723,7 +723,7 @@ class TestResponsiveLayout(MobilePageTest):
 
     def test_mobile_starts_compact_with_a_scrolling_detail(self, view) -> None:
         assert view._compact is True
-        assert view._detail_box.scroll == ft.ScrollMode.ADAPTIVE
+        assert view._detail_box.scroll == ft.ScrollMode.AUTO
         assert view._remove_button.width == 44
         assert view._previous_button.width == 44
         assert view._next_button.width == 44
@@ -804,7 +804,7 @@ class TestResponsiveLayout(MobilePageTest):
         view.apply_viewport(390, 844)
 
         assert view._compact is True
-        assert view._detail_box.scroll == ft.ScrollMode.ADAPTIVE
+        assert view._detail_box.scroll == ft.ScrollMode.AUTO
         assert view._cards_row in view._detail_box.controls
         assert view._stamps_list not in view._detail_box.controls
         assert view._cards == cards

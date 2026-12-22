@@ -95,12 +95,13 @@ class Viewport:
 
     @property
     def scroll_gutter(self) -> int:
-        """Right padding reserved for the scrollbar on this viewport."""
-        if self.is_phone:
-            return 8
-        if self.is_tablet:
-            return 12
-        return 16
+        """Right padding reserved for the scrollbar.
+
+        Lists use an auto-hiding scrollbar, so no permanent gutter is kept on
+        any viewport: the page padding already separates the bar from the cards
+        while scrolling, and the cards align with the bands above them.
+        """
+        return 0
 
     @property
     def is_phone(self) -> bool:

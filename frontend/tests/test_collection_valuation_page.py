@@ -8,7 +8,6 @@ import pytest
 
 from components.collection.collection_summary_band import CollectionSummaryBand
 from components.collection.valuation_table import ValuationTable
-from components.constants import PAGE_SCROLL_GUTTER
 from components.table.table_pagination import TablePagination
 from core.collection_state import CollectionListState
 from pages.collection.collection_valuation_page import CollectionValuationPage
@@ -173,7 +172,8 @@ class TestTheScroll(PageTest):
 
         assert isinstance(view._table_view, ft.ListView)
         assert view._table_view.expand is True
-        assert view._table_view.padding.right == PAGE_SCROLL_GUTTER
+        assert view._table_view.padding.right == 0
+        assert view._table_view.scroll == ft.ScrollMode.AUTO
         assert view._table_view in view._card.content.controls
         assert view._table_view.controls
 
@@ -483,7 +483,7 @@ class TestMobileValuationLayout(MobileValuationTest):
         scroller = view._card.content.controls[3]
         assert isinstance(scroller, ft.ListView)
         assert scroller.horizontal is True
-        assert scroller.scroll == ft.ScrollMode.ADAPTIVE
+        assert scroller.scroll == ft.ScrollMode.AUTO
         assert isinstance(table, ValuationTable)
         assert footer is view._load_more_footer
         assert footer.visible is True
@@ -524,7 +524,7 @@ class TestMobileValuationLayout(MobileValuationTest):
         assert inner.width == max(table.minimum_width(), 326)
         assert inner.width >= table.minimum_width()
         assert view._content.scroll is None
-        assert view._table_view.scroll == ft.ScrollMode.ADAPTIVE
+        assert view._table_view.scroll == ft.ScrollMode.AUTO
         assert view._table_view.padding is None
 
     async def test_table_header_stays_outside_the_vertical_scroll(
@@ -574,7 +574,7 @@ class TestMobileValuationLayout(MobileValuationTest):
         scroller = view._card.content.controls[3]
         assert scroller.controls[0].width == max(
             view._tables["series"].minimum_width(),
-            768 - 32 - 32 - 12,
+            768 - 32 - 32 - view.viewport.scroll_gutter,
         )
 
 class TestDesktopValuationLayout(PageTest):

@@ -158,7 +158,7 @@ class CollectionValuationPage(StandardPage):
             controls=[],
             expand=True,
             spacing=0,
-            scroll=ft.ScrollMode.ADAPTIVE,
+            scroll=ft.ScrollMode.AUTO,
             padding=ft.Padding.only(right=self.viewport.scroll_gutter),
             on_scroll=self._on_scroll,
         )
@@ -559,7 +559,7 @@ class CollectionValuationPage(StandardPage):
             expand=True,
             spacing=0,
             padding=0,
-            scroll=ft.ScrollMode.ADAPTIVE,
+            scroll=ft.ScrollMode.AUTO,
         )
 
     def __available_table_width(self) -> int:
