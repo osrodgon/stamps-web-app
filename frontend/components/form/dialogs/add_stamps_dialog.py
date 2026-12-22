@@ -27,6 +27,7 @@ import flet as ft
 from components.buttons.default_button import DefaultButton
 from components.buttons.link_button import LinkButton
 from components.buttons.primary_button import PrimaryButton
+from components.buttons.touch_target import TouchTarget
 from components.colors import DARK_IMG_BG, GREY_700, RED, ROW_BORDER
 from components.constants import (
     CARD_BORDER_RADIUS,
@@ -186,16 +187,20 @@ class AddStampsDialog(BaseUI):
             _("collections.empty_series"), size=FONT_SIZE_DEFAULT, color=GREY_700
         )
         self._empty.visible = False
-        self._load_more: DefaultButton = DefaultButton(
-            text=_("collections.load_more"),
-            on_click=self._load_next,
-            expand=False,
+        self._load_more: DefaultButton = self.__touch_button(
+            DefaultButton(
+                text=_("collections.load_more"),
+                on_click=self._load_next,
+                expand=False,
+            )
         )
         self._load_more.visible = False
-        self._year_button: PrimaryButton = PrimaryButton(
-            text=_("collections.add_every_stamp", year=0, count=0),
-            on_click=self._add_year,
-            expand=False,
+        self._year_button: PrimaryButton = self.__touch_button(
+            PrimaryButton(
+                text=_("collections.add_every_stamp", year=0, count=0),
+                on_click=self._add_year,
+                expand=False,
+            )
         )
         self._year_button.visible = False
         self._year_hint: ft.Text = ft.Text("", size=FONT_SIZE_XS, color=GREY_700)
@@ -284,10 +289,12 @@ class AddStampsDialog(BaseUI):
         self._values_summary: ft.Text = ft.Text(
             "", size=FONT_SIZE_XS, color=GREY_700
         )
-        self._values_add: PrimaryButton = PrimaryButton(
-            text=_("collections.add_copies"),
-            on_click=self._schedule_write_values,
-            expand=False,
+        self._values_add: PrimaryButton = self.__touch_button(
+            PrimaryButton(
+                text=_("collections.add_copies"),
+                on_click=self._schedule_write_values,
+                expand=False,
+            )
         )
         self._values_footer: ft.Control = self.__values_footer()
         self._values_box: ft.Column = ft.Column(
@@ -363,10 +370,12 @@ class AddStampsDialog(BaseUI):
 
     def __footer(self) -> ft.Control:
         """The hint or the counts, and the actions: stacked on phones."""
-        cancel = DefaultButton(
-            text=_("collections.cancel"),
-            on_click=self._close,
-            expand=False,
+        cancel = self.__touch_button(
+            DefaultButton(
+                text=_("collections.cancel"),
+                on_click=self._close,
+                expand=False,
+            )
         )
         if self._phone:
             hints = ft.Column(
@@ -416,6 +425,16 @@ class AddStampsDialog(BaseUI):
     def __dialog_width(self) -> int:
         """The dialog content width on this viewport."""
         return self._size.width(self.WIDTH)
+
+    def __touch_button(self, button: ft.Control) -> ft.Control:
+        """Give dialog actions a 44 px height on touch viewports."""
+        return TouchTarget.apply_button(button, self._viewport)
+
+    def __touch_icon(self, button: ft.Control) -> ft.Control:
+        """Give dialog icon actions a 44 px hit area on touch viewports."""
+        if not self._viewport.is_desktop:
+            TouchTarget.apply_icon(button, self._viewport, desktop=40)
+        return button
 
     def __results_height(self) -> int:
         """The results list height, capped so the whole dialog fits on screen."""
@@ -471,10 +490,12 @@ class AddStampsDialog(BaseUI):
 
     def __values_footer(self) -> ft.Control:
         """The preview summary and actions: summary above actions on phone."""
-        cancel = DefaultButton(
-            text=_("collections.cancel"),
-            on_click=self._close,
-            expand=False,
+        cancel = self.__touch_button(
+            DefaultButton(
+                text=_("collections.cancel"),
+                on_click=self._close,
+                expand=False,
+            )
         )
         if self._phone:
             return ft.Column(
@@ -707,20 +728,22 @@ class AddStampsDialog(BaseUI):
         issue_id = int(issue.get("id") or 0)
         expanded = issue_id in self._open_ids
 
-        chevron = ft.IconButton(
-            icon=(
-                ft.Icons.KEYBOARD_ARROW_UP
-                if expanded
-                else ft.Icons.KEYBOARD_ARROW_DOWN
-            ),
-            tooltip=_(
-                "collections.hide_stamps"
-                if expanded
-                else "collections.show_stamps"
-            ),
-            on_click=lambda event, row=issue: self.page.run_task(
-                self._toggle, row
-            ),
+        chevron = self.__touch_icon(
+            ft.IconButton(
+                icon=(
+                    ft.Icons.KEYBOARD_ARROW_UP
+                    if expanded
+                    else ft.Icons.KEYBOARD_ARROW_DOWN
+                ),
+                tooltip=_(
+                    "collections.hide_stamps"
+                    if expanded
+                    else "collections.show_stamps"
+                ),
+                on_click=lambda event, row=issue: self.page.run_task(
+                    self._toggle, row
+                ),
+            )
         )
         button = self.__add_series_button(issue, missing)
         if self._phone:
@@ -865,19 +888,21 @@ class AddStampsDialog(BaseUI):
                 text=_("collections.already_complete"), expand=False
             )
             button.disabled = True
-            return button
+            return self.__touch_button(button)
 
         text = (
             _("collections.add_the_series")
             if missing == int(issue.get("total_stamps") or 0)
             else _("collections.add_the_missing", count=missing)
         )
-        return DefaultButton(
-            text=text,
-            on_click=lambda event, row=issue, count=missing: self.page.run_task(
-                self._add_issue, row, count
-            ),
-            expand=False,
+        return self.__touch_button(
+            DefaultButton(
+                text=text,
+                on_click=lambda event, row=issue, count=missing: self.page.run_task(
+                    self._add_issue, row, count
+                ),
+                expand=False,
+            )
         )
 
     def __stamps(self, issue_id: int) -> ft.Control:
@@ -954,12 +979,14 @@ class AddStampsDialog(BaseUI):
                             text_align=ft.TextAlign.CENTER,
                         )
                         if owned
-                        else DefaultButton(
-                            text=_("collections.add_one"),
-                            on_click=lambda event, row=stamp: self.page.run_task(
-                                self._add_stamp, row
-                            ),
-                            expand=False,
+                        else self.__touch_button(
+                            DefaultButton(
+                                text=_("collections.add_one"),
+                                on_click=lambda event, row=stamp: self.page.run_task(
+                                    self._add_stamp, row
+                                ),
+                                expand=False,
+                            )
                         )
                     ),
                 ],

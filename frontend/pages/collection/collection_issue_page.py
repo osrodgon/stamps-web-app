@@ -21,6 +21,7 @@ from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
 from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
+from components.buttons.touch_target import TouchTarget
 from components.collection.collection_stamp_card import CollectionStampCard
 from components.colors import (
     AMBER_BG,
@@ -34,8 +35,6 @@ from components.constants import (
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
-    ISSUE_ACTION_ICON_SIZE,
-    PAGE_SCROLL_GUTTER,
     TOUCH_TARGET,
 )
 from components.layout.app_drawer import AppDrawer
@@ -111,10 +110,11 @@ class CollectionIssuePage(StandardPage):
         #: How many copies of the series the collection holds, for the question.
         self._owned_copies: int = 0
         self.header = self.set_app_header(AppHeader())
-        menu = IconButton(
+        self._menu: IconButton = IconButton(
             icon=ft.Icons.MENU,
             bgcolor=DARK_BLUE_GREY,
             on_click=self.menu_clicked,
+            viewport=self.viewport,
         )
         #: The path lives in the header (plan D1); the last step is the series.
         crumb_parts: list[tuple[str, Optional[Callable]]] = [
@@ -130,7 +130,7 @@ class CollectionIssuePage(StandardPage):
         self._crumbs: HeaderCrumbs = HeaderCrumbs(crumb_parts)
         self._crumbs.apply_viewport(self.viewport)
         self.header.apply_viewport(self.viewport)
-        self.header.add_left(menu)
+        self.header.add_left(self._menu)
         # The path takes the middle, which is the space that stretches, so the
         # long names truncate instead of growing the bar.
         self.header.center_area.alignment = ft.MainAxisAlignment.START
@@ -170,16 +170,17 @@ class CollectionIssuePage(StandardPage):
         self._error_text: ft.Text = ft.Text(
             _("collections.load_failed"), size=FONT_SIZE_DEFAULT, color=GREY_700
         )
+        self._retry_button: PrimaryButton = TouchTarget.apply_button(
+            PrimaryButton(
+                text=_("collections.retry"),
+                icon=ft.Icons.REFRESH,
+                on_click=self._retry,
+                expand=False,
+            ),
+            self.viewport,
+        )
         self._error_box: ft.Column = ft.Column(
-            controls=[
-                self._error_text,
-                PrimaryButton(
-                    text=_("collections.retry"),
-                    icon=ft.Icons.REFRESH,
-                    on_click=self._retry,
-                    expand=False,
-                ),
-            ],
+            controls=[self._error_text, self._retry_button],
             spacing=8,
             tight=True,
             visible=False,
@@ -197,7 +198,7 @@ class CollectionIssuePage(StandardPage):
         #: The cards are the only thing that scrolls: the header, the compact card
         #: and the `Stamps` head stay fixed, and the gutter lives on this list.
         self._stamps_list: ft.ListView = ft.ListView(
-            padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            padding=ft.Padding.only(right=self.viewport.scroll_gutter),
             controls=[self._empty_text, self._cards_row],
             expand=True,
             scroll=ft.ScrollMode.ADAPTIVE,
@@ -244,6 +245,8 @@ class CollectionIssuePage(StandardPage):
         self.header.apply_viewport(viewport)
         self._crumbs.apply_viewport(viewport)
         self.drawer.apply_viewport(viewport)
+        self._menu.apply_viewport(viewport)
+        TouchTarget.apply_button(self._retry_button, viewport)
         self._apply_action_sizes(viewport)
         if self._header_section is not None:
             self._header_section.apply_viewport(viewport)
@@ -257,13 +260,7 @@ class CollectionIssuePage(StandardPage):
         for button in (self._previous_button, self._next_button):
             button.width = TOUCH_TARGET if compact else None
             button.height = TOUCH_TARGET if compact else None
-        self._remove_button.width = (
-            TOUCH_TARGET if compact else ISSUE_ACTION_ICON_SIZE
-        )
-        self._remove_button.height = (
-            TOUCH_TARGET if compact else ISSUE_ACTION_ICON_SIZE
-        )
-        self._remove_button.icon_size = ISSUE_ACTION_ICON_SIZE
+        TouchTarget.apply_icon(self._remove_button, viewport)
 
     def _apply_detail_layout(self, viewport: Optional[Viewport] = None) -> None:
         """Use one detail scroll on touch and only the stamps list on desktop."""
@@ -288,6 +285,9 @@ class CollectionIssuePage(StandardPage):
                 self._cards_row,
             ]
             return
+        self._stamps_list.padding = ft.Padding.only(
+            right=current.scroll_gutter
+        )
         self._stamps_list.controls = [self._empty_text, self._cards_row]
         self._detail_box.controls = [
             self._header_section,

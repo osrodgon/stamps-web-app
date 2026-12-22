@@ -1060,6 +1060,31 @@ class TestResponsiveDialog(MobileDialogTest):
         assert dialog._from_field.width is None
         assert dialog._to_field.width is None
 
+    async def test_phone_actions_and_chevrons_are_touch_sized(
+        self, dialog, service
+    ) -> None:
+        dialog.show()
+        await dialog.load()
+
+        buttons = [
+            control
+            for control in Texts.walk(dialog._browse_content)
+            if isinstance(control, ft.Button)
+        ]
+        icons = [
+            control
+            for control in Texts.walk(dialog._browse_content)
+            if isinstance(control, ft.IconButton)
+        ]
+
+        assert buttons
+        assert all(button.height == 44 for button in buttons)
+        assert icons
+        assert all(icon.width == 44 and icon.height == 44 for icon in icons)
+        assert dialog._values_add.height == 44
+        assert dialog._load_more.height == 44
+        assert dialog._year_button.height == 44
+
     async def test_phone_series_row_stacks_top_and_bottom(
         self, dialog, service
     ) -> None:

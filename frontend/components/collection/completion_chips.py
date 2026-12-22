@@ -22,6 +22,7 @@ from components.colors import (
 from components.constants import FONT_SIZE_DEFAULT
 from components.table.column_def import fmt_number
 from core.translations import _
+from core.viewport import Viewport
 
 
 class CompletionChips(ft.Container):
@@ -50,6 +51,7 @@ class CompletionChips(ft.Container):
         self._on_change: Callable[[str], None] = on_change
         self._lang: str = lang
         self._selected: str = selected if selected in self.KEYS else "all"
+        self._viewport: Viewport = Viewport.from_width(None)
         self._counts: Dict[str, ft.Text] = {}
         self._chips: Dict[str, ft.Container] = {}
         self._labels: Dict[str, ft.Text] = {}
@@ -89,6 +91,15 @@ class CompletionChips(ft.Container):
 
         self.content = ft.Row(controls=pills, spacing=6)
         self._paint()
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Give the filter pills more vertical room on touch screens."""
+        self._viewport = viewport
+        vertical = 6 if viewport.is_desktop else 12
+        for chip in self._chips.values():
+            chip.padding = ft.Padding.symmetric(
+                horizontal=12, vertical=vertical
+            )
 
     @staticmethod
     def __dot(color: str) -> ft.Container:

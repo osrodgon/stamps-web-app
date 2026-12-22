@@ -94,6 +94,15 @@ class Viewport:
         return number
 
     @property
+    def scroll_gutter(self) -> int:
+        """Right padding reserved for the scrollbar on this viewport."""
+        if self.is_phone:
+            return 8
+        if self.is_tablet:
+            return 12
+        return 16
+
+    @property
     def is_phone(self) -> bool:
         """Whether the width is below the ``sm`` breakpoint."""
         return self.width < Breakpoints.SM

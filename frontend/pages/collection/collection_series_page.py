@@ -20,6 +20,7 @@ import flet as ft
 
 from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
+from components.buttons.touch_target import TouchTarget
 from components.collection.collection_summary_band import CollectionSummaryBand
 from components.collection.collection_valuation_bar import CollectionValuationBar
 from components.collection.completion_chips import CompletionChips
@@ -39,7 +40,6 @@ from components.constants import (
     FONT_FAMILY_SMALL_CAPS,
     FONT_SIZE_DEFAULT,
     FONT_SIZE_XS,
-    PAGE_SCROLL_GUTTER,
 )
 from components.form.dialogs.add_stamps_dialog import AddStampsDialog
 from components.form.dropdown import Dropdown
@@ -156,10 +156,11 @@ class CollectionSeriesPage(StandardPage):
         self._generation: int = 0
 
         self.header = self.set_app_header(AppHeader())
-        menu = IconButton(
+        self._menu: IconButton = IconButton(
             icon=ft.Icons.MENU,
             bgcolor=DARK_BLUE_GREY,
             on_click=self.menu_clicked,
+            viewport=self.viewport,
         )
         #: The path lives in the header (plan D1), so the page saves a row.
         self._crumbs: HeaderCrumbs = HeaderCrumbs(
@@ -170,31 +171,33 @@ class CollectionSeriesPage(StandardPage):
         )
         self._crumbs.apply_viewport(self.viewport)
         self.header.apply_viewport(self.viewport)
-        self.header.add_left(menu)
+        self.header.add_left(self._menu)
         # The path takes the middle, which is the space that stretches, so the
         # long names truncate instead of growing the bar.
         self.header.center_area.alignment = ft.MainAxisAlignment.START
         self.header.add_center(self._crumbs)
         #: The primary action lives in the header, as the overview's new collection.
+        self._years_button: IconButton = IconButton(
+            icon=ft.Icons.CALENDAR_MONTH,
+            bgcolor=DARK_BLUE_GREY,
+            viewport=self.viewport,
+        )
         self._years_menu: ft.PopupMenuButton = ft.PopupMenuButton(
-            content=IconButton(
-                icon=ft.Icons.CALENDAR_MONTH,
-                bgcolor=DARK_BLUE_GREY,
-            ),
+            content=self._years_button,
             items=[],
             tooltip=_("collections.years_label"),
             menu_position=ft.PopupMenuPosition.UNDER,
             visible=False,
         )
         self.header.add_right(self._years_menu)
-        self.header.add_right(
-            IconButton(
-                icon=ft.Icons.ADD,
-                bgcolor=DARK_BLUE_GREY,
-                on_click=self._open_add_dialog,
-                tooltip=_("collections.add_stamps_action"),
-            )
+        self._add_button: IconButton = IconButton(
+            icon=ft.Icons.ADD,
+            bgcolor=DARK_BLUE_GREY,
+            on_click=self._open_add_dialog,
+            tooltip=_("collections.add_stamps_action"),
+            viewport=self.viewport,
         )
+        self.header.add_right(self._add_button)
 
         self.drawer = AppDrawer(
             on_logout=self.request_logout,
@@ -224,6 +227,7 @@ class CollectionSeriesPage(StandardPage):
         self._chips: CompletionChips = CompletionChips(
             on_change=self._on_completion_change, lang=self._lang
         )
+        self._chips.apply_viewport(self.viewport)
         self._filters: ft.Row = self._build_filters()
 
         #: `[` and `]` walk the pages, as DataDesk walks its lists. A field with
@@ -236,10 +240,22 @@ class CollectionSeriesPage(StandardPage):
             _("collections.empty_series"), size=FONT_SIZE_DEFAULT, color=GREY_700
         )
         self._empty_text.visible = False
-        self._empty_action: PrimaryButton = PrimaryButton(
-            text=_("collections.add_first_stamp"),
-            on_click=self._open_add_dialog,
-            expand=False,
+        self._empty_action: PrimaryButton = TouchTarget.apply_button(
+            PrimaryButton(
+                text=_("collections.add_first_stamp"),
+                on_click=self._open_add_dialog,
+                expand=False,
+            ),
+            self.viewport,
+        )
+        self._retry_button: PrimaryButton = TouchTarget.apply_button(
+            PrimaryButton(
+                text=_("collections.retry"),
+                icon=ft.Icons.REFRESH,
+                on_click=self._retry,
+                expand=False,
+            ),
+            self.viewport,
         )
         self._empty_box: ft.Column = ft.Column(
             controls=[self._empty_text, self._empty_action],
@@ -251,15 +267,7 @@ class CollectionSeriesPage(StandardPage):
             _("collections.load_failed"), size=FONT_SIZE_DEFAULT, color=GREY_700
         )
         self._error_box: ft.Column = ft.Column(
-            controls=[
-                self._error_text,
-                PrimaryButton(
-                    text=_("collections.retry"),
-                    icon=ft.Icons.REFRESH,
-                    on_click=self._retry,
-                    expand=False,
-                ),
-            ],
+            controls=[self._error_text, self._retry_button],
             spacing=8,
             tight=True,
             visible=False,
@@ -291,13 +299,14 @@ class CollectionSeriesPage(StandardPage):
         #: appended after the rows inside the scrolling list.
         self._load_more_footer: LoadMoreFooter = LoadMoreFooter(
             on_load_more=self._on_load_more_clicked,
+            viewport=self.viewport,
         )
 
         #: The rows are the only thing that scrolls: the head and the filters stay
         #: above and the paginator is a sibling at the bottom, always in view. The
         #: gutter lives on this list so the floating scrollbar sits beside the rows.
         self._rows_list: ft.ListView = ft.ListView(
-            padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            padding=ft.Padding.only(right=self.viewport.scroll_gutter),
             controls=[
                 self._loading,
                 self._error_box,
@@ -347,6 +356,14 @@ class CollectionSeriesPage(StandardPage):
         self.header.apply_viewport(viewport)
         self._crumbs.apply_viewport(viewport)
         self.drawer.apply_viewport(viewport)
+        self._menu.apply_viewport(viewport)
+        self._years_button.apply_viewport(viewport)
+        self._add_button.apply_viewport(viewport)
+        self._load_more_footer.apply_viewport(viewport)
+        self._rows_list.padding = ft.Padding.only(right=viewport.scroll_gutter)
+        TouchTarget.apply_button(self._empty_action, viewport)
+        TouchTarget.apply_button(self._retry_button, viewport)
+        self._chips.apply_viewport(viewport)
         apply_band = getattr(self._summary_band, "apply_viewport", None)
         if callable(apply_band):
             apply_band(viewport)

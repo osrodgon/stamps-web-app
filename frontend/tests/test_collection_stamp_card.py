@@ -663,6 +663,13 @@ class TestResponsiveCard:
         assert all(icon.width == TOUCH_TARGET for icon in icons)
         assert all(icon.height == TOUCH_TARGET for icon in icons)
 
+    def test_remove_confirmation_actions_are_touch_high(self) -> None:
+        card = Cards.build(Cards.ITEM, viewport=self.viewport(390))
+
+        card._confirm_remove(None)
+
+        assert all(action.height == TOUCH_TARGET for action in card._confirm_dialog.actions)
+
     def test_resizing_display_reflows_in_place(self) -> None:
         card = Cards.build(Cards.ITEM)
 

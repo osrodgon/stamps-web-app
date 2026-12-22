@@ -33,7 +33,7 @@ from components.constants import (
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
-    PAGE_SCROLL_GUTTER,
+    TOUCH_TARGET,
 )
 from components.layout.app_drawer import AppDrawer
 from components.layout.app_header import AppHeader
@@ -119,10 +119,11 @@ class CollectionValuationPage(StandardPage):
         }
 
         self.header = self.set_app_header(AppHeader())
-        menu = IconButton(
+        self._menu: IconButton = IconButton(
             icon=ft.Icons.MENU,
             bgcolor=DARK_BLUE_GREY,
             on_click=self.menu_clicked,
+            viewport=self.viewport,
         )
         self._crumbs = HeaderCrumbs(
             [
@@ -133,7 +134,7 @@ class CollectionValuationPage(StandardPage):
         )
         self._crumbs.apply_viewport(self.viewport)
         self.header.apply_viewport(self.viewport)
-        self.header.add_left(menu)
+        self.header.add_left(self._menu)
         self.header.center_area.alignment = ft.MainAxisAlignment.START
         self.header.add_center(self._crumbs)
         self.drawer = AppDrawer(
@@ -158,11 +159,12 @@ class CollectionValuationPage(StandardPage):
             expand=True,
             spacing=0,
             scroll=ft.ScrollMode.ADAPTIVE,
-            padding=ft.Padding.only(right=PAGE_SCROLL_GUTTER),
+            padding=ft.Padding.only(right=self.viewport.scroll_gutter),
             on_scroll=self._on_scroll,
         )
         self._load_more_footer: LoadMoreFooter = LoadMoreFooter(
             on_load_more=self._on_load_more_clicked,
+            viewport=self.viewport,
         )
         self._card = ft.Container(
             expand=True,
@@ -209,6 +211,8 @@ class CollectionValuationPage(StandardPage):
         self.header.apply_viewport(viewport)
         self._crumbs.apply_viewport(viewport)
         self.drawer.apply_viewport(viewport)
+        self._menu.apply_viewport(viewport)
+        self._load_more_footer.apply_viewport(viewport)
         band = getattr(self._band, "content", None)
         apply_band = getattr(band, "apply_viewport", None)
         if callable(apply_band):
@@ -509,7 +513,7 @@ class CollectionValuationPage(StandardPage):
         else:
             self._load_more_footer.hide()
             self._table_view.padding = ft.Padding.only(
-                right=PAGE_SCROLL_GUTTER
+                right=self.viewport.scroll_gutter
             )
             self._table_view.controls = [table_control]
             table_region = self._table_view
@@ -565,7 +569,7 @@ class CollectionValuationPage(StandardPage):
             self.viewport.width
             - 2 * self.content_padding
             - 2 * card_padding
-            - PAGE_SCROLL_GUTTER
+            - self.viewport.scroll_gutter
         )
         return max(1, int(width))
 
@@ -589,6 +593,7 @@ class CollectionValuationPage(StandardPage):
             border_radius=999,
             padding=ft.Padding.symmetric(horizontal=7, vertical=1),
         )
+        compact = not self.viewport.is_desktop
         return ft.Container(
             content=ft.Row(
                 controls=[
@@ -604,6 +609,8 @@ class CollectionValuationPage(StandardPage):
                 ],
                 spacing=7,
             ),
+            height=TOUCH_TARGET if compact else None,
+            alignment=ft.Alignment.BOTTOM_LEFT if compact else None,
             padding=ft.Padding.only(bottom=8),
             border=ft.Border.only(
                 bottom=ft.BorderSide(2, SKY_BLUE if active else ft.Colors.TRANSPARENT)
@@ -774,7 +781,7 @@ class CollectionValuationPage(StandardPage):
             else _("collections.valuation_stamps_hint_short"),
             size=FONT_SIZE_XS,
             color=GREY_700,
-            margin=ft.Margin.only(right=PAGE_SCROLL_GUTTER),
+            margin=ft.Margin.only(right=self.viewport.scroll_gutter),
         )
         if self.viewport.is_phone:
             return ft.Column(

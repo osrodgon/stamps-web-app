@@ -1,6 +1,10 @@
+from typing import Optional
+
 import flet as ft
+from components.buttons.touch_target import TouchTarget
 from components.colors import lighten_color, DARK_BLUE_GREY
 from components.constants import ICON_BUTTON_SIZE, ICON_BUTTON_ICON_RATIO
+from core.viewport import Viewport
 
 class IconButton(ft.Container):
     """
@@ -13,7 +17,16 @@ class IconButton(ft.Container):
         icon (ft.Icon): The icon displayed in the button.
     """
     
-    def __init__(self, icon: str, bgcolor: str, size: int = ICON_BUTTON_SIZE, on_click=None, data=None, tooltip=None):
+    def __init__(
+        self,
+        icon: str,
+        bgcolor: str,
+        size: int = ICON_BUTTON_SIZE,
+        on_click=None,
+        data=None,
+        tooltip=None,
+        viewport: Optional[Viewport] = None,
+    ):
         """
         Initialize a circular IconButton.
         
@@ -26,6 +39,7 @@ class IconButton(ft.Container):
             tooltip (str, optional): Tooltip text for the button.
         """
         super().__init__()
+        self._desktop_size: int = size
         self.width = size
         self.height = size
         self.bgcolor = bgcolor
@@ -40,6 +54,16 @@ class IconButton(ft.Container):
         self.alignment = ft.Alignment.CENTER
         self.on_hover = self._on_hover
         self.tooltip = tooltip
+        if viewport is not None:
+            self.apply_viewport(viewport)
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Use a 44 px circular hit area on phones/tablets, desktop size before."""
+        side = TouchTarget.side(viewport, self._desktop_size)
+        self.width = side
+        self.height = side
+        self.border_radius = side // 2
+        self.content.size = self._desktop_size * ICON_BUTTON_ICON_RATIO
 
     def _on_hover(self, e: ft.HoverEvent) -> None:
         """
