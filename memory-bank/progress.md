@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.447**. The tree is uncommitted.
+Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.464**. The tree is uncommitted.
 
 ---
 
@@ -22,7 +22,8 @@ Plan: `mobile-plan.md` (decisions D1–D10 confirmed 2026-12-21; D2: Flet admin 
 - [x] **M5 — Series row + incremental loading** (2026-12-21): `IssueProgressCard.apply_viewport` stacks the row below `xl` (68/84 px thumbnail, full-width progress, figures below, 44 px bin; desktop row kept); `CollectionSeriesPage` replaces `TablePagination` on touch with 20-row batches on scroll (320 px threshold), `N de M series` + «Cargar más» fallback and spinner, generation guard, reset on filters, rows kept unkeyed because Flet 0.84 freezes rebuilt keyed controls (hover fixed), error keeps rows; `CollectionListState.loaded` and the detail `back` route preserve filters/loaded state on return. Frontend **1.401** green; checked in Chromium 360/390/768/1440.
 - [x] **M6 — Series detail screen** (2026-12-21): `IssueHeaderSection` stacks date/chip, tight wrapping badges and right-aligned actions on touch (44 px targets); `CollectionStampCard` scales plates (108/128/176), two-column phone copy grid with auto height and a reflowing six-field `ResponsiveRow` form preserving fields/values; compact `IssueSpecsGrid` two columns on phone; `CollectionIssuePage` makes `_detail_box` the single scroll below `xl` (header, specs, head, cards) and keeps desktop stamps-only scroll, scrolling to top on series change. Frontend **1.419** green; checked in Chromium 360/390/768/1440 including 360 edit/save.
 - [x] **M7 — Valuation screens** (2026-12-22): shared `LoadMoreFooter` reused from M5; series and stamps tabs load 20-row batches on touch with scroll/guards/error handling and keep loaded rows per tab; head/breakdown/split/foot responsive on phone; `ValuationTable` has minimum widths, a fixed header above vertically scrolling rows and horizontal scroll inside the card below `xl`; desktop keeps its pager and layout. Frontend **1.447** green; checked in Chromium 360/390/768/1440 for both tabs.
-- [ ] **M8 — Add stamps dialog**, **M9 — remaining dialogs**, **M10 — touch polish**, **M11 — close-out**; next M8.
+- [x] **M8 — Add stamps dialog** (2026-12-22): shared `DialogSize` helper (width/height/inset) applied across dialogs; `AddStampsDialog` responsive width and capped scroll lists, responsive filters, stacked phone series rows/footers, responsive values fields/preview header and footer; all writes preserved and tested at 360. Frontend **1.464** green; checked in Chromium 360/390/768/1440.
+- [ ] **M9 — remaining dialogs and forms**, **M10 — touch polish**, **M11 — close-out**; next M9.
 
 ### DataDesk (`backend/datadesk/`)
 

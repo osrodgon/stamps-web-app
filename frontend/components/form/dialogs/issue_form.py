@@ -11,6 +11,7 @@ from components.constants import (
     CARD_PADDING,
     DIALOG_WIDTH,
 )
+from components.form.dialogs.dialog_size import DialogSize
 from components.table.issue_detail.issue_header_section import IssueHeaderSection
 from components.table.issue_detail.issue_specs_grid import IssueSpecsGrid
 from core.base_ui import BaseUI
@@ -49,6 +50,8 @@ class IssueForm(BaseUI, Logger):
         self._header_section: Optional[IssueHeaderSection] = None
         self._specs_grid: Optional[IssueSpecsGrid] = None
         self._years: list[dict] = []
+        self._dialog_size: DialogSize = DialogSize(page=page)
+        self._dialog_width: int = self._dialog_size.width(DIALOG_WIDTH)
 
     # --- Lifecycle ---
 
@@ -95,10 +98,11 @@ class IssueForm(BaseUI, Logger):
                         alignment=ft.MainAxisAlignment.CENTER,
                     ),
                 ],
-                width=DIALOG_WIDTH,
+                width=self._dialog_width,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             ),
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
+            inset_padding=self._dialog_size.inset_padding(),
         )
         self.page.overlay.append(self._dlg)
         self._dlg.open = True
@@ -162,7 +166,7 @@ class IssueForm(BaseUI, Logger):
                 ),
             ],
             scroll=ft.ScrollMode.AUTO,
-            width=DIALOG_WIDTH,
+            width=self._dialog_width,
             spacing=0,
         )
 

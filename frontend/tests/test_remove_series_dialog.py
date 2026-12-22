@@ -105,3 +105,25 @@ class TestWrite:
         assert dialog._error.visible is True
         assert dialog._dialog.open is True
         removed.assert_not_called()
+
+
+class TestPhoneDialogSizing:
+    """M8: the remove-series dialog caps its width on a phone."""
+
+    def test_it_fits_a_360_phone(self) -> None:
+        page = Dialog.page()
+        page.width = 360
+        page.height = 800
+        dialog = RemoveSeriesDialog(
+            page,
+            MagicMock(),
+            7,
+            3,
+            name="Isabel II",
+            count=5,
+        )
+
+        dialog.show()
+
+        assert dialog._dialog.inset_padding.left == 8
+        assert dialog._dialog.content.width == 344
