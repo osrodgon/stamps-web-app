@@ -690,3 +690,142 @@ class TestBackToSeriesList(PageTest):
 
         assert view._back_route is None
         assert view._valuation_back is False
+
+
+class MobilePageTest(PageTest):
+    """A detail page built at 390 px so the single scroll is active."""
+
+    @pytest.fixture
+    def page(self) -> MagicMock:
+        page = MagicMock(spec=ft.Page)
+        page.width = 390
+        page.height = 844
+        page.route = "/collections/7/issues/3"
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        return page
+
+    @pytest.fixture
+    def view(self, page) -> CollectionIssuePage:
+        return CollectionIssuePage(
+            page,
+            7,
+            3,
+            collection_service=MagicMock(),
+            item_service=MagicMock(),
+        )
+
+
+class TestResponsiveLayout(MobilePageTest):
+    """Phones/tablets scroll the whole detail; desktop keeps only stamps."""
+
+    def test_mobile_starts_compact_with_a_scrolling_detail(self, view) -> None:
+        assert view._compact is True
+        assert view._detail_box.scroll == ft.ScrollMode.ADAPTIVE
+        assert view._remove_button.width == 44
+        assert view._previous_button.width == 44
+        assert view._next_button.width == 44
+
+    def test_mobile_renders_header_specs_head_and_cards_in_one_column(
+        self, view
+    ) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(
+                Details.payload(
+                    {"previous": 2, "next": 4, "position": 2, "total": 5}
+                )
+            )
+
+        controls = view._detail_box.controls
+        assert controls == [
+            view._header_section,
+            view._specs_grid,
+            view._stamps_head_box,
+            view._empty_text,
+            view._cards_row,
+        ]
+        assert view._stamps_list not in controls
+        assert view._cards_row not in view._stamps_list.controls
+        assert view._header_section._viewport.is_phone
+        assert view._header_section.content.controls[2].controls == [
+            view._previous_button,
+            view._position_text,
+            view._next_button,
+            view._remove_button,
+        ]
+        assert all(card._compact for card in view._cards)
+        assert all(card._plate.width == 108 for card in view._cards)
+
+    async def test_mobile_scrolls_the_detail_to_the_top_when_moving(
+        self, view
+    ) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(Details.payload())
+        view._detail_box.scroll_to = AsyncMock()
+        view._stamps_list.scroll_to = AsyncMock()
+
+        await view._scroll_stamps_to_top()
+
+        view._detail_box.scroll_to.assert_awaited_once_with(offset=0)
+        view._stamps_list.scroll_to.assert_not_awaited()
+
+    def test_resizing_switches_between_single_scroll_and_paginator_free_stamps(
+        self, view
+    ) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(Details.payload())
+        cards = list(view._cards)
+        header = view._header_section
+
+        view.apply_viewport(1440, 900)
+
+        assert view._compact is False
+        assert view._detail_box.scroll is None
+        assert view._detail_box.controls[-1] is view._stamps_list
+        assert view._cards_row in view._stamps_list.controls
+        assert view._empty_text in view._stamps_list.controls
+        assert view._cards == cards
+        assert all(card._plate.width == 176 for card in cards)
+        assert header.content.controls[0].controls[0] is header._date_container
+        assert header._viewport.is_desktop
+        assert view._remove_button.width == 24
+
+        view.apply_viewport(390, 844)
+
+        assert view._compact is True
+        assert view._detail_box.scroll == ft.ScrollMode.ADAPTIVE
+        assert view._cards_row in view._detail_box.controls
+        assert view._stamps_list not in view._detail_box.controls
+        assert view._cards == cards
+        assert all(card._plate.width == 108 for card in cards)
+        assert header._viewport.is_phone
+
+    def test_resize_keeps_an_open_copy_form_and_its_values(self, view) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(Details.payload())
+        card = view._cards[0]
+        card._start_edit(None)
+        card._quantity.value = "9"
+        fields = (card._condition, card._quantity, card._paid, card._date)
+
+        view.apply_viewport(768, 1024)
+
+        assert card._editing is True
+        assert (card._condition, card._quantity, card._paid, card._date) == fields
+        assert card._quantity.value == "9"
+        assert card._plate.width == 128
+        assert card._copy_box.height is None

@@ -16,6 +16,7 @@ from components.constants import (
     ISSUE_ACTION_ICON_SIZE,
 )
 from components.table.column_def import fmt_currency, fmt_date, fmt_number
+from core.viewport import Viewport
 
 
 class IssueHeaderSection(ft.Container):
@@ -39,11 +40,14 @@ class IssueHeaderSection(ft.Container):
             its bin here (plan D2).
         subtitle_trailing: Controls that go at the end of the date line. The
             collection detail puts its read-only chip here.
+        subtitle_actions: The series actions that share the date line on
+            desktop and go on their own line on phones. Empty for the admin.
         badges_in_subtitle: puts the Mint / Used / Printed badges on the date
             line and leaves the title row to the name and its actions. The
             collection detail turns it on; the admin keeps `False`.
         hide_name: drops the title row entirely; the name is already in the
             breadcrumb. The collection detail turns it on.
+        viewport: optional viewport classification for the responsive detail.
     """
 
     def __init__(
@@ -57,8 +61,10 @@ class IssueHeaderSection(ft.Container):
         hide_action_icons: bool = False,
         trailing: Optional[list[ft.Control]] = None,
         subtitle_trailing: Optional[list[ft.Control]] = None,
+        subtitle_actions: Optional[list[ft.Control]] = None,
         badges_in_subtitle: bool = False,
         hide_name: bool = False,
+        viewport: Optional[Viewport] = None,
     ) -> None:
         super().__init__()
         self._issue: dict = issue
@@ -70,8 +76,10 @@ class IssueHeaderSection(ft.Container):
         self._hide_action_icons: bool = hide_action_icons
         self._trailing: list[ft.Control] = trailing or []
         self._subtitle_trailing: list[ft.Control] = subtitle_trailing or []
+        self._subtitle_actions: list[ft.Control] = subtitle_actions or []
         self._badges_in_subtitle: bool = badges_in_subtitle
         self._hide_name: bool = hide_name
+        self._viewport: Optional[Viewport] = viewport
 
         self._original_name: str = self._issue.get("name") or _("ui.no_text_value")
         raw_mint = self._issue.get("market_value_mnh")
@@ -97,6 +105,10 @@ class IssueHeaderSection(ft.Container):
         self._date_picker_field: Optional[DatePickerField] = None
         show_actions: bool = not hide_action_icons
         self._badges_row: Optional[ft.Row] = None
+        self._mint_badge: Optional[ft.Row] = None
+        self._used_badge: Optional[ft.Row] = None
+        self._total_printed_badge: Optional[ft.Row] = None
+        self._badge_dividers: list[ft.Control] = []
         self._edit_icon: ft.IconButton = self._new_icon(
             ft.Icons.EDIT, _("issues.edit_tooltip"), ft.Colors.ORANGE_700, show_actions, self._on_edit_click
         )
@@ -111,6 +123,127 @@ class IssueHeaderSection(ft.Container):
         )
 
         self.content = self._build_content()
+        if viewport is not None:
+            self.apply_viewport(viewport)
+
+    def apply_viewport(self, viewport: Viewport) -> None:
+        """Reflow the date, badges and actions for phones and tablets.
+
+        The admin layout is left alone; only the collection detail (name hidden,
+        badges in the subtitle) gets the stacked phone/tablet arrangement.
+
+        Args:
+            viewport: the current viewport classification.
+        """
+        self._viewport = viewport
+        if not (self._badges_in_subtitle and self._hide_name):
+            return
+        compact = not viewport.is_desktop
+        self.__apply_badge_layout(compact, viewport.is_phone)
+        if not compact:
+            self.content = ft.Column(
+                controls=[self.__subtitle()],
+                spacing=4,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            )
+            return
+        if viewport.is_phone:
+            date_controls: list[ft.Control] = [self._date_container]
+            if self._subtitle_trailing:
+                date_controls += [ft.Container(expand=True), *self._subtitle_trailing]
+            controls: list[ft.Control] = [
+                ft.Row(
+                    controls=date_controls,
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                self._badges_row,
+            ]
+            if self._subtitle_actions:
+                controls.append(
+                    ft.Row(
+                        controls=self._subtitle_actions,
+                        alignment=ft.MainAxisAlignment.END,
+                        spacing=2,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    )
+                )
+        else:
+            first_line: list[ft.Control] = [
+                self._date_container,
+                *self._subtitle_trailing,
+            ]
+            if self._subtitle_actions:
+                first_line += [
+                    ft.Container(expand=True),
+                    *self._subtitle_actions,
+                ]
+            controls = [
+                ft.Row(
+                    controls=first_line,
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                self._badges_row,
+            ]
+        self.content = ft.Column(
+            controls=controls,
+            spacing=6,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+        )
+
+    def __apply_badge_layout(self, compact: bool, phone: bool) -> None:
+        """Let the badges wrap on touch; phone drops the vertical separators.
+
+        A fresh row is built for the mode: Flet keeps the old expanding layout
+        when a row created with ``expand=True`` is reused directly in a column.
+        """
+        if self._badges_row is None:
+            return
+        for badge in (
+            self._mint_badge,
+            self._used_badge,
+            self._total_printed_badge,
+        ):
+            if badge is not None:
+                badge.tight = compact
+        if not compact:
+            self._badges_row = ft.Row(
+                controls=[
+                    self._mint_badge,
+                    self._badge_dividers[0],
+                    self._used_badge,
+                    self._badge_dividers[1],
+                    self._total_printed_badge,
+                ],
+                spacing=16,
+                expand=True,
+            )
+            return
+        if phone:
+            self._badges_row = ft.Row(
+                controls=[
+                    self._mint_badge,
+                    self._used_badge,
+                    self._total_printed_badge,
+                ],
+                spacing=12,
+                run_spacing=8,
+                wrap=True,
+            )
+            return
+        self._badges_row = ft.Row(
+            controls=[
+                self._mint_badge,
+                self._badge_dividers[0],
+                self._used_badge,
+                self._badge_dividers[1],
+                self._total_printed_badge,
+            ],
+            spacing=16,
+            run_spacing=8,
+            wrap=True,
+        )
 
     def _new_icon(self, icon: str, tooltip: str, hover_color: str, visible: bool, on_click) -> ft.IconButton:
         """One action icon, with the shared look the collection cards use too."""
@@ -131,12 +264,18 @@ class IssueHeaderSection(ft.Container):
         so the title row is only the name and its actions.
         """
         if self._badges_in_subtitle and self._badges_row is not None:
+            controls: list[ft.Control] = [
+                self._date_container,
+                self._badges_row,
+            ]
+            if self._subtitle_actions:
+                controls.append(ft.Container(expand=True))
+                controls += self._subtitle_trailing
+                controls += self._subtitle_actions
+            else:
+                controls += self._subtitle_trailing
             return ft.Row(
-                controls=[
-                    self._date_container,
-                    self._badges_row,
-                    *self._subtitle_trailing,
-                ],
+                controls=controls,
                 spacing=8,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             )
@@ -186,6 +325,7 @@ class IssueHeaderSection(ft.Container):
             ft.Colors.GREEN_100,
             ft.Colors.GREEN_700,
         )
+        self._mint_badge = mint_badge
         self._mint_value_container = mint_badge.controls[1]
 
         used_badge = self._badge(
@@ -194,6 +334,7 @@ class IssueHeaderSection(ft.Container):
             ft.Colors.BLUE_100,
             ft.Colors.BLUE_700,
         )
+        self._used_badge = used_badge
         self._used_value_container = used_badge.controls[1]
 
         total_printed_badge = self._badge(
@@ -202,6 +343,7 @@ class IssueHeaderSection(ft.Container):
             ft.Colors.GREY_300,
             None,
         )
+        self._total_printed_badge = total_printed_badge
         self._total_printed_container = total_printed_badge.controls[1]
 
         self._date_container = ft.Container(
@@ -212,12 +354,16 @@ class IssueHeaderSection(ft.Container):
             ),
         )
 
+        self._badge_dividers = [
+            ft.VerticalDivider(width=1, thickness=1, color=ft.Colors.GREY_300),
+            ft.VerticalDivider(width=1, thickness=1, color=ft.Colors.GREY_300),
+        ]
         self._badges_row = ft.Row(
             controls=[
                 mint_badge,
-                ft.VerticalDivider(width=1, thickness=1, color=ft.Colors.GREY_300),
+                self._badge_dividers[0],
                 used_badge,
-                ft.VerticalDivider(width=1, thickness=1, color=ft.Colors.GREY_300),
+                self._badge_dividers[1],
                 total_printed_badge,
             ],
             spacing=16,

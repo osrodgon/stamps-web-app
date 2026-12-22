@@ -46,7 +46,7 @@ class TestCompact:
         )
         assert row.controls[0].content.controls[0].value == "Country"
         assert row.controls[1].content.controls[0].value == "Stamp Type"
-        assert all(cell.col == {"sm": 12, "md": 4} for cell in row.controls)
+        assert all(cell.col == {"xs": 6, "md": 4} for cell in row.controls)
 
     def test_the_description_is_clamped(self) -> None:
         grid = Specs.build(compact=True)

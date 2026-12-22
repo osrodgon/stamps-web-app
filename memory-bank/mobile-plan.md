@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M5 done 2026-12-21, M6 next.**
+for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7 next.**
 
 ## 1. Scope
 
@@ -349,7 +349,7 @@ The 404 page has no header and now follows the viewport class:
 - Done when: series list rows and incremental loading work at 360/768 px without
   paginator, and desktop pagination tests still pass.
 
-### M6 — Series detail screen
+### M6 — Series detail screen — done 2026-12-21
 
 - `IssueHeaderSection`: subtitle reflows (date and badges on one or two lines; actions
   row separated on phone); `CollectionIssuePage._actions` drops the expanding spacer on
@@ -371,6 +371,26 @@ The 404 page has no header and now follows the viewport class:
 - `IssueSpecsGrid` compact: verify its `ResponsiveRow` spacing at phone widths.
 - Tests: `test_collection_stamp_card.py`, `test_issue_header_section.py`,
   `test_collection_issue_page.py`; screenshots; check edit/save flow at 360.
+- Built: `IssueHeaderSection` gained `viewport` / `apply_viewport` and
+  `subtitle_actions`; the collection detail header is three rows on phone (date + chip,
+  wrapping badges, right-aligned actions) and two on tablet (date + chip + actions, then
+  badges), while desktop keeps the single date line. Badge rows are `tight` on touch so
+  each pill sizes to its content inside the wrapping row. `CollectionIssuePage` passes
+  the read-only chip and action controls separately, sizes arrow/bin targets to 44 px
+  on touch, and below `xl` makes `_detail_box` the single scrollable column holding
+  header, specs, «Sellos» head, empty state and the cards (`_stamps_list` stays for
+  desktop only); resizing reflows in place and `_scroll_stamps_to_top` scrolls
+  `_detail_box` on touch and `_stamps_list` on desktop. Compact `IssueSpecsGrid` uses
+  two columns on phone (`xs 6`, `md 4`) with 12/8 spacing. `CollectionStampCard` gained
+  `viewport` / `apply_viewport`: plate 108 phone / 128 tablet / 176 desktop; copy
+  display is a two-column `ResponsiveRow` on phone (first four cells `xs 6`, location
+  `xs 12`) and the five-cell row on tablet/desktop; auto height on touch; the form is a
+  six-field `ResponsiveRow` (condition/date/location/note full phone width, quantity +
+  paid half; 3 columns from `md`) whose fields and values survive resizes and whose
+  dropdowns fill their columns; copy action icons get 44 px targets on touch.
+- Tests: 128 focused, **Frontend 1.419 passed**; checked in Chromium at 360×800,
+  390×844, 768×1024 and 1440×1000, including the single scroll, 360 edit form and a
+  save round-trip at 360.
 - Done when: no horizontal overflow on the series detail, the page scrolls as one vertical
   column on phone/tablet, and copy editing works.
 

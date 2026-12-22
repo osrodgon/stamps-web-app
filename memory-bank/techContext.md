@@ -38,7 +38,9 @@ The ones that cost the most time, so they are not rediscovered:
   silent: it sets an attribute nobody reads and the handler never runs.
 - **Flet constraints are Flutter's**: a child cannot exceed its container (use `ft.Scale` to paint
   outside), `CrossAxisAlignment.BASELINE` needs a `textBaseline` Flet does not send and collapses
-  the page, and `Row(wrap=True)` with an `expand` child paints Flutter's grey error box.
+  the page, and `Row(wrap=True)` with an `expand` child paints Flutter's grey error box. A `Row`
+  used as a child inside a wrapping row also needs `tight=True` (main-axis min), or it takes the
+  full available width and every item wraps onto its own line (fixed for the detail badges in M6).
 - **Rebuilding a view costs a white frame**; a page that changes series or filters should repaint
   in place (`StandardPage.show_loading`, `takes_route` / `open_route`).
 - **Images are RGBA with the stamp cut out**, so they need a plate behind them (`DARK_IMG_BG` in the

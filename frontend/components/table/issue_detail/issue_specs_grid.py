@@ -237,7 +237,8 @@ class IssueSpecsGrid(ft.Card):
         controls: list = [
             ft.ResponsiveRow(
                 controls=fields,
-                run_spacing=6,
+                spacing=12,
+                run_spacing=8,
                 vertical_alignment=ft.CrossAxisAlignment.START,
             ),
         ]
@@ -282,7 +283,7 @@ class IssueSpecsGrid(ft.Card):
                 tight=True,
             ),
         )
-        cell.col = {"sm": 12, "md": 4}
+        cell.col = {"xs": 6, "md": 4}
         return cell
 
     # --- Edit mode ---
