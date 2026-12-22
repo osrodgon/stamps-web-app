@@ -23,6 +23,7 @@ from components.buttons.default_button import DefaultButton
 from components.buttons.primary_button import PrimaryButton
 from components.colors import GREY_700, RED
 from components.constants import CARD_BORDER_RADIUS, FONT_SIZE_XS
+from components.form.dialogs.dialog_size import DialogSize
 from components.form.text_field import TextField
 from components.table.column_def import fmt_number
 from core.base_ui import BaseUI
@@ -93,13 +94,16 @@ class CollectionForm(BaseUI):
             else _("collections.new_title")
         )
         action = _("collections.rename") if self.is_rename else _("collections.create")
+        size = DialogSize(page=self.page)
+        width = size.width(self.WIDTH)
+        self._name.width = width
 
         self._dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(title, size=20, font_family="Roboto-Bold"),
             content=ft.Column(
                 controls=[self._name, self._error],
-                width=self.WIDTH,
+                width=width,
                 spacing=12,
                 tight=True,
             ),
@@ -110,6 +114,7 @@ class CollectionForm(BaseUI):
                 PrimaryButton(text=action, on_click=self._submit, expand=False),
             ],
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
+            inset_padding=size.inset_padding(),
         )
         self.page.overlay.append(self._dialog)
         self._dialog.open = True
@@ -199,6 +204,7 @@ class CollectionDeleteDialog(BaseUI):
             ),
         )
 
+        size = DialogSize(page=self.page)
         self._dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -215,7 +221,7 @@ class CollectionDeleteDialog(BaseUI):
                     ft.Text(summary, size=FONT_SIZE_XS, color=GREY_700),
                     self._error,
                 ],
-                width=self.WIDTH,
+                width=size.width(self.WIDTH),
                 spacing=12,
                 tight=True,
             ),
@@ -230,6 +236,7 @@ class CollectionDeleteDialog(BaseUI):
                 ),
             ],
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
+            inset_padding=size.inset_padding(),
         )
         self.page.overlay.append(self._dialog)
         self._dialog.open = True

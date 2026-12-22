@@ -204,3 +204,28 @@ class TestDelete(DialogTest):
 
         assert dialog._dialog.open is True
         assert dialog._error.visible is True
+
+
+class TestPhoneDialogSizing(DialogTest):
+    """M8: the short collection dialogs cap their width on a phone."""
+
+    def test_create_form_fits_a_360_phone(self, page, service) -> None:
+        page.width = 360
+        page.height = 800
+        form = CollectionForm(page, service)
+
+        form.show()
+
+        assert form._dialog.inset_padding.left == 8
+        assert form._dialog.content.width == 344
+        assert form._name.width == 344
+
+    def test_delete_dialog_fits_a_360_phone(self, page, service) -> None:
+        page.width = 360
+        page.height = 800
+        dialog = CollectionDeleteDialog(page, service, COLLECTION)
+
+        dialog.show()
+
+        assert dialog._dialog.inset_padding.left == 8
+        assert dialog._dialog.content.width == 344

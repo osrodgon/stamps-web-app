@@ -34,6 +34,7 @@ from components.constants import (
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
 )
+from components.form.dialogs.dialog_size import DialogSize
 from components.form.dropdown import Dropdown
 from components.form.text_field import TextField
 from components.table.column_def import fmt_date, fmt_number, fmt_price
@@ -75,6 +76,16 @@ class AddStampsDialog(BaseUI):
     """
 
     WIDTH: int = 900
+    FILTER_COLUMNS: dict[str, dict] = {
+        "name": {"xs": 12, "sm": 6, "md": 8},
+        "from": {"xs": 6, "sm": 3, "md": 2},
+        "to": {"xs": 6, "sm": 3, "md": 2},
+    }
+    VALUE_COLUMNS: dict[str, dict] = {
+        "condition": {"xs": 12, "sm": 6, "md": 5},
+        "location": {"xs": 12, "sm": 6, "md": 5},
+        "quantity": {"xs": 12, "sm": 12, "md": 2},
+    }
 
     def __init__(
         self,
@@ -95,6 +106,9 @@ class AddStampsDialog(BaseUI):
         self._on_added = on_added
         self._on_forbidden = on_forbidden
         self._lang: str = get_language()
+        self._size: DialogSize = DialogSize(page=page)
+        self._viewport = self._size.viewport
+        self._phone: bool = self._viewport.is_phone
 
         self._dialog: Optional[ft.AlertDialog] = None
 
@@ -138,12 +152,15 @@ class AddStampsDialog(BaseUI):
             label=_("collections.filter_series"),
             hint_text=_("collections.filter_name"),
             on_change=self._on_name_change,
-            expand=True,
+            expand=False,
         )
         self._from_field: TextField = self._year_field(
-            "collections.filter_from_year"
+            "collections.filter_from_year", self.FILTER_COLUMNS["from"]
         )
-        self._to_field: TextField = self._year_field("collections.filter_to_year")
+        self._to_field: TextField = self._year_field(
+            "collections.filter_to_year", self.FILTER_COLUMNS["to"]
+        )
+        self._name_field.col = self.FILTER_COLUMNS["name"]
 
         self._status: ft.Text = ft.Text(
             "", size=FONT_SIZE_XS, color=GREY_700, visible=False
@@ -163,7 +180,7 @@ class AddStampsDialog(BaseUI):
         #: The list is bounded so a page of twenty does not push the actions away,
         #: and padded so the floating scrollbar does not paint over the rows.
         self._results_box: ft.Container = ft.Container(
-            height=360, content=self._results
+            height=self.__results_height(), content=self._results
         )
         self._empty: ft.Text = ft.Text(
             _("collections.empty_series"), size=FONT_SIZE_DEFAULT, color=GREY_700
@@ -214,10 +231,22 @@ class AddStampsDialog(BaseUI):
         self._values_quantity: TextField = TextField(
             label=_("collections.quantity"),
             value="1",
-            width=120,
             expand=False,
             keyboard_type=ft.KeyboardType.NUMBER,
             on_change=self._on_quantity_change,
+        )
+        self._values_condition.col = self.VALUE_COLUMNS["condition"]
+        self._values_location.col = self.VALUE_COLUMNS["location"]
+        self._values_quantity.col = self.VALUE_COLUMNS["quantity"]
+        self._values_fields: ft.ResponsiveRow = ft.ResponsiveRow(
+            controls=[
+                self._values_condition,
+                self._values_location,
+                self._values_quantity,
+            ],
+            spacing=12,
+            run_spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.END,
         )
         self._values_face: ft.Switch = ft.Switch(
             value=True,
@@ -228,30 +257,15 @@ class AddStampsDialog(BaseUI):
             _("collections.face_value_note"), size=FONT_SIZE_XS, color=GREY_700
         )
         self._values_header: ft.Row = ft.Row(
-            controls=[
-                ft.Container(width=36),
-                LabelText(
-                    _("collections.stamp_column"), bold=True, expand=True
-                ),
-                ft.Container(
-                    width=110,
-                    content=LabelText(
-                        _("collections.face_value_column"), bold=True
-                    ),
-                ),
-                ft.Container(
-                    width=110,
-                    alignment=ft.Alignment.CENTER_RIGHT,
-                    content=LabelText(_("collections.paid"), bold=True),
-                ),
-            ],
+            controls=[],
             spacing=8,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
+        self.__configure_values_header()
         self._values_list: ft.ListView = ft.ListView(
             controls=[],
             spacing=2,
-            height=250,
+            height=self.__values_height(),
             padding=ft.Padding.only(right=8),
             build_controls_on_demand=False,
         )
@@ -259,7 +273,7 @@ class AddStampsDialog(BaseUI):
         #: the same `ListView` left stale rows on the client (a three-stamp series
         #: came back with five).
         self._values_list_box: ft.Container = ft.Container(
-            height=250, content=self._values_list
+            height=self.__values_height(), content=self._values_list
         )
         self._values_more: ft.Text = ft.Text(
             "", size=FONT_SIZE_XS, color=GREY_700, visible=False
@@ -275,6 +289,7 @@ class AddStampsDialog(BaseUI):
             on_click=self._schedule_write_values,
             expand=False,
         )
+        self._values_footer: ft.Control = self.__values_footer()
         self._values_box: ft.Column = ft.Column(
             controls=[
                 ft.Row(
@@ -286,41 +301,20 @@ class AddStampsDialog(BaseUI):
                     spacing=0,
                     tight=True,
                 ),
-                ft.Row(
-                    controls=[
-                        self._values_condition,
-                        self._values_location,
-                        self._values_quantity,
-                    ],
-                    spacing=12,
-                    vertical_alignment=ft.CrossAxisAlignment.END,
-                ),
+                self._values_fields,
                 self._values_face,
                 self._values_note,
                 self._values_header,
                 self._values_list_box,
                 self._values_more,
                 self._values_error,
-                ft.Row(
-                    controls=[
-                        self._values_summary,
-                        ft.Container(expand=True),
-                        DefaultButton(
-                            text=_("collections.cancel"),
-                            on_click=self._close,
-                            expand=False,
-                        ),
-                        self._values_add,
-                    ],
-                    spacing=10,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                ),
+                self._values_footer,
             ],
             spacing=12,
             tight=True,
         )
         self._values_content: ft.Container = ft.Container(
-            width=self.WIDTH, content=self._values_box
+            width=self.__dialog_width(), content=self._values_box
         )
         #: The browse column, kept to come back to it from the values step.
         self._browse_content: Optional[ft.Container] = None
@@ -331,8 +325,11 @@ class AddStampsDialog(BaseUI):
 
     def show(self) -> None:
         """Open the dialog and run the first search."""
+        width = self.__dialog_width()
+        self._results_box.height = self.__results_height()
+        self._values_content.width = width
         self._browse_content = ft.Container(
-            width=self.WIDTH,
+            width=width,
             content=ft.Column(
                 controls=[
                     self.__subtitle(),
@@ -357,29 +354,49 @@ class AddStampsDialog(BaseUI):
             bgcolor=ft.Colors.WHITE,
             content=self._browse_content,
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
+            inset_padding=self._size.inset_padding(),
         )
         self.page.overlay.append(self._dialog)
         self._dialog.open = True
         self.page.update()
         self.page.run_task(self._search)
 
-    def __footer(self) -> ft.Row:
-        """The hint or the counts on the left, the actions on the right.
-
-        It lives inside the content and not in `actions`: that one is a wrapping Row,
-        and an expanding spacer there stacks the buttons (the B5 trap again).
-        """
+    def __footer(self) -> ft.Control:
+        """The hint or the counts, and the actions: stacked on phones."""
+        cancel = DefaultButton(
+            text=_("collections.cancel"),
+            on_click=self._close,
+            expand=False,
+        )
+        if self._phone:
+            hints = ft.Column(
+                controls=[
+                    self._footer_hint,
+                    self._year_hint,
+                    self._status,
+                ],
+                spacing=2,
+                tight=True,
+            )
+            actions = ft.Column(
+                controls=[cancel, self._year_button],
+                spacing=8,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            )
+            return ft.Column(
+                controls=[hints, actions],
+                spacing=10,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            )
         return ft.Row(
             controls=[
                 self._footer_hint,
                 self._year_hint,
                 self._status,
                 ft.Container(expand=True),
-                DefaultButton(
-                    text=_("collections.cancel"),
-                    on_click=self._close,
-                    expand=False,
-                ),
+                cancel,
                 self._year_button,
             ],
             spacing=10,
@@ -396,23 +413,106 @@ class AddStampsDialog(BaseUI):
         )
         return ft.Text(text, size=FONT_SIZE_XS, color=GREY_700)
 
-    def __filters(self) -> ft.Row:
-        """The two filters of the screen behind, in the same order."""
-        return ft.Row(
+    def __dialog_width(self) -> int:
+        """The dialog content width on this viewport."""
+        return self._size.width(self.WIDTH)
+
+    def __results_height(self) -> int:
+        """The results list height, capped so the whole dialog fits on screen."""
+        reserved = 460 if self._phone else 320
+        return self._size.height(360, reserved=reserved, minimum=140)
+
+    def __values_height(self) -> int:
+        """The preview list height, capped so the values step fits on screen."""
+        reserved = 600 if self._phone else 300
+        return self._size.height(250, reserved=reserved, minimum=100)
+
+    def __filters(self) -> ft.ResponsiveRow:
+        """The two filters of the screen behind, in a responsive row."""
+        return ft.ResponsiveRow(
             controls=[self._name_field, self._from_field, self._to_field],
-            spacing=12,
+            spacing={"xs": 8, "sm": 8, "md": 12},
+            run_spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.END,
+        )
+
+    def __configure_values_header(self) -> None:
+        """The preview header: three columns on phone, four on wider screens."""
+        if self._phone:
+            self._values_header.controls = [
+                ft.Container(width=36),
+                LabelText(
+                    _("collections.stamp_column"), bold=True, expand=True
+                ),
+                ft.Container(
+                    width=80,
+                    alignment=ft.Alignment.CENTER_RIGHT,
+                    content=LabelText(_("collections.paid"), bold=True),
+                ),
+            ]
+            return
+        self._values_header.controls = [
+            ft.Container(width=36),
+            LabelText(
+                _("collections.stamp_column"), bold=True, expand=True
+            ),
+            ft.Container(
+                width=110,
+                content=LabelText(
+                    _("collections.face_value_column"), bold=True
+                ),
+            ),
+            ft.Container(
+                width=110,
+                alignment=ft.Alignment.CENTER_RIGHT,
+                content=LabelText(_("collections.paid"), bold=True),
+            ),
+        ]
+
+    def __values_footer(self) -> ft.Control:
+        """The preview summary and actions: summary above actions on phone."""
+        cancel = DefaultButton(
+            text=_("collections.cancel"),
+            on_click=self._close,
+            expand=False,
+        )
+        if self._phone:
+            return ft.Column(
+                controls=[
+                    self._values_summary,
+                    ft.Row(
+                        controls=[cancel, self._values_add],
+                        spacing=10,
+                        alignment=ft.MainAxisAlignment.END,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                ],
+                spacing=8,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            )
+        return ft.Row(
+            controls=[
+                self._values_summary,
+                ft.Container(expand=True),
+                cancel,
+                self._values_add,
+            ],
+            spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
-    def _year_field(self, label_key: str) -> TextField:
-        """One year box: a number, as wide as four digits and its label."""
-        return TextField(
+    def _year_field(self, label_key: str, col: Optional[dict] = None) -> TextField:
+        """One year box: a number, sized by the responsive grid."""
+        field = TextField(
             label=_(label_key),
             on_change=self._on_year_change,
             expand=False,
-            width=140,
             keyboard_type=ft.KeyboardType.NUMBER,
         )
+        if col is not None:
+            field.col = col
+        return field
 
     # ------------------------------------------------------------------
     # Searching
@@ -607,37 +707,68 @@ class AddStampsDialog(BaseUI):
         issue_id = int(issue.get("id") or 0)
         expanded = issue_id in self._open_ids
 
+        chevron = ft.IconButton(
+            icon=(
+                ft.Icons.KEYBOARD_ARROW_UP
+                if expanded
+                else ft.Icons.KEYBOARD_ARROW_DOWN
+            ),
+            tooltip=_(
+                "collections.hide_stamps"
+                if expanded
+                else "collections.show_stamps"
+            ),
+            on_click=lambda event, row=issue: self.page.run_task(
+                self._toggle, row
+            ),
+        )
+        button = self.__add_series_button(issue, missing)
+        if self._phone:
+            row_content: ft.Control = ft.Column(
+                controls=[
+                    ft.Row(
+                        controls=[
+                            self.__cover(issue),
+                            self.__identity(issue),
+                            chevron,
+                        ],
+                        spacing=10,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                    ft.Row(
+                        controls=[
+                            ft.Container(
+                                content=self.__held(owned, total),
+                                expand=True,
+                            ),
+                            button,
+                        ],
+                        spacing=8,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                ],
+                spacing=6,
+                tight=True,
+            )
+        else:
+            row_content = ft.Row(
+                controls=[
+                    self.__cover(issue),
+                    self.__identity(issue),
+                    self.__held(owned, total),
+                    chevron,
+                    button,
+                ],
+                spacing=12,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            )
         controls: list[ft.Control] = [
             ft.Container(
                 bgcolor=ft.Colors.WHITE,
                 border=ft.Border.all(1, ROW_BORDER),
                 border_radius=CARD_BORDER_RADIUS,
                 padding=ft.Padding.symmetric(horizontal=12, vertical=8),
-                content=ft.Row(
-                    controls=[
-                        self.__cover(issue),
-                        self.__identity(issue),
-                        self.__held(owned, total),
-                        ft.IconButton(
-                            icon=(
-                                ft.Icons.KEYBOARD_ARROW_UP
-                                if expanded
-                                else ft.Icons.KEYBOARD_ARROW_DOWN
-                            ),
-                            tooltip=_(
-                                "collections.hide_stamps"
-                                if expanded
-                                else "collections.show_stamps"
-                            ),
-                            on_click=lambda event, row=issue: self.page.run_task(
-                                self._toggle, row
-                            ),
-                        ),
-                        self.__add_series_button(issue, missing),
-                    ],
-                    spacing=12,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                ),
+                content=row_content,
             )
         ]
         if expanded:
@@ -1073,58 +1204,82 @@ class AddStampsDialog(BaseUI):
             if self._values_use_face and price is not None
             else None
         )
+        thumb = ft.Container(
+            width=36,
+            height=32,
+            bgcolor=DARK_IMG_BG,
+            border_radius=4,
+            alignment=ft.Alignment.CENTER,
+            content=ft.Image(
+                src=self.__picture(
+                    stamp.get("issue_year"), stamp.get("fesofi_code")
+                ),
+                height=28,
+                fit=ft.BoxFit.CONTAIN,
+            ),
+        )
+        name = ft.Text(
+            stamp.get("name") or "",
+            size=13,
+            weight=ft.FontWeight.W_600,
+            max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS,
+        )
+        face_value = stamp.get("face_value") or "—"
+        paid_text = ft.Text(
+            fmt_price(paid, self._lang) if paid is not None else "—",
+            size=FONT_SIZE_XS,
+            color=GREY_700 if paid is None else None,
+            weight=ft.FontWeight.W_600 if paid is not None else None,
+        )
+        if self._phone:
+            paid_box = ft.Container(
+                width=80,
+                alignment=ft.Alignment.CENTER_RIGHT,
+                content=paid_text,
+            )
+            name_column = ft.Column(
+                controls=[
+                    name,
+                    ft.Text(
+                        f"{_('stamps.face_value')} {face_value}",
+                        size=FONT_SIZE_XS,
+                        color=GREY_700,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                    ),
+                ],
+                spacing=0,
+                tight=True,
+                expand=True,
+            )
+            row_controls: list[ft.Control] = [thumb, name_column, paid_box]
+        else:
+            name.expand = True
+            row_controls = [
+                thumb,
+                name,
+                ft.Container(
+                    width=110,
+                    content=ft.Text(
+                        face_value,
+                        size=FONT_SIZE_XS,
+                        color=GREY_700,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                    ),
+                ),
+                ft.Container(
+                    width=110,
+                    alignment=ft.Alignment.CENTER_RIGHT,
+                    content=paid_text,
+                ),
+            ]
         return ft.Container(
             key=f"preview-{stamp_id}",
             padding=ft.Padding.symmetric(horizontal=4, vertical=5),
             content=ft.Row(
-                controls=[
-                    ft.Container(
-                        width=36,
-                        height=32,
-                        bgcolor=DARK_IMG_BG,
-                        border_radius=4,
-                        alignment=ft.Alignment.CENTER,
-                        content=ft.Image(
-                            src=self.__picture(
-                                stamp.get("issue_year"), stamp.get("fesofi_code")
-                            ),
-                            height=28,
-                            fit=ft.BoxFit.CONTAIN,
-                        ),
-                    ),
-                    ft.Text(
-                        stamp.get("name") or "",
-                        size=13,
-                        weight=ft.FontWeight.W_600,
-                        max_lines=1,
-                        overflow=ft.TextOverflow.ELLIPSIS,
-                        expand=True,
-                    ),
-                    ft.Container(
-                        width=110,
-                        content=ft.Text(
-                            stamp.get("face_value") or "—",
-                            size=FONT_SIZE_XS,
-                            color=GREY_700,
-                            max_lines=1,
-                            overflow=ft.TextOverflow.ELLIPSIS,
-                        ),
-                    ),
-                    ft.Container(
-                        width=110,
-                        alignment=ft.Alignment.CENTER_RIGHT,
-                        content=ft.Text(
-                            fmt_price(paid, self._lang)
-                            if paid is not None
-                            else "—",
-                            size=FONT_SIZE_XS,
-                            color=GREY_700 if paid is None else None,
-                            weight=(
-                                ft.FontWeight.W_600 if paid is not None else None
-                            ),
-                        ),
-                    ),
-                ],
+                controls=row_controls,
                 spacing=8,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
@@ -1165,16 +1320,18 @@ class AddStampsDialog(BaseUI):
         else:
             self.__render_issue_head()
 
+        height = self.__values_height()
         self._values_list = ft.ListView(
             controls=[
                 self.__value_row(stamp)
                 for stamp in self._values_stamps[:PREVIEW_LIMIT]
             ],
             spacing=2,
-            height=250,
+            height=height,
             padding=ft.Padding.only(right=8),
             build_controls_on_demand=False,
         )
+        self._values_list_box.height = height
         self._values_list_box.content = self._values_list
         extra = max(0, len(self._values_stamps) - PREVIEW_LIMIT)
         self._values_more.visible = extra > 0

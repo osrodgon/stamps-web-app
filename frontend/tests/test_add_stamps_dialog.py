@@ -996,3 +996,231 @@ class TestTheYearStep(DialogTest):
 
         assert dialog._values_add.disabled is True
         assert dialog._values_error.value == "Already complete"
+
+
+class MobileDialogTest(DialogTest):
+    """A dialog opened at phone width so the mobile layout is active."""
+
+    WIDTH: float = 390
+    HEIGHT: float = 844
+
+    @pytest.fixture
+    def page(self) -> MagicMock:
+        page = MagicMock(spec=ft.Page)
+        page.width = self.WIDTH
+        page.height = self.HEIGHT
+        page.overlay = []
+        page.update = MagicMock()
+        page.run_task = MagicMock()
+        return page
+
+
+class TestResponsiveDialog(MobileDialogTest):
+    """M8: the dialog fits on a phone and both steps reflow."""
+
+    def test_phone_dialog_width_and_inset_fit_the_viewport(self, dialog) -> None:
+        dialog.show()
+
+        assert dialog._dialog.inset_padding.left == 8
+        assert dialog._dialog.inset_padding.top == 8
+        assert dialog._browse_content.width == 374
+        assert dialog._results_box.height <= 360
+
+    def test_narrow_360_dialog_fits_without_overflow(
+        self, page, service, on_added, on_forbidden
+    ) -> None:
+        page.width = 360
+        page.height = 800
+        dialog = AddStampsDialog(
+            page,
+            service,
+            7,
+            collection_name="Test",
+            on_added=on_added,
+            on_forbidden=on_forbidden,
+        )
+
+        dialog.show()
+
+        assert dialog._browse_content.width == 344
+        assert dialog._results_box.height < 360
+        assert dialog._results_box.height > 140
+
+    def test_filters_collapse_to_a_responsive_row(self, dialog) -> None:
+        dialog.show()
+        filters = dialog._browse_content.content.controls[1]
+
+        assert isinstance(filters, ft.ResponsiveRow)
+        assert [control.col for control in filters.controls] == [
+            AddStampsDialog.FILTER_COLUMNS["name"],
+            AddStampsDialog.FILTER_COLUMNS["from"],
+            AddStampsDialog.FILTER_COLUMNS["to"],
+        ]
+        assert dialog._name_field.expand is False
+        assert dialog._from_field.width is None
+        assert dialog._to_field.width is None
+
+    async def test_phone_series_row_stacks_top_and_bottom(
+        self, dialog, service
+    ) -> None:
+        await dialog.load()
+
+        card = dialog._results.controls[0].controls[0]
+        assert isinstance(card.content, ft.Column)
+        top, bottom = card.content.controls
+        assert isinstance(top, ft.Row)
+        assert isinstance(bottom, ft.Row)
+        assert isinstance(bottom.controls[-1], DefaultButton)
+        assert any("2 of 5" in text for text in Texts.of(bottom))
+
+    async def test_tablet_series_row_stays_horizontal(
+        self, page, service, on_added, on_forbidden
+    ) -> None:
+        page.width = 768
+        page.height = 1024
+        dialog = AddStampsDialog(
+            page,
+            service,
+            7,
+            collection_name="Test",
+            on_added=on_added,
+            on_forbidden=on_forbidden,
+        )
+        await dialog.load()
+
+        card = dialog._results.controls[0].controls[0]
+        assert isinstance(card.content, ft.Row)
+
+    async def test_phone_footer_stacks_hint_and_actions(
+        self, dialog, service
+    ) -> None:
+        dialog.show()
+        footer = dialog._browse_content.content.controls[-1]
+        assert isinstance(footer, ft.Column)
+        dialog._from_field.value = "1852"
+        dialog._to_field.value = "1852"
+
+        await dialog.load()
+
+        assert dialog._year_button.visible is True
+        hints, actions = footer.controls
+        assert isinstance(hints, ft.Column)
+        assert isinstance(actions, ft.Column)
+        assert actions.controls[-1] is dialog._year_button
+
+    async def test_phone_values_fields_and_preview_reflow(
+        self, page, service, on_added, on_forbidden, item_service
+    ) -> None:
+        service.get_issue.return_value = Answer.detail(
+            [Catalogue.stamp(13, face_value="1 pta")]
+        )
+        dialog = AddStampsDialog(
+            page,
+            service,
+            7,
+            collection_name="Test",
+            on_added=on_added,
+            on_forbidden=on_forbidden,
+            item_service=item_service,
+        )
+        await dialog.load()
+
+        await dialog._add_issue(dialog._issues[0], 3)
+
+        assert isinstance(dialog._values_fields, ft.ResponsiveRow)
+        assert [control.col for control in dialog._values_fields.controls] == [
+            AddStampsDialog.VALUE_COLUMNS["condition"],
+            AddStampsDialog.VALUE_COLUMNS["location"],
+            AddStampsDialog.VALUE_COLUMNS["quantity"],
+        ]
+        assert len(dialog._values_header.controls) == 3
+        assert isinstance(dialog._values_footer, ft.Column)
+        assert dialog._values_list_box.height <= 250
+        preview = " · ".join(Texts.of(dialog._values_list))
+        assert "Value" in preview
+        assert "1 pta" in preview
+
+    async def test_tablet_values_keep_fields_in_one_row_and_four_columns(
+        self, page, service, on_added, on_forbidden, item_service
+    ) -> None:
+        page.width = 768
+        page.height = 1024
+        service.get_issue.return_value = Answer.detail(
+            [Catalogue.stamp(13, face_value="1 pta")]
+        )
+        dialog = AddStampsDialog(
+            page,
+            service,
+            7,
+            collection_name="Test",
+            on_added=on_added,
+            on_forbidden=on_forbidden,
+            item_service=item_service,
+        )
+        await dialog.load()
+
+        await dialog._add_issue(dialog._issues[0], 3)
+
+        assert [control.col for control in dialog._values_fields.controls] == [
+            AddStampsDialog.VALUE_COLUMNS["condition"],
+            AddStampsDialog.VALUE_COLUMNS["location"],
+            AddStampsDialog.VALUE_COLUMNS["quantity"],
+        ]
+        assert len(dialog._values_header.controls) == 4
+        assert isinstance(dialog._values_footer, ft.Row)
+        assert dialog._values_list_box.height == 250
+
+    async def test_add_series_and_year_work_at_360(
+        self, page, service, on_added, on_forbidden, item_service
+    ) -> None:
+        page.width = 360
+        page.height = 800
+        service.get_issue.return_value = Answer.detail(
+            [Catalogue.stamp(13, face_value="1 pta")]
+        )
+        service.get_year.return_value = Answer.year(
+            [Catalogue.stamp(13, face_value="1 pta")]
+        )
+        dialog = AddStampsDialog(
+            page,
+            service,
+            7,
+            collection_name="Test",
+            on_added=on_added,
+            on_forbidden=on_forbidden,
+            item_service=item_service,
+        )
+        await dialog.load()
+        await dialog._add_issue(dialog._issues[0], 3)
+        dialog._values_condition.value = "1"
+        dialog._values_location.value = "3"
+        dialog._values_quantity.value = "2"
+
+        await dialog._write_values(None)
+
+        service.add_issue.assert_awaited_once_with(
+            7,
+            3,
+            condition_type=1,
+            location=3,
+            quantity=2,
+            prices={13: "0.012"},
+        )
+        dialog._from_field.value = "1852"
+        dialog._to_field.value = "1852"
+        await dialog.load()
+        await dialog._add_year(None)
+        dialog._values_condition.value = "1"
+        dialog._values_location.value = "3"
+        dialog._values_quantity.value = "1"
+
+        await dialog._write_values(None)
+
+        service.add_year.assert_awaited_once_with(
+            7,
+            1852,
+            condition_type=1,
+            location=3,
+            quantity=1,
+            prices={13: "0.006"},
+        )

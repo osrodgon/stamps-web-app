@@ -1,7 +1,7 @@
 # Mobile and tablet support — responsive Flet frontend
 
 Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7 done 2026-12-22, M8 next.**
+for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7–M8 done 2026-12-22, M9 next.**
 
 ## 1. Scope
 
@@ -439,7 +439,7 @@ The 404 page has no header and now follows the viewport class:
 - Done when: both valuation tabs are readable, operably and incrementally loading at
   360 px and desktop pagination is unchanged.
 
-### M8 — Add stamps dialog (largest single job)
+### M8 — Add stamps dialog (largest single job) — done 2026-12-22
 
 - Add a small shared dialog-sizing helper (class, e.g. `DialogSize` in
   `components/form/dialogs/`) computing width `min(DIALOG_WIDTH, viewport − 2×margin)`,
@@ -452,6 +452,24 @@ The 404 page has no header and now follows the viewport class:
   all writes still work at 360 px.
 - Tests: `test_add_stamps_dialog.py` additions for narrow width and layout; screenshots
   360/768; functional add-series/add-year check.
+- Built: `DialogSize` (`components/form/dialogs/dialog_size.py`) computes `width(preferred)`
+  capped to `viewport − 2×margin`, `height(preferred, reserved)` for scrolling lists, and
+  `inset_padding()`; used by `AddStampsDialog` and the fixed-width dialogs
+  (`CollectionForm`, `CollectionDeleteDialog`, `RemoveSeriesDialog`, `IssueForm`,
+  `StampForm`). `AddStampsDialog` caps its width (374 phone / 752 tablet / 900 desktop)
+  and results height with reserved space, keeps filters in a `ResponsiveRow` (name full
+  phone width, years half each; one row from `sm`), stacks a series row on phones (cover +
+  identity + chevron above held count + add button) and keeps it horizontal on tablet;
+  phone footer stacks hints/counts and full-width Cancel + Add-year buttons (Cancel above
+  Add copies in the values step). Values fields use a `ResponsiveRow` (all full width on
+  phone, 5/5/2 columns from `md`), dropdowns fill their cells, the phone preview header
+  hides the face-value column and shows `Face value …` under each name with paid aligned
+  right at 80 px; preview list height is capped. All add-series/add-year/add-stamp writes
+  and paths remain unchanged.
+- Tests: 31 focused/related (+17 suite), **Frontend 1.464 passed**; checked in Chromium at
+  360×800, 390×844, 768×1024 and 1440×1000 for the browse step (with/without year filter)
+  and values step; the dialog fits fully on screen with internal list scroll, and the
+  functional add-series/add-year writes are pinned at 360 in tests.
 - Done when: the dialog opens fully on-screen and both steps work on a phone.
 
 ### M9 — Remaining dialogs and forms

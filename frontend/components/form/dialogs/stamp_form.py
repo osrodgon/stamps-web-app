@@ -20,6 +20,7 @@ from components.constants import (
     DIALOG_IMAGE_MAX_HEIGHT,
     FONT_SIZE_DEFAULT,
 )
+from components.form.dialogs.dialog_size import DialogSize
 from components.text.label_text import LabelText
 from core.base_ui import BaseUI
 from core.severity import Severity
@@ -68,6 +69,8 @@ class StampForm(BaseUI, Logger):
         self._dlg: Optional[ft.AlertDialog] = None
         self._colors_list: list[dict] = []
         self._selected_colors: list[dict] = []
+        self._dialog_size: DialogSize = DialogSize(page=page)
+        self._dialog_width: int = self._dialog_size.width(DIALOG_WIDTH)
 
         # Fields
         self._name_field: Optional[ft.TextField] = None
@@ -103,10 +106,11 @@ class StampForm(BaseUI, Logger):
                         alignment=ft.MainAxisAlignment.CENTER,
                     ),
                 ],
-                width=DIALOG_WIDTH,
+                width=self._dialog_width,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             ),
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
+            inset_padding=self._dialog_size.inset_padding(),
         )
         self.page.overlay.append(self._dlg)
         self._dlg.open = True
@@ -465,7 +469,7 @@ class StampForm(BaseUI, Logger):
                 tight=True,
                 scroll=ft.ScrollMode.AUTO,
             ),
-            width=DIALOG_WIDTH,
+            width=self._dialog_width,
         )
 
         if self._dlg:

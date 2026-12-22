@@ -18,6 +18,7 @@ from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
 from components.colors import GREY_700, RED
 from components.constants import CARD_BORDER_RADIUS, FONT_SIZE_XS
+from components.form.dialogs.dialog_size import DialogSize
 from core.base_ui import BaseUI
 from core.translations import _
 from services.collection_item_service import CollectionItemService
@@ -70,6 +71,7 @@ class RemoveSeriesDialog(BaseUI):
 
     def show(self) -> None:
         """Open the confirmation."""
+        size = DialogSize(page=self.page)
         self._dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -88,7 +90,7 @@ class RemoveSeriesDialog(BaseUI):
                     ),
                     self._error,
                 ],
-                width=self.WIDTH,
+                width=size.width(self.WIDTH),
                 spacing=12,
                 tight=True,
             ),
@@ -105,6 +107,7 @@ class RemoveSeriesDialog(BaseUI):
                 ),
             ],
             shape=ft.RoundedRectangleBorder(radius=CARD_BORDER_RADIUS),
+            inset_padding=size.inset_padding(),
         )
         self.page.overlay.append(self._dialog)
         self._dialog.open = True
