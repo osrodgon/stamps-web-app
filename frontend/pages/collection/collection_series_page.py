@@ -19,8 +19,10 @@ from urllib.parse import urlencode
 import flet as ft
 
 from components.buttons.icon_button import IconButton
+from components.buttons.link_button import LinkButton
 from components.buttons.primary_button import PrimaryButton
 from components.buttons.touch_target import TouchTarget
+from components.collection.collection_filters_sheet import CollectionFiltersSheet
 from components.collection.collection_summary_band import CollectionSummaryBand
 from components.collection.collection_valuation_bar import CollectionValuationBar
 from components.collection.completion_chips import CompletionChips
@@ -228,7 +230,36 @@ class CollectionSeriesPage(StandardPage):
             on_change=self._on_completion_change, lang=self._lang
         )
         self._chips.apply_viewport(self.viewport)
-        self._filters: ft.Row = self._build_filters()
+        self._filters: ft.ResponsiveRow = self._build_filters()
+        #: The four text/sort controls live in the band on tablet/desktop and
+        #: in the phone filter sheet. Only one container owns them at a time.
+        self._sheet_form: ft.ResponsiveRow = self._build_sheet_filters()
+        self._phone_chips: ft.Container = ft.Container()
+        self._filters_host: ft.Container = ft.Container()
+        self._filter_button: LinkButton = LinkButton(
+            _("collections.filters"),
+            on_click=self._open_filters,
+            size=FONT_SIZE_DEFAULT,
+            underline=False,
+            padding=ft.Padding.symmetric(horizontal=4),
+        )
+        self._valuation_link: LinkButton = LinkButton(
+            _("collections.valuation_open") + " ›",
+            on_click=self._open_valuation,
+            size=FONT_SIZE_XS,
+            underline=False,
+            padding=ft.Padding.symmetric(horizontal=4),
+        )
+        self._valuation_link.visible = False
+        TouchTarget.apply_button(self._filter_button, self.viewport)
+        TouchTarget.apply_button(self._valuation_link, self.viewport)
+        self._filter_sheet: CollectionFiltersSheet = CollectionFiltersSheet(
+            self.main_page,
+            self._sheet_form,
+            on_dismiss=self._on_filters_dismissed,
+        )
+        self._place_filters(self.viewport)
+        self._update_filter_button()
 
         #: `[` and `]` walk the pages, as DataDesk walks its lists. A field with
         #: the cursor keeps its brackets, so the handler is off while one is focused.
@@ -315,7 +346,7 @@ class CollectionSeriesPage(StandardPage):
                 self._load_more_footer,
             ],
             expand=True,
-            scroll=ft.ScrollMode.ADAPTIVE,
+            scroll=ft.ScrollMode.AUTO,
             spacing=10,
             animate_opacity=180,
             on_scroll=self._on_scroll,
@@ -332,7 +363,7 @@ class CollectionSeriesPage(StandardPage):
                 self._pagination,
             ],
             expand=True,
-            spacing=16,
+            spacing=12 if self.viewport.is_phone else 16,
         )
         self.content_area = ft.Container(
             expand=True,
@@ -363,7 +394,14 @@ class CollectionSeriesPage(StandardPage):
         self._rows_list.padding = ft.Padding.only(right=viewport.scroll_gutter)
         TouchTarget.apply_button(self._empty_action, viewport)
         TouchTarget.apply_button(self._retry_button, viewport)
+        TouchTarget.apply_button(self._filter_button, viewport)
+        TouchTarget.apply_button(self._valuation_link, viewport)
+        if not viewport.is_phone and self._filter_sheet.is_open:
+            self._filter_sheet.close()
+        self._place_filters(viewport)
         self._chips.apply_viewport(viewport)
+        self._update_valuation_visibility()
+        self._column.spacing = 12 if viewport.is_phone else 16
         apply_band = getattr(self._summary_band, "apply_viewport", None)
         if callable(apply_band):
             apply_band(viewport)
@@ -427,6 +465,72 @@ class CollectionSeriesPage(StandardPage):
             run_spacing=8,
             vertical_alignment=ft.CrossAxisAlignment.END,
         )
+
+    @staticmethod
+    def _build_sheet_filters() -> ft.ResponsiveRow:
+        """The empty grid the four phone-sheet controls move into.
+
+        The controls keep their responsive ``col`` spans; inside the bottom
+        sheet they are on a phone width, so they stack as the xs layout does.
+        """
+        return ft.ResponsiveRow(
+            controls=[],
+            spacing=8,
+            run_spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.END,
+        )
+
+    def _place_filters(self, viewport: Viewport) -> None:
+        """Mount the shared filter controls in the band or in the phone sheet.
+
+        Flet controls cannot belong to two parents, so the old container is
+        emptied before the controls are put in the new one. The chips always
+        stay in the band; only the four fields and the sort move to the sheet.
+        """
+        self._filters.controls = []
+        self._sheet_form.controls = []
+        self._phone_chips.content = None
+        self._sort.expand = viewport.is_phone
+        if viewport.is_phone:
+            self._sheet_form.controls = [
+                self._name_field,
+                self._from_year,
+                self._to_year,
+                self._sort,
+            ]
+            self._phone_chips.content = self._chips
+            self._filters_host.content = self._phone_chips
+            return
+        self._filters.controls = [
+            self._name_field,
+            self._from_year,
+            self._to_year,
+            self._sort,
+            self._chips,
+        ]
+        self._filters_host.content = self._filters
+
+    def _update_filter_button(self) -> None:
+        """Say how many hidden phone filters are active on the Filters link."""
+        active = (
+            int(bool(self._name_filter))
+            + int(bool(self._year_filter))
+            + int(self._sort_key != self.DEFAULT_SORT)
+        )
+        label = (
+            _("collections.filters_active", count=active)
+            if active
+            else _("collections.filters")
+        )
+        self._filter_button.content.value = label
+
+    def _open_filters(self, event: Optional[ft.ControlEvent] = None) -> None:
+        """Open the phone filter sheet."""
+        self._filter_sheet.show()
+
+    def _on_filters_dismissed(self) -> None:
+        """Release the field focus flag once the filter sheet goes away."""
+        self._field_focused = False
 
     def _year_field(self, label_key: str, value: str = "") -> TextField:
         """One year box: a number, as wide as four digits and its label."""
@@ -538,7 +642,12 @@ class CollectionSeriesPage(StandardPage):
             collection,
             self._lang,
             valuation=self._valuation_summary,
-            filters=self._filters,
+            filters=self._filters_host,
+            actions=[
+                self._filter_button,
+                ft.Container(expand=True),
+                self._valuation_link,
+            ],
             viewport=self.viewport,
         )
         self._column.controls[0] = self._summary_band
@@ -651,6 +760,7 @@ class CollectionSeriesPage(StandardPage):
         self._from_year.value = value
         self._to_year.value = value
         self._year_filter = self.year_filter(value, value)
+        self._update_filter_button()
         self._page_number = 1
         self._build_years_menu()
         self.main_page.run_task(self.load_series)
@@ -672,12 +782,25 @@ class CollectionSeriesPage(StandardPage):
             viewport=self.viewport,
         )
         self._column.controls[1] = self._valuation_bar
+        self._update_valuation_visibility()
+
+    def _update_valuation_visibility(self) -> None:
+        """Hide the standalone valuation bar on phones, where its link is in the band."""
+        has_copies = bool(
+            self._valuation_summary
+            and int(self._valuation_summary.get("physical_copies") or 0)
+        )
+        if isinstance(self._valuation_bar, CollectionValuationBar):
+            self._valuation_bar.visible = has_copies and not self.viewport.is_phone
+        self._valuation_link.visible = has_copies
 
     def _list_size(self) -> int:
         """The page size the list state carries (not the mobile batch size)."""
         return self._desktop_page_size if self._incremental else self._page_size
 
-    def _open_valuation(self) -> None:
+    def _open_valuation(
+        self, event: Optional[ft.ControlEvent] = None
+    ) -> None:
         """Open the series valuation with the collection's state carried over."""
         if not self._valuation_summary or not int(
             self._valuation_summary.get("physical_copies") or 0
@@ -916,6 +1039,7 @@ class CollectionSeriesPage(StandardPage):
         """Apply the name filter after the typing stops."""
         await asyncio.sleep(DEBOUNCE_DELAY)
         self._name_filter = (value or "").strip()
+        self._update_filter_button()
         self._page_number = 1
         await self.load_series()
 
@@ -931,6 +1055,7 @@ class CollectionSeriesPage(StandardPage):
         self._year_filter = self.year_filter(
             self._from_year.value, self._to_year.value
         )
+        self._update_filter_button()
         self._page_number = 1
         self._build_years_menu()
         await self.load_series()
@@ -971,6 +1096,7 @@ class CollectionSeriesPage(StandardPage):
         chosen = str(event.data or event.control.value or "")
         if chosen in self.SORT_OPTIONS:
             self._sort_key = chosen
+        self._update_filter_button()
         self._page_number = 1
         await self.load_series()
 

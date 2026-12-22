@@ -126,7 +126,7 @@ class CollectionsPage(StandardPage):
                     self._grid,
                 ],
                 expand=True,
-                scroll=ft.ScrollMode.ADAPTIVE,
+                scroll=ft.ScrollMode.AUTO,
                 spacing=self.GRID_SPACING,
             ),
         )

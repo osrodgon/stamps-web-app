@@ -212,18 +212,18 @@ class TestTouchButtons:
 class TestPhoneGutter:
     """The scrollbar gutter shrinks on phones and tablets."""
 
-    def test_viewport_gutter_by_class(self) -> None:
-        assert Touch.phone().scroll_gutter == 8
-        assert Touch.tablet().scroll_gutter == 12
-        assert Touch.desktop().scroll_gutter == 16
+    def test_no_viewport_reserves_a_gutter(self) -> None:
+        assert Touch.phone().scroll_gutter == 0
+        assert Touch.tablet().scroll_gutter == 0
+        assert Touch.desktop().scroll_gutter == 0
 
-    def test_series_list_uses_the_viewport_gutter(self) -> None:
+    def test_series_list_leaves_no_gutter_on_any_viewport(self) -> None:
         view, _ = TestCollectionHeaderIcons.build("series", 360)
 
-        assert view._rows_list.padding.right == 8
+        assert view._rows_list.padding.right == 0
 
         view.apply_viewport(768, 1024)
-        assert view._rows_list.padding.right == 12
+        assert view._rows_list.padding.right == 0
 
         view.apply_viewport(1440, 900)
-        assert view._rows_list.padding.right == 16
+        assert view._rows_list.padding.right == 0

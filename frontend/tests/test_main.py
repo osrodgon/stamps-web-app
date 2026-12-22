@@ -66,6 +66,12 @@ class TestConfigurePage:
         configure_page(page)
         assert page.theme is not None
 
+    def test_pins_the_light_theme(self) -> None:
+        """Hardcoded light surfaces must not meet a dark Material scheme."""
+        page = MagicMock()
+        configure_page(page)
+        assert page.theme_mode == ft.ThemeMode.LIGHT
+
     def test_theme_has_date_picker_theme(self) -> None:
         page = MagicMock()
         configure_page(page)

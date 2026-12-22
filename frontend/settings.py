@@ -16,7 +16,7 @@ for local development.
 Example:
     >>> from settings import APP_NAME, BACKEND_URL
     >>> print(APP_NAME)
-    'Stamps App'
+    'Coleccionables'
 """
 
 import os
@@ -54,7 +54,7 @@ DEFAULT_TIMEZONE = os.getenv("DEFAULT_TIMEZONE", "UTC")
 
 
 # --- Application Metadata ---
-APP_NAME = "Stamps App"
+APP_NAME = "Coleccionables"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "DEBUG")
 LOG_FILE_NAME = "frontend.log"
 LOG_BASE_DIR = "logs"

@@ -77,6 +77,11 @@ def configure_page(page: ft.Page):
         page (ft.Page): The Flet page instance to configure.
     """
     page.title = APP_NAME
+    #: The collection screens paint light surfaces and inks explicitly. Flet
+    #: defaults to ``ThemeMode.SYSTEM``, so a phone in dark mode mixed dark
+    #: Material text/buttons with those light cards. Pin the app to light
+    #: until a full dark palette is designed.
+    page.theme_mode = ft.ThemeMode.LIGHT
     page.expand = True
     page.fonts = {
         "Roboto": FONT_REGULAR,

@@ -14,6 +14,8 @@ from typing import List, Optional
 
 import flet as ft
 
+from components.buttons.link_button import LinkButton
+from components.buttons.touch_target import TouchTarget
 from components.colors import (
     BG_ALT,
     DARK_BLUE_GREY,
@@ -27,6 +29,7 @@ from components.constants import (
     CARD_BORDER_RADIUS,
     SOFT_SHADOW_BLUR,
     SOFT_SHADOW_OPACITY,
+    FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
 )
@@ -47,11 +50,15 @@ class CollectionSummaryBand(ft.Container):
             a dash.
         filters: an optional filter row drawn under the figures, inside the same
             card (plan L3b). The band owns the frame; the page owns the controls.
+        actions: optional controls shown beside the phone's details toggle
+            (the filters button and the valuation link).
         viewport: initial viewport classification (desktop by default).
     """
 
     RING_SIZE: int = 66
+    PHONE_RING_SIZE: int = 56
     RING_STROKE: int = 8
+    PHONE_RING_STROKE: int = 7
     HAIRLINE_HEIGHT: int = 40
     BAND_SPACING: int = 22
     #: 12-column grid spans: phone/tablet 4 each (two rows of three),
@@ -71,6 +78,7 @@ class CollectionSummaryBand(ft.Container):
         lang: str,
         valuation: Optional[dict] = None,
         filters: Optional[ft.Control] = None,
+        actions: Optional[List[ft.Control]] = None,
         viewport: Optional[Viewport] = None,
     ) -> None:
         super().__init__()
@@ -79,7 +87,12 @@ class CollectionSummaryBand(ft.Container):
         self._lang: str = lang
         self._filters: Optional[ft.Control] = filters
         self._filters_rule: Optional[ft.Container] = None
+        self._filters_shown: bool = True
+        self._actions: List[ft.Control] = list(actions or [])
         self._hairlines: List[ft.Container] = []
+        self._sub_lines: List[ft.Text] = []
+        self._expanded: bool = False
+        self._phone: bool = False
         self._viewport: Viewport = viewport or Viewport.from_width(None)
 
         self._series: int = int(self._summary.get("series") or 0)
@@ -129,6 +142,14 @@ class CollectionSummaryBand(ft.Container):
             if self._difference is not None
             else " "
         )
+        self._paid_sub: ft.Text = self.__sub(" ")
+        self._sub_lines = [
+            self._split,
+            self._to_find,
+            self._paid_sub,
+            self._value_sub,
+            self._difference_sub,
+        ]
 
         self._stat_columns: List[ft.Column] = [
             self.__stat(
@@ -137,7 +158,9 @@ class CollectionSummaryBand(ft.Container):
             self.__stat(
                 _("collections.summary_stamps"), self._stamps_value, self._to_find
             ),
-            self.__stat(_("collections.paid"), self._paid_value),
+            self.__stat(
+                _("collections.paid"), self._paid_value, self._paid_sub
+            ),
             self.__stat(
                 _("collections.valuation_value"),
                 self._value_value,
@@ -155,6 +178,7 @@ class CollectionSummaryBand(ft.Container):
             height=self.RING_SIZE,
             alignment=ft.Alignment.CENTER,
         )
+        self._ring_stack: ft.Stack = ring_stack
         cells: List[ft.Control] = [
             ft.Container(
                 content=ring_stack,
@@ -171,17 +195,28 @@ class CollectionSummaryBand(ft.Container):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
         self._stats_row: ft.ResponsiveRow = stats
-        body: list = [stats]
         if filters is not None:
             self._filters_rule = ft.Container(height=1, bgcolor=ROW_BORDER)
-            body.append(self._filters_rule)
-            body.append(filters)
-        self.content = ft.Column(
-            controls=body,
+        self._detail_button: LinkButton = LinkButton(
+            _("ui.details"),
+            on_click=self._toggle_details,
+            size=FONT_SIZE_DEFAULT,
+            underline=False,
+            padding=ft.Padding.symmetric(horizontal=4),
+        )
+        self._actions_row: ft.Row = ft.Row(
+            controls=[self._detail_button, *self._actions],
+            spacing=4,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+        self._body: ft.Column = ft.Column(
+            controls=[],
             spacing=10,
             tight=True,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
+        self._paint_body()
+        self.content = self._body
         self.padding = ft.Padding.symmetric(horizontal=20, vertical=12)
         self.bgcolor = ft.Colors.WHITE
         self.border = ft.Border.all(1, ROW_BORDER)
@@ -199,28 +234,87 @@ class CollectionSummaryBand(ft.Container):
 
         The grid itself is declarative (``ResponsiveRow``); this keeps the
         vertical separators only on the desktop single row and matches the
-        compact paddings on phones/tablets.
+        compact paddings on phones/tablets. On phones the stat sublines start
+        hidden behind the details toggle and the band carries the actions row.
 
         Args:
             viewport: the current viewport classification.
         """
         self._viewport = viewport
+        phone = viewport.is_phone
         desktop = viewport.is_desktop
+        if not phone and self._phone:
+            self._expanded = False
+            self._detail_button.content.value = _("ui.details")
+        self._phone = phone
         for hairline in self._hairlines:
             hairline.visible = desktop
-        if viewport.is_phone:
-            self.padding = ft.Padding.symmetric(horizontal=12, vertical=12)
+        ring_size = self.PHONE_RING_SIZE if phone else self.RING_SIZE
+        self._ring_stack.width = ring_size
+        self._ring_stack.height = ring_size
+        self._ring.width = ring_size
+        self._ring.height = ring_size
+        self._ring.stroke_width = (
+            self.PHONE_RING_STROKE if phone else self.RING_STROKE
+        )
+        self._percentage.size = (
+            FONT_SIZE_DEFAULT if phone else FONT_SIZE_SMALL_HEADING
+        )
+        self._stats_row.run_spacing = 6 if phone else 10
+        self._apply_sub_lines()
+        TouchTarget.apply_button(self._detail_button, viewport)
+        if self._filters is not None:
+            self._filters.visible = self._filters_shown
+        if self._filters_rule is not None:
+            self._filters_rule.visible = self._filters_shown and not phone
+        self._actions_row.visible = phone
+        if phone:
+            self.padding = ft.Padding.symmetric(horizontal=12, vertical=8)
         elif viewport.is_tablet:
             self.padding = ft.Padding.symmetric(horizontal=20, vertical=14)
         else:
             self.padding = ft.Padding.symmetric(horizontal=20, vertical=12)
+        self._paint_body()
+
+    def _paint_body(self) -> None:
+        """Mount the stats, filters and (on phones) the actions row."""
+        controls: List[ft.Control] = [self._stats_row]
+        if self._filters is not None:
+            controls.append(self._filters_rule)
+            controls.append(self._filters)
+        if self._phone:
+            controls.append(self._actions_row)
+        self._body.controls = controls
+        self._body.spacing = 8 if self._phone else 10
+
+    def _apply_sub_lines(self) -> None:
+        """Show the sublines on wider screens or when expanded on phones."""
+        visible = (not self._phone) or self._expanded
+        for sub in self._sub_lines:
+            sub.visible = visible
+
+    def _toggle_details(self, event: Optional[ft.ControlEvent] = None) -> None:
+        """Expand or collapse the phone's stat sublines."""
+        self._expanded = not self._expanded
+        self._apply_sub_lines()
+        self._detail_button.content.value = (
+            _("collections.summary_hide_details")
+            if self._expanded
+            else _("ui.details")
+        )
+        try:
+            self.update()
+        except RuntimeError:
+            # Built before it is on the page: the next paint reads the state.
+            pass
 
     def show_filters(self, visible: bool) -> None:
         """Show or hide the filter row the band hosts (the valuation takes its place)."""
+        self._filters_shown = visible
         if self._filters is not None:
             self._filters.visible = visible
         if self._filters_rule is not None:
-            self._filters_rule.visible = visible
+            self._filters_rule.visible = visible and not self._phone
 
     # ------------------------------------------------------------------
     # Pieces

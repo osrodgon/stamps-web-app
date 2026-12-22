@@ -15,7 +15,7 @@ import pytest
 
 from components.buttons.icon_button import IconButton
 from components.collection.collection_summary_band import CollectionSummaryBand
-from components.constants import FONT_FAMILY_SMALL_CAPS, PAGE_SCROLL_GUTTER
+from components.constants import FONT_FAMILY_SMALL_CAPS
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
 from components.form.dropdown import Dropdown as HouseDropdown
@@ -350,7 +350,8 @@ class TestCollectionLoading(PageTest):
         assert view._collection is not None
         assert isinstance(view._summary_band, CollectionSummaryBand)
         assert view._column.controls[0] is view._summary_band
-        assert view._summary_band.content.controls[-1] is view._filters
+        assert view._summary_band.content.controls[-1] is view._filters_host
+        assert view._filters_host.content is view._filters
         assert view._filters not in view._column.controls
         assert view._chips._counts["open"].value == "1"
         assert view._chips._counts["complete"].value == "2"
@@ -444,7 +445,8 @@ class TestScroll(PageTest):
 
         assert isinstance(rows, ft.ListView)
         assert rows.expand is True
-        assert rows.padding.right == PAGE_SCROLL_GUTTER
+        assert rows.padding.right == 0
+        assert rows.scroll == ft.ScrollMode.AUTO
         assert rows is column.controls[2]
 
     def test_the_states_live_inside_the_list(self, view) -> None:
@@ -1391,3 +1393,145 @@ class TestIncrementalLoading(MobilePageTest):
         assert view._page_size == view._desktop_page_size
         assert view._rows_data == []
         view.main_page.run_task.assert_called_once_with(view.load_series)
+
+
+class TestPhoneFilters(MobilePageTest):
+    """Phones move the four filters into a sheet and keep only the chips."""
+
+    def test_phone_puts_the_four_controls_in_the_sheet(self, view) -> None:
+        assert view._sheet_form.controls == [
+            view._name_field,
+            view._from_year,
+            view._to_year,
+            view._sort,
+        ]
+        assert view._filters.controls == []
+        assert view._phone_chips.content is view._chips
+        assert view._filters_host.content is view._phone_chips
+
+    def test_desktop_keeps_all_five_controls_in_the_band(self) -> None:
+        page = MagicMock(spec=ft.Page)
+        page.width = 1440
+        page.height = 900
+        page.route = "/collections/7"
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        view = CollectionSeriesPage(
+            page, 7, collection_service=MagicMock(), item_service=MagicMock()
+        )
+
+        assert view._filters.controls == [
+            view._name_field,
+            view._from_year,
+            view._to_year,
+            view._sort,
+            view._chips,
+        ]
+        assert view._sheet_form.controls == []
+        assert view._phone_chips.content is None
+        assert view._filters_host.content is view._filters
+
+    def test_resizing_moves_the_controls_without_duplicating_them(
+        self, view
+    ) -> None:
+        view.apply_viewport(1440, 900)
+
+        assert view._sheet_form.controls == []
+        assert view._phone_chips.content is None
+        assert view._filters.controls == [
+            view._name_field,
+            view._from_year,
+            view._to_year,
+            view._sort,
+            view._chips,
+        ]
+
+        view.apply_viewport(390, 844)
+
+        assert view._filters.controls == []
+        assert view._sheet_form.controls == [
+            view._name_field,
+            view._from_year,
+            view._to_year,
+            view._sort,
+        ]
+        assert view._phone_chips.content is view._chips
+        assert view._filters_host.content is view._phone_chips
+
+    def test_phone_hides_the_valuation_bar_and_shows_its_band_link(
+        self, view
+    ) -> None:
+        view._valuation_summary = {
+            "value": "1830.00",
+            "paid": "1245.50",
+            "difference": "584.50",
+            "valued": 72,
+            "physical_copies": 84,
+            "unvalued": 12,
+        }
+
+        view._build_valuation()
+
+        assert view._valuation_bar.visible is False
+        assert view._valuation_link.visible is True
+        assert view._column.spacing == 12
+
+    async def test_the_band_actions_carry_filters_and_valuation(
+        self, view
+    ) -> None:
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "data": [
+                {
+                    "id": 7,
+                    "name": "Isabel II",
+                    "series": 3,
+                    "stamps": 9,
+                    "total": 9,
+                    "open": 1,
+                    "complete": 2,
+                }
+            ]
+        }
+        view._collection_service.get_collections = AsyncMock(return_value=response)
+        view._valuation_summary = {
+            "value": "1830.00",
+            "paid": "1245.50",
+            "difference": "584.50",
+            "valued": 72,
+            "physical_copies": 84,
+            "unvalued": 12,
+        }
+        view._valuation_service = MagicMock()
+        view._valuation_service.summary = AsyncMock(
+            return_value=MagicMock(
+                status_code=200,
+                json=MagicMock(return_value={"data": view._valuation_summary}),
+            )
+        )
+
+        await view._load_collection()
+
+        row = view._summary_band._actions_row
+        assert view._summary_band.content.controls[-1] is row
+        assert row.controls[0] is view._summary_band._detail_button
+        assert view._filter_button in row.controls
+        assert view._valuation_link in row.controls
+
+    def test_the_buttons_open_the_sheet_and_the_valuation(self, view) -> None:
+        assert view._filter_button.on_click == view._open_filters
+        assert view._valuation_link.on_click == view._open_valuation
+
+    def test_active_hidden_filters_are_counted_in_the_button(self, view) -> None:
+        view._name_filter = "Isabel"
+        view._year_filter = "1975-1980"
+        view._sort_key = "name"
+
+        view._update_filter_button()
+
+        assert view._filter_button.content.value == _(
+            "collections.filters_active", count=3
+        )

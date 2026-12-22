@@ -3,11 +3,15 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.484**. The tree is uncommitted.
+Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.514**. The tree is uncommitted.
 
 ---
 
 ## Pending
+
+### Theme
+
+- [ ] **Full dark theme** (not started): the app is pinned to `ThemeMode.LIGHT` so a dark phone no longer mixes dark Material text/buttons with light cards. A real dark mode needs semantic color tokens across screens, dialogs and inputs before switching to `ThemeMode.SYSTEM`.
 
 ### DataDesk (`backend/datadesk/`)
 
@@ -138,6 +142,14 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Scrollbars and installable PWA (2026-12-22)
+
+Collection lists (overview, series, valuation, detail) use `ScrollMode.AUTO`; `Viewport.scroll_gutter` is 0 on every viewport, so cards use the full content width and align with the bands above them while the scrollbar only appears during scrolling. The web shell has its own `assets/manifest.json` (`Coleccionables`, standalone, theme `#1e2b3c`), icon set (any/maskable/apple-touch/favicon), PWA metadata in `assets/index.html` and a network-first `assets/service-worker.js`; Flet's self-unregistering stub is replaced by this worker. `APP_NAME` is `Coleccionables`. Frontend **1.514 passed**; Chromium verified the manifest and active service worker. Public deployment needs HTTPS for installability; the app remains online (live websocket).
+
+### Mobile series header and light theme follow-up (2026-12-22)
+
+On phones the series summary band is compact (sublines behind Details, smaller ring/padding, chips in the band, valuation bar link inside it) and the name/year/sort filters live in `CollectionFiltersSheet`, a bottom sheet whose shared controls move back to the band on resize; active hidden filters are counted on the Filters link. Tablet/desktop keep the full grid and valuation bar. `configure_page` pins `ft.ThemeMode.LIGHT` until a full dark palette exists. Frontend **1.503 passed**; verified in Chromium with dark OS emulation at 412/360 and resize through 768/1440.
 
 ### Mobile and tablet responsive frontend (2026-12-21 → 2026-12-22)
 
