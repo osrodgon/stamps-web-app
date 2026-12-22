@@ -147,6 +147,19 @@ class TestMenuToggle:
             for control in toggle.content.controls
         )
 
+    def test_set_caption_updates_text_visibility_and_height(self) -> None:
+        toggle = MenuToggle("Edit mode", caption="View only")
+
+        toggle.set_caption("Editing is on")
+        assert toggle.caption_text.value == "Editing is on"
+        assert toggle.caption_text.visible is True
+        assert toggle.height is None
+
+        toggle.set_caption(None)
+        assert toggle.caption_text.value == ""
+        assert toggle.caption_text.visible is False
+        assert toggle.height == TOUCH_TARGET
+
 
 class TestSettingsComponents:
     """The Settings hub builds from sections, cards and rows."""

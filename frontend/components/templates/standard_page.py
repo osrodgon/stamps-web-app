@@ -2,6 +2,8 @@ from typing import Any, Optional
 
 import flet as ft
 from core.base_ui import BaseUI
+from core.edit_mode import EditMode
+from core.severity import Severity
 from core.urls import URLs
 from core.translations import _
 from components.buttons.alert_button import AlertButton
@@ -18,6 +20,7 @@ from components.constants import (
 from components.layout.app_drawer import AppDrawer
 from components.layout.menu_item import MenuItem
 from components.layout.menu_section import MenuSection
+from components.layout.menu_toggle import MenuToggle
 from core.viewport import Viewport
 
 class StandardPage(ft.View, BaseUI):
@@ -68,6 +71,8 @@ class StandardPage(ft.View, BaseUI):
         self._fixed_header_height: Optional[int] = header_height
         self.content_padding: int = self._padding_for(self.viewport)
         self._content_area: Optional[ft.Container] = None
+        self.drawer_mode_toggle: Optional[MenuToggle] = None
+        self._extra_mode_toggles: list[MenuToggle] = []
 
         # Header - fixed at top, contains AppHeader (to be created)
         height = (
@@ -182,11 +187,12 @@ class StandardPage(ft.View, BaseUI):
 
         The view is kept (filters, scroll position and route stay intact);
         subclasses reveal or hide their editing controls in
-        ``on_edit_mode_changed``.
+        ``on_edit_mode_changed``. Registered mode switches are synced too.
 
         Args:
             editing: whether edit mode is now enabled.
         """
+        self._sync_mode_toggles(editing)
         self.on_edit_mode_changed(editing)
         update = getattr(self.main_page, "update", None)
         if callable(update):
@@ -199,6 +205,87 @@ class StandardPage(ft.View, BaseUI):
             editing: whether edit mode is now enabled.
         """
         return
+
+    @staticmethod
+    def _edit_mode_caption(editing: bool) -> str:
+        """The drawer caption for the current mode."""
+        return _(
+            "settings.edit_mode_edit_caption"
+            if editing
+            else "settings.edit_mode_view_caption"
+        )
+
+    def _mode_section(self) -> MenuSection:
+        """Build the drawer MODE section with the shared switch."""
+        self.drawer_mode_toggle = MenuToggle(
+            _("settings.edit_mode_label"),
+            value=EditMode.is_editing,
+            on_change=self._schedule_edit_mode_change,
+            caption=self._edit_mode_caption(EditMode.is_editing),
+            icon=ft.Icons.EDIT,
+        )
+        return MenuSection(
+            _("menu.mode"),
+            entries=[self.drawer_mode_toggle],
+            divider=False,
+        )
+
+    def register_mode_toggle(self, toggle: MenuToggle) -> MenuToggle:
+        """Keep an extra mode switch (Settings card) in sync with the drawer.
+
+        Args:
+            toggle: a `MenuToggle` that writes the same `EditMode` state.
+
+        Returns:
+            The same toggle, initialised to the current mode.
+        """
+        if toggle not in self._extra_mode_toggles:
+            self._extra_mode_toggles.append(toggle)
+        toggle.set_value(EditMode.is_editing)
+        return toggle
+
+    def _sync_mode_toggles(self, editing: bool) -> None:
+        """Reflect the current mode on every switch without notifying."""
+        if self.drawer_mode_toggle is not None:
+            self.drawer_mode_toggle.set_value(editing)
+            self.drawer_mode_toggle.set_caption(self._edit_mode_caption(editing))
+        for toggle in self._extra_mode_toggles:
+            toggle.set_value(editing)
+
+    def _schedule_edit_mode_change(self, enabled: bool) -> None:
+        """Schedule the async mode update after a switch is toggled."""
+        self.main_page.run_task(self.set_edit_mode, enabled)
+
+    async def set_edit_mode(self, enabled: bool) -> None:
+        """Persist the mode, repaint the active view and confirm the change.
+
+        The drawer is left open so the user can see the new state and undo it.
+
+        Args:
+            enabled: whether edit mode is now enabled.
+        """
+        value = bool(enabled)
+        if value == EditMode.is_editing:
+            self._sync_mode_toggles(value)
+            return
+        try:
+            await EditMode.set(value)
+        except Exception:
+            self.log.error("Could not save the edit mode preference.")
+            self._sync_mode_toggles(EditMode.is_editing)
+            await self.show_notification(
+                _("messages.unexpected_error"), Severity.ERROR
+            )
+            return
+        self.apply_edit_mode(EditMode.is_editing)
+        await self.show_notification(
+            _(
+                "settings.edit_mode_enabled"
+                if EditMode.is_editing
+                else "settings.edit_mode_disabled"
+            ),
+            Severity.INFO,
+        )
 
     def set_app_header(self, app_header: ft.Container) -> ft.Container:
         """Set the AppHeader control in the header container.
@@ -247,8 +334,9 @@ class StandardPage(ft.View, BaseUI):
             self.page.update()
             
     def default_menu_sections(self) -> list[MenuSection]:
-        """The Account and Session sections shared by every drawer."""
+        """The Mode, Account and Session sections shared by every drawer."""
         return [
+            self._mode_section(),
             MenuSection(
                 _("menu.account"),
                 entries=[
@@ -284,8 +372,9 @@ class StandardPage(ft.View, BaseUI):
         """Build the drawer from sections so every page wires it the same way.
 
         Args:
-            sections: optional full section list; defaults to the shared Account
-                and Session sections. Future menus can insert or append sections.
+            sections: optional full section list; defaults to the shared Mode,
+                Account and Session sections. Future menus can insert or append
+                sections.
 
         Returns:
             The configured `AppDrawer`.

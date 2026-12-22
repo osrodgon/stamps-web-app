@@ -1,6 +1,6 @@
 # Edit and view mode — safe browsing by default, editing on demand
 
-Drafted 2026-12-22. Status: **ED0–ED2 done 2026-12-22; ED3–ED7
+Drafted 2026-12-22. Status: **ED0–ED3 done 2026-12-22; ED4–ED7
 planned**. Mockup in `mockups/edit-view-mode.html` (+ `edit-view-mode.png`).
 Coordinate with `user-settings-plan.md` (drawer entries, Settings/Profile
 screens, and the `config_api` preference store).
@@ -203,7 +203,7 @@ deleted (with its PNG) when ED7 closes, by the house mockup rule.
 | ED0 | Investigate mobile hamburger animation — **done 2026-12-22** | — | S/M | Cause found and fixed: scrim stays mounted (`opacity` + `ignore_interactions`); mobile slide animates |
 | ED1 | Extensible menu shell + Settings hub skeleton — **done 2026-12-22** | ED0 (D7) | M | Drawer uses MenuSection/MenuItem/MenuToggle via `StandardPage.build_drawer`; Settings/Profile routes and section/card primitives exist; future entries fit |
 | ED2 | Edit-mode state, storage and startup load — **done 2026-12-22** | — | S | `EditMode` default view, persists across reload, resets on logout, available before first paint; `StandardPage.apply_edit_mode` hook |
-| ED3 | Mode toggle in drawer and Settings | ED1, ED2 | S/M | Drawer toggle and Settings card switch view/edit; active page repaints in place; touch targets and i18n keys |
+| ED3 | Mode toggle in drawer and Settings — **done 2026-12-22** | ED1, ED2 | S/M | Drawer toggle and Settings card switch view/edit; active page repaints in place; touch targets and i18n keys |
 | ED4 | Gate collections overview and series list | ED3 | M | View mode hides create/rename/delete, add stamps and remove-series actions; list stays readable; handlers guarded |
 | ED5 | Gate series detail, copy cards and valuation | ED3 | M | View mode hides remove-series, add/edit/remove copy; reading, filters, valuation, arrows, swipe and keyboard remain |
 | ED6 | Gate admin `/stamps` and write guards | ED3 | S/M | Admin edit actions hidden in view mode (unless removed beforehand); all write handlers defensively no-op |
@@ -331,6 +331,28 @@ animation on mobile, and determine the cheapest reliable fix.
 - New keys for labels, captions, status and Settings explanation in both
   languages; tests for default state, toggling from both places, drawer staying
   open, persistence and page callback.
+
+#### ED3 close-out — 2026-12-22
+
+- `StandardPage.default_menu_sections()` now starts with a `MODE` section
+  (`menu.mode`) holding the drawer `MenuToggle`; `SettingsPage` replaces the
+  placeholder with a `MODE` card containing the same `MenuToggle`, the
+  explanation and the reset hint. Both switches read `EditMode.is_editing` on
+  build and sync through `register_mode_toggle`/`_sync_mode_toggles`.
+- `MenuToggle.set_caption` updates the caption text/visibility and keeps the
+  44 px height when there is no caption. The drawer caption switches between
+  view-only and editing copy.
+- Toggling schedules `StandardPage.set_edit_mode`: it persists via `EditMode.set`,
+  updates the active view in place (`apply_edit_mode`), keeps the drawer open,
+  syncs both switches and shows an `Edit mode on`/`Edit mode off` notification.
+  A failed save restores the switches and shows the error notification.
+- New English/Spanish keys for the mode section, label, captions, Settings
+  explanation/hint and status notifications; placeholder key removed.
+- Tests: `test_edit_mode_ui.py` (defaults, both switches, persistence, drawer
+  staying open, sync, notification, failed save), updated drawer/settings/menu
+  tests. Frontend suite **1.588 passed**. Checked in Chromium at 390 px: Settings
+  switch toggles, reload keeps edit mode, drawer switch toggles without closing
+  the drawer; no console errors.
 
 ### ED4 — Gate collections overview and series list
 
