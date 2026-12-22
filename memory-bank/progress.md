@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.464**. The tree is uncommitted.
+Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.465**. The tree is uncommitted.
 
 ---
 
@@ -23,7 +23,8 @@ Plan: `mobile-plan.md` (decisions D1–D10 confirmed 2026-12-21; D2: Flet admin 
 - [x] **M6 — Series detail screen** (2026-12-21): `IssueHeaderSection` stacks date/chip, tight wrapping badges and right-aligned actions on touch (44 px targets); `CollectionStampCard` scales plates (108/128/176), two-column phone copy grid with auto height and a reflowing six-field `ResponsiveRow` form preserving fields/values; compact `IssueSpecsGrid` two columns on phone; `CollectionIssuePage` makes `_detail_box` the single scroll below `xl` (header, specs, head, cards) and keeps desktop stamps-only scroll, scrolling to top on series change. Frontend **1.419** green; checked in Chromium 360/390/768/1440 including 360 edit/save.
 - [x] **M7 — Valuation screens** (2026-12-22): shared `LoadMoreFooter` reused from M5; series and stamps tabs load 20-row batches on touch with scroll/guards/error handling and keep loaded rows per tab; head/breakdown/split/foot responsive on phone; `ValuationTable` has minimum widths, a fixed header above vertically scrolling rows and horizontal scroll inside the card below `xl`; desktop keeps its pager and layout. Frontend **1.447** green; checked in Chromium 360/390/768/1440 for both tabs.
 - [x] **M8 — Add stamps dialog** (2026-12-22): shared `DialogSize` helper (width/height/inset) applied across dialogs; `AddStampsDialog` responsive width and capped scroll lists, responsive filters, stacked phone series rows/footers, responsive values fields/preview header and footer; all writes preserved and tested at 360. Frontend **1.464** green; checked in Chromium 360/390/768/1440.
-- [ ] **M9 — remaining dialogs and forms**, **M10 — touch polish**, **M11 — close-out**; next M9.
+- [x] **M9 — Remaining dialogs and forms** (2026-12-22): collection short dialogs verified at 360 with `DialogSize` width cap/margins and fitting action rows; admin-only dialogs skipped per D2 (only width cap remains); tablet 420 cap pinned. Frontend **1.465** green; checked in Chromium 360/390.
+- [ ] **M10 — touch polish**, **M11 — close-out**; next M10.
 
 ### DataDesk (`backend/datadesk/`)
 
