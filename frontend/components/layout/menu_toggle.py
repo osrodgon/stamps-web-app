@@ -95,6 +95,16 @@ class MenuToggle(ft.Container):
         if notify and self._on_change is not None:
             self._on_change(self._value)
 
+    def set_caption(self, caption: Optional[str]) -> None:
+        """Update the caption and keep the touch row height in step.
+
+        Args:
+            caption: new caption text, or None to hide it.
+        """
+        self.caption_text.value = caption or ""
+        self.caption_text.visible = bool(caption)
+        self.height = None if caption else TOUCH_TARGET
+
     def _handle_switch(self, event: ft.ControlEvent) -> None:
         """Record a user toggle and forward it to the owner."""
         self._value = bool(event.control.value)

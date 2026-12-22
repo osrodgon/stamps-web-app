@@ -27,12 +27,19 @@
         "placeholder": "Account, password and personal details will be available here in a future step."
     },
     "menu": {
+        "mode": "Mode",
         "account": "Account",
         "session": "Session"
     },
     "settings": {
         "section_mode": "Mode",
-        "mode_placeholder": "Edit and view mode options will live here in the next step."
+        "edit_mode_label": "Edit mode",
+        "edit_mode_view_caption": "View only. Editing actions are hidden.",
+        "edit_mode_edit_caption": "Editing is on. You can add, edit and delete on collection screens.",
+        "edit_mode_explanation": "In view mode you can read, filter, value and navigate, but editing actions are hidden. Turn on edit mode when you want to add or change something.",
+        "edit_mode_reset_hint": "Default: view mode. Logging out returns to view mode.",
+        "edit_mode_enabled": "Edit mode on",
+        "edit_mode_disabled": "Edit mode off"
     },
     "filter": {
         "series_year": "Serie / Year",

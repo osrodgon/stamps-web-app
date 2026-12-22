@@ -7,6 +7,7 @@ import pytest
 
 from components.layout.menu_item import MenuItem
 from components.layout.menu_section import MenuSection
+from components.layout.menu_toggle import MenuToggle
 from pages.profile.profile_page import ProfilePage
 from pages.settings.settings_page import SettingsPage
 from core.translations import _
@@ -51,12 +52,15 @@ class TestSettingsPage:
         assert view.sections == [view.mode_section]
         assert view.mode_section.section_title == _("settings.section_mode")
         assert view.mode_section.cards == [view.mode_card]
-        assert view._mode_placeholder.value == _("settings.mode_placeholder")
+        assert isinstance(view.mode_toggle, MenuToggle)
+        assert view.mode_card.controls_list[0] is view.mode_toggle
+        assert view._mode_explanation.value == _("settings.edit_mode_explanation")
 
-    def test_the_drawer_sections_are_account_and_session(self) -> None:
+    def test_the_drawer_sections_are_mode_account_and_session(self) -> None:
         view = SettingsPage(Pages.page())
 
         assert [section.section_title for section in view.drawer.sections] == [
+            _("menu.mode"),
             _("menu.account"),
             _("menu.session"),
         ]
@@ -65,6 +69,8 @@ class TestSettingsPage:
             _("profile.settings"),
             _("auth.logout"),
         }
+        mode_section = view.drawer.sections[0]
+        assert mode_section.entries == [view.drawer_mode_toggle]
 
     def test_the_drawer_factory_wires_settings_and_profile_routes(self) -> None:
         page = Pages.page()
@@ -119,9 +125,11 @@ class TestSettingsPage:
 
         assert all(isinstance(section, MenuSection) for section in sections)
         assert [section.section_title for section in sections] == [
+            _("menu.mode"),
             _("menu.account"),
             _("menu.session"),
         ]
+        assert isinstance(sections[0].entries[0], MenuToggle)
 
 
 class TestProfilePage:
