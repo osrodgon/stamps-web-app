@@ -9,24 +9,6 @@ Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.484**. The tr
 
 ## Pending
 
-### Mobile and tablet responsive frontend
-
-Plan: `mobile-plan.md` (decisions D1–D10 confirmed 2026-12-21; D2: Flet admin `/stamps` untouched for now). Mockups: `mockups/responsive-index.html`.
-
-- [x] **M0 — Responsive foundation** (2026-12-21): `core/viewport.py` (`Breakpoints`, `Viewport`), size tokens in `components/constants.py`, single `handle_resize` in `main.py` (only on layout-class change), `StandardPage` header/padding per viewport with `register_content_area` and `on_viewport_changed`, collection pages updated. Frontend **1.240** green.
-- [x] **M1 — Shell** (2026-12-21): compact header below `md` (current crumb + back button from nearest parent handler), compact `AppHeader` padding, responsive `AppDrawer` width with scrim on narrow screens (closes on scrim, item click and logout), collection pages reflow shell on viewport change; `StandardPage._header_container` keeps the outer bar. Frontend **1.287** green.
-- [x] **M2 — Auth screens** (2026-12-21): `LoginCard`/`SignupCard` bounded width and direct column layout, fields stack and names/buttons stack below `sm`, touch-height buttons, input hints, busy state; `Brand` scales via `apply_viewport` and supports `in_flow`; shared `AuthLayout` centres a scrollable foreground and puts the brand below the card on phones/tablets while desktop keeps the old stack; `LoginPage`/`SignupPage` reflow through `apply_viewport`. Frontend **1.334** green; checked in Chromium at 390/768/1440.
-- [x] **M2b — 404** (2026-12-21): `NotFoundPage` wraps the content in a centred scrollable body, scales the 404 (112 phone / 150 tablet-desktop), paddings 16/24/20, Markdown margins 16×12 phone and 44 px button on touch; `apply_viewport`. Frontend **1.342** green; checked in Chromium including landscape scroll.
-- [x] **M3 — Collections overview** (2026-12-21): `CollectionCard.apply_viewport` scales cover band (190 phone / 220 tablet / 260 desktop), cells (150/180/216), zoom (1.2/1.3/1.4), placeholder (100/108/124) and action hit targets (44 px on phone/tablet, 24 desktop); `CollectionsPage` creates cards with the viewport and reflows existing cards in place on resize; grid keeps its responsive column map. Frontend **1.354** green; checked in Chromium 390/768/1440 (1/2/4 columns).
-- [x] **M4 — Summary band, filters and valuation bar** (2026-12-21): band uses a 6-cell `ResponsiveRow` (4 cols phone/tablet, 2 desktop; hairlines hidden on wrapped rows; padding 12/20), filters use a `ResponsiveRow` with column spans (phone name/sort/chips full width, years 6+6; tablet one row + chips; desktop one row) and no fixed widths; valuation bar stacks on compact. Frontend **1.364** green; checked in Chromium 390/768/1440.
-- [x] **M5 — Series row + incremental loading** (2026-12-21): `IssueProgressCard.apply_viewport` stacks the row below `xl` (68/84 px thumbnail, full-width progress, figures below, 44 px bin; desktop row kept); `CollectionSeriesPage` replaces `TablePagination` on touch with 20-row batches on scroll (320 px threshold), `N de M series` + «Cargar más» fallback and spinner, generation guard, reset on filters, rows kept unkeyed because Flet 0.84 freezes rebuilt keyed controls (hover fixed), error keeps rows; `CollectionListState.loaded` and the detail `back` route preserve filters/loaded state on return. Frontend **1.401** green; checked in Chromium 360/390/768/1440.
-- [x] **M6 — Series detail screen** (2026-12-21): `IssueHeaderSection` stacks date/chip, tight wrapping badges and right-aligned actions on touch (44 px targets); `CollectionStampCard` scales plates (108/128/176), two-column phone copy grid with auto height and a reflowing six-field `ResponsiveRow` form preserving fields/values; compact `IssueSpecsGrid` two columns on phone; `CollectionIssuePage` makes `_detail_box` the single scroll below `xl` (header, specs, head, cards) and keeps desktop stamps-only scroll, scrolling to top on series change. Frontend **1.419** green; checked in Chromium 360/390/768/1440 including 360 edit/save.
-- [x] **M7 — Valuation screens** (2026-12-22): shared `LoadMoreFooter` reused from M5; series and stamps tabs load 20-row batches on touch with scroll/guards/error handling and keep loaded rows per tab; head/breakdown/split/foot responsive on phone; `ValuationTable` has minimum widths, a fixed header above vertically scrolling rows and horizontal scroll inside the card below `xl`; desktop keeps its pager and layout. Frontend **1.447** green; checked in Chromium 360/390/768/1440 for both tabs.
-- [x] **M8 — Add stamps dialog** (2026-12-22): shared `DialogSize` helper (width/height/inset) applied across dialogs; `AddStampsDialog` responsive width and capped scroll lists, responsive filters, stacked phone series rows/footers, responsive values fields/preview header and footer; all writes preserved and tested at 360. Frontend **1.464** green; checked in Chromium 360/390/768/1440.
-- [x] **M9 — Remaining dialogs and forms** (2026-12-22): collection short dialogs verified at 360 with `DialogSize` width cap/margins and fitting action rows; admin-only dialogs skipped per D2 (only width cap remains); tablet 420 cap pinned. Frontend **1.465** green; checked in Chromium 360/390.
-- [x] **M10 — Touch and mobile behavior polish** (2026-12-22): `TouchTarget` helper; 44 px touch boxes on action/header/dialog/tab/chip controls and buttons with desktop sizes restored; viewport scrollbar gutters 8/12/16; viewport meta checked; admin stays desktop-only per D2. Frontend **1.484** green; checked in Chromium 360 px series and dialog.
-- [ ] **M11 — close-out**; next M11.
-
 ### DataDesk (`backend/datadesk/`)
 
 DataDesk is finished and in use except for the items below. Plan and its implementation log:
@@ -156,6 +138,10 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Mobile and tablet responsive frontend (2026-12-21 → 2026-12-22)
+
+M0–M11 complete; plan archived as `archive/mobile-plan.md`. Responsive below `xl` (viewport shell, auth/404, cards/summary/filters, incremental series and valuation lists, single-scroll detail, dialogs with `DialogSize`, 44 px `TouchTarget`s, fixed valuation headers, 8/12/16 scroll gutters); desktop unchanged and admin `/stamps` desktop-only per D2. M11 real-data Chromium matrix at 360×800, 768×1024, 1024×768, 1440×900 plus both languages in tests/probes; 360 valuation card density adjusted; responsive mockups removed. **Frontend 1.484 passed**.
 
 ### Covers and proofs write Sin valor facial (2026-12-19)
 

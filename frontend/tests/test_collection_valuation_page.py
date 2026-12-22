@@ -503,9 +503,9 @@ class TestMobileValuationLayout(MobileValuationTest):
         assert isinstance(head, ft.Column)
         assert isinstance(breakdown, ft.ResponsiveRow)
         assert [cell.col for cell in breakdown.controls] == [
-            {"xs": 6, "md": 4},
-            {"xs": 6, "md": 4},
-            {"xs": 12, "md": 4},
+            {"xs": 4, "md": 4},
+            {"xs": 4, "md": 4},
+            {"xs": 4, "md": 4},
         ]
         assert isinstance(split, ft.Column)
         assert isinstance(foot.content, ft.Column)

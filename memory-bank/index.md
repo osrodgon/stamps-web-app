@@ -24,13 +24,13 @@ read this before writing anything.
 you need to choose a task.
 
 ### Plans
-Three are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
-drawer), **`research-fdc-plan.md`** (D1–D5, first-day covers in DataDesk's research and the
-date-group fix; mockup in `mockups/datadesk-research-covers.html`) and **`mobile-plan.md`**
-(responsive mobile/tablet support; mockups in `mockups/responsive-index.html`). A new piece of
-work gets its plan here while it is being built; when it closes, the plan moves to `archive/` (the
-collection valuation closed on 2026-12-03, the stamps transfer and the valuation's two screens on
-2026-12-04).
+Two are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
+drawer) and **`research-fdc-plan.md`** (D1–D5, first-day covers in DataDesk's research and the
+date-group fix; mockup in `mockups/datadesk-research-covers.html`). The **mobile/tablet
+responsive plan** closed on 2026-12-22 (M0–M11) and moved to `archive/mobile-plan.md`; its
+responsive mockups were removed. A new piece of work gets its plan here while it is being built;
+when it closes, the plan moves to `archive/` (the collection valuation closed on 2026-12-03, the
+stamps transfer and the valuation's two screens on 2026-12-04).
 
 ### `frontend-testing-patterns.md`
 How the frontend suite is written: mocking, fixtures, what can and cannot be built without a page.
@@ -49,7 +49,7 @@ one.
 - **`progress.md` holds the pending work**; the detail of what is done goes to
   `archive/progress-log.md`.
 - **Mockups are scaffolding**: they live in `memory-bank/mockups/` only while their screen is being
-  built and are deleted when the step closes. On 2026-12-01 all of them went away; the git history
-  has them.
+  built and are deleted when the step closes. On 2026-12-01 all of them went away, and the
+  responsive set went on 2026-12-22 when the mobile plan closed; the git history has them.
 - Frontend: **Flet 0.84** (not NiceGUI — that was the old frontend and is gone).
   Backend: Django 6 + DRF.

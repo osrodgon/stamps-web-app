@@ -1,7 +1,6 @@
 # Mobile and tablet support — responsive Flet frontend
 
-Proposed 2026-12-20. Status: **decisions confirmed 2026-12-21 (D1 yes, D2 no action
-for now on the Flet admin, D3–D10 yes); M0–M6 done 2026-12-21, M7–M10 done 2026-12-22, M11 next.**
+Proposed 2026-12-20. Status: **closed 2026-12-22 — all steps M0–M11 done.**
 
 ## 1. Scope
 
@@ -528,7 +527,7 @@ The 404 page has no header and now follows the viewport class:
   touch feel still belongs to the M11 manual pass.
 - Done when: no control requires hover or a physical keyboard.
 
-### M11 — Close-out verification
+### M11 — Close-out verification — done 2026-12-22
 
 - Run full `pytest frontend`; backend unaffected.
 - Manual matrix in Chromium/responsive mode with real data and both languages:
@@ -539,6 +538,27 @@ The 404 page has no header and now follows the viewport class:
   a detail restores the loaded list, desktop still shows the paginator).
 - Update `memory-bank/progress.md` and `activeContext.md`; archive the plan when closed;
   remove any mockup scaffolding.
+- Verified: `pytest frontend` **1.484 passed** (backend untouched). Ran the real Flet app
+  (mock login against the live backend, collection *Reinado de Juan Carlos I*: 134 series,
+  336 stamps) in Chromium at 360×800, 768×1024, 1024×768 and 1440×900 with zero console
+  or page errors; the earlier M0–M10 passes covered 390×844, 360, 768 and 1440 in both
+  languages with stubbed services.
+- Real incremental end-to-end on the collection's series screen at 360: scrolling near
+  the end triggered pages 2–7 at `pageSize=20`; typing `juan` in the filter reset to
+  `page=1&pageSize=20&name=juan`; opening a series detail and pressing `Esc` returned to
+  `#/collections/3?...&loaded=60` and requested `page=1&pageSize=60`, restoring filters and
+  loaded rows; desktop keeps the pager. Real valuation Series/Stamps tabs, the Add stamps
+  dialog against the live catalogue, the drawer with scrim and the logout confirmation
+  were checked at 360 on the real data; copy edit/save and add series/year writes were
+  checked at 360 with stub services and remain pinned by unit tests (the live pass was
+  read-only so it did not alter the user's collection).
+- Close-out finding: at 360×800 the real valuation card left almost no height for rows.
+  The phone breakdown now uses three equal columns (`xs 4`) and the card spacing is 6 on
+  phones, so the table shows rows while keeping the fixed header/horizontal scroll and
+  readable breakdown; tests updated.
+- Closed: `progress.md`, `activeContext.md` and `progress` updated; responsive mockups
+  (`responsive-*` HTML/PNG/CSS/JS) removed; `datadesk-research-covers.html` and the
+  pending collage alternatives kept. Plan archived as `archive/mobile-plan.md`.
 
 ## 7. Main risks
 
