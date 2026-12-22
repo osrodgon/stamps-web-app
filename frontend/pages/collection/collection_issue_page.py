@@ -37,7 +37,6 @@ from components.constants import (
     FONT_SIZE_XS,
     TOUCH_TARGET,
 )
-from components.layout.app_drawer import AppDrawer
 from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
@@ -141,10 +140,7 @@ class CollectionIssuePage(StandardPage):
         self.header.center_area.alignment = ft.MainAxisAlignment.START
         self.header.add_center(self._crumbs)
 
-        self.drawer = AppDrawer(
-            on_logout=self.request_logout,
-            viewport=self.viewport,
-        )
+        self.drawer = self.build_drawer()
 
         #: Where the series sits in the collection's list, and the two arrows.
         self._neighbours: dict = {}

@@ -1,9 +1,9 @@
 # Edit and view mode — safe browsing by default, editing on demand
 
-Drafted 2026-12-22. Status: **ED0 done 2026-12-22; ED1–ED7 planned**. Mockup in
-`mockups/edit-view-mode.html` (+ `edit-view-mode.png`). Coordinate with
-`user-settings-plan.md` (drawer entries, Settings/Profile screens, and the
-`config_api` preference store).
+Drafted 2026-12-22. Status: **ED0 and ED1 done 2026-12-22; ED2–ED7
+planned**. Mockup in `mockups/edit-view-mode.html` (+ `edit-view-mode.png`).
+Coordinate with `user-settings-plan.md` (drawer entries, Settings/Profile
+screens, and the `config_api` preference store).
 
 ## 1. Why
 
@@ -68,9 +68,9 @@ rows per page, profile, password, future preferences).
   filters, valuation links, sorting, pagination, swipe and keyboard paging keep
   working. The screen does not leave empty placeholders where actions were.
 - **D4 — One preference, two places to change it.** A compact `Mode` section in
-  the drawer (opened from the hamburger menu) carries the quick toggle, and the
-  Settings screen carries the same control in a `Mode` card with a short
-  explanation. Both read/write the same state and stay in sync. The drawer stays
+  the drawer (opened from the hamburger menu) carries the quick switch, and the
+  Settings screen carries the same `Edit mode` switch in a `Mode` card with a
+  short explanation. Both read/write the same state and stay in sync. The drawer stays
   open when toggling so the user can see the state and undo; closing it returns
   to the repainted screen.
 - **D5 — Menus are built from sections and entries so they can grow.** The
@@ -140,7 +140,7 @@ as the minimal shell in ED1 if edit mode lands first) hosts reusable cards:
 ```
 SettingsPage (StandardPage, route /settings)
 ├─ Section "MODE"
-│  └─ SettingsCard: ModeToggle (Viewing | Editing) + explanation of what changes
+│  └─ SettingsCard: ModeToggle switch + explanation of what changes
 ├─ Section "PREFERENCES"  (future entries added as cards/rows)
 │  ├─ Language (es/en)                 ← TODO, settings plan E4
 │  └─ Rows per page                    ← TODO, settings plan E5
@@ -185,7 +185,7 @@ without changing the page layout or the drawer.
    (Profile, Settings), `SESSION` (Logout), logo footer; scrim over a dimmed
    series screen. A second state shows the switch on.
 2. **Settings screen** (desktop card layout + phone reflow): `MODE` card with
-   the Viewing/Editing choice and explanation, plus the section pattern reserved
+   the `Edit mode` switch and explanation, plus the section pattern reserved
    for future Preferences/Account cards.
 3. **What the toggle changes**: sample series row and stamp card in view mode
    (no bin, no add/edit/remove) vs edit mode (today's actions), showing that
@@ -201,7 +201,7 @@ deleted (with its PNG) when ED7 closes, by the house mockup rule.
 | # | Step | Depends on | Size | What it leaves working |
 |---|---|---|---|---|
 | ED0 | Investigate mobile hamburger animation — **done 2026-12-22** | — | S/M | Cause found and fixed: scrim stays mounted (`opacity` + `ignore_interactions`); mobile slide animates |
-| ED1 | Extensible menu shell + Settings hub skeleton | ED0 (D7) | M | Drawer is built from sections/entries via `StandardPage.build_drawer`; drawer opens/animates; Settings route exists; future entries fit |
+| ED1 | Extensible menu shell + Settings hub skeleton — **done 2026-12-22** | ED0 (D7) | M | Drawer uses MenuSection/MenuItem/MenuToggle via `StandardPage.build_drawer`; Settings/Profile routes and section/card primitives exist; future entries fit |
 | ED2 | Edit-mode state, storage and startup load | — | S | `EditMode` default view, persists across reload, resets on logout, available before first paint |
 | ED3 | Mode toggle in drawer and Settings | ED1, ED2 | S/M | Drawer toggle and Settings card switch view/edit; active page repaints in place; touch targets and i18n keys |
 | ED4 | Gate collections overview and series list | ED3 | M | View mode hides create/rename/delete, add stamps and remove-series actions; list stays readable; handlers guarded |
@@ -273,6 +273,24 @@ animation on mobile, and determine the cheapest reliable fix.
 - Locale keys added in both `en.json` and `es.json`; tests for section
   descriptors, callbacks, drawer close behavior and touch sizes.
 
+#### ED1 close-out — 2026-12-22
+
+- Added `MenuSection`, `MenuItem` (44 px ListTile wrapper, closing hook) and
+  `MenuToggle` (reusable switch row) in `components/layout/`.
+- `AppDrawer` is section-driven (`sections=` or default Account/Session);
+  `add_section()` is the extension point; the mounted-scrim animation fix from
+  ED0 is preserved.
+- `StandardPage.default_menu_sections()` / `build_drawer()` wire Profile,
+  Settings and Logout once; all collection pages and the admin page migrated.
+- Added `/settings` (`SettingsPage` with `SettingsSection`, `SettingsCard`,
+  `SettingsRow` primitives and a MODE card slot) and `/profile` (`ProfilePage`
+  skeleton) under a shared `AccountPage` shell, registered in `ROUTE_HANDLERS`.
+- Locale keys (`menu.account`, `menu.session`, `settings.section_mode`,
+  `settings.mode_placeholder`, `profile.placeholder`) added in English and
+  Spanish. Tests: menu components, drawer sections, account pages, routes.
+- Verified drawer sections and Settings page in Chromium at 390 and 1440 with no
+  console errors. Frontend suite green.
+
 ### ED2 — Edit-mode state, storage and startup load
 
 - `core/edit_mode.py` with default `False`, `SharedPreferences` key
@@ -287,7 +305,7 @@ animation on mobile, and determine the cheapest reliable fix.
 
 - Add the `MODE` section/toggle to the drawer (label "Edit mode"/"Modo
   edición", caption "View only…"/"Editing…", default off) and the `MODE` card in
-  Settings with a segmented Viewing/Editing control; both use the same
+  Settings with the same `MenuToggle` switch; both use the same
   `MenuToggle`/`EditMode` state and stay in sync.
 - Toggling updates `EditMode`, calls the active view's `apply_edit_mode`, keeps
   the drawer open, and emits a short status/notification (e.g. "Edit mode on")

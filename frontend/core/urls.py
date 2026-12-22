@@ -62,5 +62,7 @@ class URLs:
         logout =                "/logout"
         root =                  "/"
         signup =                "/signup"
+        settings =              "/settings"
+        profile =               "/profile"
         stamps_manager =        "/admin/stamps/manager"
         not_found =             "/404"

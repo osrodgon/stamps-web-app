@@ -23,7 +23,16 @@
     },
     "profile": {
         "profile": "Perfil",
-        "settings": "Ajustes"
+        "settings": "Ajustes",
+        "placeholder": "Los datos de cuenta, contraseña y personales estarán disponibles aquí en un próximo paso."
+    },
+    "menu": {
+        "account": "Cuenta",
+        "session": "Sesión"
+    },
+    "settings": {
+        "section_mode": "Modo",
+        "mode_placeholder": "Las opciones de edición y visualización estarán aquí en el próximo paso."
     },
     "filter": {
         "series_year": "Serie / Año",

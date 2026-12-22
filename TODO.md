@@ -10,8 +10,8 @@ item short and specific; add context or acceptance notes under it when useful.
 
 - [ ] **Edit mode / view mode toggle:** let users switch between an editing mode
       and a view-only mode from the hamburger menu settings; the default must be
-      view mode (no editing). Plan: `memory-bank/edit-view-mode-plan.md` (ED0 mobile
-      drawer animation investigation done; ED1 next); mockup:
+      view mode (no editing). Plan: `memory-bank/edit-view-mode-plan.md` (ED0
+      drawer animation and ED1 menu/settings shell done; ED2 next); mockup:
       `memory-bank/mockups/edit-view-mode.html`.
 - [ ] **Mobile loading feedback:** on mobile there is no clear indication that the
       app is working, so users cannot tell whether an action is in progress; add a

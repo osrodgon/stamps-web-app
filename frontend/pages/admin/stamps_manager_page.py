@@ -19,7 +19,6 @@ from components.buttons.icon_button import IconButton
 from components.colors import BG_GRADIENT_END, BG_GRADIENT_START, DARK_BLUE_GREY
 from components.form.text_field import APP_HEADER, TextField
 from components.layout.vertical_line import VerticalLine
-from components.layout.app_drawer import AppDrawer
 from components.table.issue_table_app import IssueTableApp
 from components.form.year_range_selector import YearRangeSelector
 from components.form.dialogs.issue_form import IssueForm
@@ -122,11 +121,7 @@ class StampsManagerPage(StandardPage):
         self.header.add_right(add_issue_btn)
 
         # Create the drawer
-        self.drawer = AppDrawer(
-            on_logout=self.request_logout,
-            on_profile=self.request_profile,
-            on_settings=self.request_settings
-        )
+        self.drawer = self.build_drawer()
         
         # Create the content area
         self._table: IssueTableApp = IssueTableApp(

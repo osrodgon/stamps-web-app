@@ -35,7 +35,6 @@ from components.constants import (
     FONT_SIZE_XS,
     TOUCH_TARGET,
 )
-from components.layout.app_drawer import AppDrawer
 from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
 from components.table.column_def import fmt_currency, fmt_number
@@ -137,10 +136,7 @@ class CollectionValuationPage(StandardPage):
         self.header.add_left(self._menu)
         self.header.center_area.alignment = ft.MainAxisAlignment.START
         self.header.add_center(self._crumbs)
-        self.drawer = AppDrawer(
-            on_logout=self.request_logout,
-            viewport=self.viewport,
-        )
+        self.drawer = self.build_drawer()
 
         self._loading = ft.ProgressBar(color=SKY_BLUE, visible=False)
         self._error_box = ft.Column(visible=False, tight=True)

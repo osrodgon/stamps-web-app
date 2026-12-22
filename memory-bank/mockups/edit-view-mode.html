@@ -127,9 +127,9 @@ html, body { margin: 0; background: #fff; color: var(--ink); font-family: var(--
 .settings-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,.08); }
 .card h3 { margin: 0 0 10px; font-size: 13px; font-family: var(--sc); font-weight: 400; color: var(--grey-700); letter-spacing: .3px; }
-.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-.segment { border: 1px solid var(--line); border-radius: 999px; padding: 10px 12px; text-align: center; font-size: 14px; color: var(--grey-700); background: #fff; }
-.segment.active { color: var(--navy); border-color: var(--sky); background: var(--sky-soft); font-weight: 700; }
+.mode-setting { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.mode-setting-copy { flex: 1; min-width: 0; }
+.mode-setting-label { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
 .card .explain { margin: 0; color: var(--grey-700); font-size: 12px; line-height: 1.45; }
 .card .hint { margin: 8px 0 0; color: var(--amber); font-size: 11px; line-height: 1.4; }
 .setting-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #eceff3; }
@@ -292,14 +292,16 @@ html, body { margin: 0; background: #fff; color: var(--ink); font-family: var(--
         <div class="settings-body">
           <div class="card">
             <h3>Modo</h3>
-            <div class="segmented">
-              <div class="segment active">Visualización</div>
-              <div class="segment">Edición</div>
+            <div class="mode-setting">
+              <div class="mode-setting-copy">
+                <div class="mode-setting-label">Modo edición</div>
+                <p class="explain">
+                  En visualización puedes leer, filtrar, valorar y navegar, pero las acciones de
+                  edición no aparecen. Activa el modo edición cuando quieras añadir o modificar algo.
+                </p>
+              </div>
+              <div class="switch" aria-label="Modo edición apagado"></div>
             </div>
-            <p class="explain">
-              En visualización puedes leer, filtrar, valorar y navegar, pero las acciones de
-              edición no aparecen. Cambia a edición cuando quieras añadir o modificar algo.
-            </p>
             <p class="hint">Predeterminado: visualización. Al cerrar sesión vuelve a visualización.</p>
           </div>
 
