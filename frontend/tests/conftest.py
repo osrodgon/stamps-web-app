@@ -3,6 +3,7 @@
 import pytest
 
 from core.collection_names import CollectionNames
+from core.edit_mode import EditMode
 
 
 @pytest.fixture(autouse=True)
@@ -11,6 +12,14 @@ def clean_collection_names():
     CollectionNames.clear()
     yield
     CollectionNames.clear()
+
+
+@pytest.fixture(autouse=True)
+def clean_edit_mode():
+    """The edit-mode flag is process-wide; each test starts in view mode."""
+    EditMode.clear()
+    yield
+    EditMode.clear()
 
 
 @pytest.fixture

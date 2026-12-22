@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.556**. The tree is uncommitted.
+Suites at the last run (2026-12-22): **backend 2.335 · frontend 1.577**. The tree is uncommitted.
 
 The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
@@ -16,9 +16,11 @@ The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root
 - [ ] **View mode by default and edit toggle (planned 2026-12-22)**: plan
       `edit-view-mode-plan.md` (ED0–ED7). **ED0 done**: mobile drawer animation fixed. **ED1 done**:
       section-driven drawer (`MenuSection`/`MenuItem`/`MenuToggle`), `StandardPage.build_drawer`,
-      `/settings` and `/profile` shells with settings primitives. Mockup `mockups/edit-view-mode.html`.
-      View mode hides editing controls; toggle in the drawer `MODE` section and Settings `MODE`
-      card; scalable menu/settings shell for future entries. ED2 (EditMode state) is next.
+      `/settings` and `/profile` shells with settings primitives. **ED2 done**: `EditMode` state and
+      `SharedPreferences` storage (`stamps_app.edit_mode`), loaded before the first route, reset on
+      logout, `StandardPage.apply_edit_mode` hook. Mockup `mockups/edit-view-mode.html`. View mode
+      hides editing controls; toggle in the drawer `MODE` section and Settings `MODE` card;
+      scalable menu/settings shell for future entries. ED3 (drawer/Settings toggle) is next.
 
 ### Theme
 

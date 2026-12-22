@@ -13,6 +13,7 @@ from main import (
     _locale_config,
     configure_page,
     handle_resize,
+    main as app_main,
     route_change,
     view_pop,
 )
@@ -347,6 +348,47 @@ class TestRouteChange:
             await route_change(event_mock)
 
         assert event_mock.page.on_resize is handle_resize
+
+
+class TestMainStartup:
+    """The startup path loads edit mode before building the first view."""
+
+    @pytest.mark.asyncio
+    async def test_edit_mode_is_loaded_before_the_first_route_view(self) -> None:
+        page = MagicMock()
+        page.views = []
+        page.update = MagicMock()
+        page.add = MagicMock()
+        calls: list[str] = []
+        prefs = MagicMock()
+        prefs.get = AsyncMock(side_effect=["token", False])
+
+        async def load_mode(store) -> bool:
+            assert store is prefs
+            calls.append("load_mode")
+            return False
+
+        def build_view(p: MagicMock) -> str:
+            calls.append("view")
+            return "collections-view"
+
+        with patch("main.configure_page"), \
+             patch("main._read_client_timezone", AsyncMock()), \
+             patch("main.init_language", AsyncMock()), \
+             patch("main.get_language", return_value="en"), \
+             patch("main.EditMode.load", side_effect=load_mode) as mock_load, \
+             patch("main.ft.SharedPreferences", return_value=prefs), \
+             patch("main.MOCK_LOGIN", False), \
+             patch("main.validate_jwt_token", return_value=True), \
+             patch.dict(
+                 "main.ROUTE_HANDLERS",
+                 {URLs.Frontend.collections: build_view},
+             ):
+            await app_main(page)
+
+        mock_load.assert_awaited_once_with(prefs)
+        assert calls == ["load_mode", "view"]
+        assert page.views == ["collections-view"]
 
 
 class TestViewPop:

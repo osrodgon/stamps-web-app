@@ -10,6 +10,7 @@ and supports dynamic language switching via the translation module.
 
 import flet as ft
 from core.base_ui import BaseUI
+from core.edit_mode import EditMode
 from core.utils import _read_client_timezone, validate_jwt_token
 from core.viewport import Viewport
 from pages.auth.signup_page import SignupPage
@@ -222,6 +223,9 @@ async def main(page: ft.Page):
     """Main async entry point for the Flet application."""
     configure_page(page)
 
+    prefs = ft.SharedPreferences()
+    await EditMode.load(prefs)
+
     await _read_client_timezone()
 
     try:
@@ -239,7 +243,6 @@ async def main(page: ft.Page):
     
     # Handle initial route directly
     route = URLs.Frontend.root
-    prefs = ft.SharedPreferences()
 
     # Development only: skip the login form and enter with the `MOCK_LOGIN_*`
     # credentials. `MOCK_LOGIN` is false by default and in `.env.example`.

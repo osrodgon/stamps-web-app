@@ -223,3 +223,35 @@ class TestStandardPageResponsive:
         assert sp.content_padding == 24
         assert sp.header.height == 100
         assert app_header.height == 100
+
+
+class TestStandardPageEditMode:
+    """The base edit-mode hook repaints in place and lets screens override it."""
+
+    @staticmethod
+    def build() -> tuple[StandardPage, MagicMock]:
+        page = MagicMock(route="/test")
+        page.width = 1440
+        page.height = 900
+        page.update = MagicMock()
+        with patch.object(ft.View, "__init__", return_value=None):
+            sp = StandardPage(page=page)
+        return sp, page
+
+    def test_apply_edit_mode_calls_the_screen_hook_and_updates(self) -> None:
+        sp, page = self.build()
+        hook = MagicMock()
+        sp.on_edit_mode_changed = hook
+
+        sp.apply_edit_mode(True)
+
+        hook.assert_called_once_with(True)
+        page.update.assert_called_once()
+
+    def test_the_base_hook_is_a_noop(self) -> None:
+        sp, page = self.build()
+
+        result = sp.on_edit_mode_changed(True)
+
+        assert result is None
+        page.update.assert_not_called()
