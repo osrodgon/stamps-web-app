@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editar / Ver — Menú y Ajustes</title>
+<style>
+@font-face {
+  font-family: "RobotoSmallCaps";
+  src: url("../../frontend/assets/fonts/Roboto-SmallCaps-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "RobotoSmallCaps";
+  src: url("../../frontend/assets/fonts/Roboto-SmallCaps-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+@font-face {
+  font-family: "Roboto";
+  src: url("../../frontend/assets/fonts/Roboto-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Roboto";
+  src: url("../../frontend/assets/fonts/Roboto-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+:root {
+  --header: #1e2b3c;
+  --navy: #2c4869;
+  --sky: #5898d4;
+  --sky-soft: rgba(88, 152, 212, .12);
+  --ink: #263238;
+  --grey-700: #616161;
+  --grey-500: #9e9e9e;
+  --line: #d0d0d0;
+  --bg: #f0f4f8;
+  --bg-alt: #f1f5f9;
+  --white: #fff;
+  --red: #e53935;
+  --green: #2e7d32;
+  --amber: #b26a00;
+  --radius: 8px;
+  --font: "Roboto", system-ui, sans-serif;
+  --sc: "RobotoSmallCaps", "Roboto", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font-family: var(--font); }
+.page { padding: 28px 32px 48px; max-width: 1500px; margin: 0 auto; }
+.page-head h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+.page-head p { margin: 0 0 22px; color: var(--grey-700); font-size: 13px; line-height: 1.45; max-width: 980px; }
+.smallcaps { font-family: var(--sc); letter-spacing: .3px; font-size: 14px; }
+.top { display: grid; grid-template-columns: 736px 1fr; gap: 24px; align-items: start; }
+.phones { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.phone-wrap h2, .settings-wrap h2, .compare-wrap h2 { font-size: 13px; font-weight: 700; margin: 0 0 6px; color: var(--ink); }
+.phone-wrap .note, .settings-wrap .note, .compare-wrap .note { font-size: 11px; color: var(--grey-700); margin: 0 0 10px; line-height: 1.35; }
+
+/* Phone frame with background app + drawer overlay */
+.phone {
+  position: relative; width: 360px; height: 720px; overflow: hidden;
+  border: 1px solid #b9c0cb; border-radius: 16px; background: var(--bg);
+  box-shadow: 0 2px 8px rgba(0,0,0,.12);
+}
+.phone .app-header { height: 56px; background: var(--header); color: #fff; display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+.phone .app-header .menu-ico { font-size: 22px; line-height: 1; }
+.phone .app-header .crumb { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone .app-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.mini-band { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; box-shadow: 0 2px 4px rgba(0,0,0,.08); }
+.mini-band .row-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mini-band .stat { font-family: var(--sc); color: var(--grey-700); font-size: 12px; }
+.mini-band .stat b { display: block; font-family: var(--font); font-size: 15px; color: var(--ink); margin-top: 2px; }
+.mini-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: flex; gap: 10px; align-items: center; }
+.mini-card + .mini-card { margin-top: 10px; }
+.mini-thumb { width: 52px; height: 52px; border-radius: 4px; background: #313131; flex: none; }
+.mini-card .txt { min-width: 0; flex: 1; }
+.mini-card .date { font-size: 11px; color: var(--grey-700); }
+.mini-card .name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-card .meta { font-size: 11px; color: var(--grey-700); }
+.mini-card .bin { color: var(--grey-700); font-size: 17px; }
+/* scrim dims the background app */
+.phone .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.42); }
+
+.drawer {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 296px;
+  background: #fafafa; border-right: 1px solid rgba(0,0,0,.12);
+  box-shadow: 4px 0 12px rgba(0,0,0,.26);
+  display: flex; flex-direction: column;
+  z-index: 2;
+}
+.drawer .profile {
+  background: #fff; padding: 18px 12px; display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid #e0e0e0;
+}
+.avatar { width: 46px; height: 46px; border-radius: 50%; background: #64b5f6; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 23px; }
+.profile .who { min-width: 0; }
+.profile .name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile .email { font-size: 12px; color: #1e88e5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drawer .menu { flex: 1; overflow: auto; padding-bottom: 8px; }
+.section-label { padding: 14px 16px 4px; color: var(--grey-700); font-size: 12px; }
+.tile { display: flex; align-items: center; gap: 14px; padding: 12px 16px; min-height: 48px; }
+.tile .ico { width: 24px; text-align: center; color: rgba(0,0,0,.58); font-size: 19px; }
+.tile .label { flex: 1; font-size: 14px; color: rgba(0,0,0,.87); }
+.tile .chev { color: var(--grey-500); font-size: 18px; }
+.tile.logout { color: var(--red); }
+.tile.logout .ico, .tile.logout .label { color: var(--red); }
+.divider { height: 1px; background: rgba(0,0,0,.12); margin: 6px 0; }
+
+.mode-tile { padding: 12px 16px 14px; background: #fff; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; }
+.mode-row { display: flex; align-items: center; gap: 12px; }
+.mode-row .ico { width: 24px; text-align: center; color: var(--sky); font-size: 19px; }
+.mode-row .label { flex: 1; font-size: 14px; font-weight: 700; }
+.mode-caption { margin: 5px 0 0 36px; font-size: 11px; color: var(--grey-700); line-height: 1.35; }
+.switch { width: 46px; height: 24px; border-radius: 12px; background: #bdbdbd; padding: 2px; flex: none; }
+.switch::after { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.switch.on { background: var(--sky); }
+.switch.on::after { margin-left: 22px; }
+.mode-on .mode-tile { background: #f4f9fe; }
+.mode-on .mode-row .label { color: #24558a; }
+.drawer .logo { padding: 14px 0 18px; text-align: center; opacity: .92; }
+.drawer .logo img { height: 58px; }
+
+/* Settings screen frame */
+.settings-frame { border: 1px solid #b9c0cb; border-radius: 12px; overflow: hidden; background: var(--bg); box-shadow: 0 2px 8px rgba(0,0,0,.10); }
+.settings-frame .desk-header { height: 64px; background: var(--header); color: #fff; display: flex; align-items: center; padding: 0 14px; gap: 12px; }
+.settings-frame .desk-header .menu-ico { font-size: 22px; }
+.settings-frame .desk-header .crumb { font-size: 18px; font-weight: 700; }
+.settings-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,.08); }
+.card h3 { margin: 0 0 10px; font-size: 13px; font-family: var(--sc); font-weight: 400; color: var(--grey-700); letter-spacing: .3px; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.segment { border: 1px solid var(--line); border-radius: 999px; padding: 10px 12px; text-align: center; font-size: 14px; color: var(--grey-700); background: #fff; }
+.segment.active { color: var(--navy); border-color: var(--sky); background: var(--sky-soft); font-weight: 700; }
+.card .explain { margin: 0; color: var(--grey-700); font-size: 12px; line-height: 1.45; }
+.card .hint { margin: 8px 0 0; color: var(--amber); font-size: 11px; line-height: 1.4; }
+.setting-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #eceff3; }
+.setting-row:first-of-type { border-top: none; padding-top: 2px; }
+.setting-row .ico { width: 22px; text-align: center; color: var(--sky); font-size: 17px; }
+.setting-row .label { flex: 1; font-size: 13px; }
+.setting-row .value { font-size: 12px; color: var(--grey-700); }
+.setting-row .chev { color: var(--grey-500); font-size: 17px; }
+.setting-row.future { color: var(--grey-700); opacity: .88; }
+.future-tag { font-family: var(--sc); font-size: 11px; color: var(--grey-700); background: var(--bg-alt); border-radius: 999px; padding: 1px 7px; }
+.annotation { margin: 8px 0 0; color: var(--grey-700); font-size: 11px; line-height: 1.4; }
+
+/* Comparison row */
+.compare-wrap { margin-top: 26px; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.compare-col h3 { font-size: 13px; margin: 0 0 8px; font-weight: 700; }
+.compare-col h3 span { font-family: var(--sc); font-weight: 400; color: var(--grey-700); margin-left: 4px; }
+.compare-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 2px 4px rgba(0,0,0,.08); }
+.compare-card + .compare-card { margin-top: 10px; }
+.series-row { display: flex; align-items: center; gap: 10px; }
+.series-row .thumb { width: 46px; height: 46px; border-radius: 4px; background: #313131; flex: none; }
+.series-row .txt { flex: 1; min-width: 0; }
+.series-row .date { font-size: 11px; color: var(--grey-700); }
+.series-row .name { font-size: 13px; font-weight: 700; }
+.series-row .meta { font-size: 11px; color: var(--grey-700); }
+.series-row .actions { display: flex; gap: 6px; align-items: center; color: var(--grey-700); font-size: 17px; }
+.series-row .actions .del { color: var(--red); }
+.series-row .actions .add { color: var(--sky); }
+.compare-card .tagline { margin: 8px 0 0; font-size: 11px; color: var(--grey-700); line-height: 1.35; }
+.keep-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.keep-pill { border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; font-size: 11px; color: var(--grey-700); background: #fff; }
+.hidden-editor { visibility: hidden; }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="page-head">
+    <h1>Editar / Ver — menú hamburguesa y Ajustes</h1>
+    <p>
+      El modo por defecto es <b>visualización</b>: la app se lee y se navega igual, pero las
+      acciones de edición desaparecen. El interruptor vive en la sección <b>MODO</b> del
+      drawer y en la tarjeta <b>MODO</b> de Ajustes; ambos leen y escriben el mismo estado.
+      La estructura de secciones y tarjetas está preparada para añadir idioma, filas por página,
+      perfil o contraseña sin tocar cada pantalla.
+    </p>
+  </div>
+
+  <div class="top">
+    <section class="phones">
+      <div class="phone-wrap">
+        <h2>Móvil · drawer abierto</h2>
+        <p class="note">Por defecto: Visualización. Sin acciones de edición en la pantalla de detrás.</p>
+        <div class="phone">
+          <div class="app-header"><span class="menu-ico">☰</span><span class="crumb">Reinado de Juan Carlos I</span></div>
+          <div class="app-body">
+            <div class="mini-band">
+              <div class="row-stats">
+                <div class="stat">Series<b>134</b></div>
+                <div class="stat">Sellos<b>336 / 336</b></div>
+                <div class="stat">Valor<b>€129.90</b></div>
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-thumb"></div>
+              <div class="txt"><div class="date">1975 · 29 diciembre 1975</div><div class="name">Proclamación de Don Juan C…</div><div class="meta">España · Sello · Completa</div></div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-thumb"></div>
+              <div class="txt"><div class="date">1976 · 2 enero 1976</div><div class="name">Año Santo Compostelano</div><div class="meta">España · Sello · Completa</div></div>
+            </div>
+          </div>
+          <div class="scrim"></div>
+          <aside class="drawer">
+            <div class="profile">
+              <div class="avatar">◉</div>
+              <div class="who"><div class="name">Ana García</div><div class="email">ana@example.com</div></div>
+            </div>
+            <div class="menu">
+              <div class="section-label smallcaps">Modo</div>
+              <div class="mode-tile">
+                <div class="mode-row">
+                  <div class="ico">◉</div>
+                  <div class="label">Modo edición</div>
+                  <div class="switch" aria-label="Modo edición apagado"></div>
+                </div>
+                <div class="mode-caption">Solo visualización. Las acciones para añadir, editar o borrar están ocultas.</div>
+              </div>
+              <div class="divider"></div>
+              <div class="section-label smallcaps">Cuenta</div>
+              <div class="tile"><div class="ico">◉</div><div class="label">Perfil</div><div class="chev">›</div></div>
+              <div class="tile"><div class="ico">⚙</div><div class="label">Ajustes</div><div class="chev">›</div></div>
+              <div class="divider"></div>
+              <div class="section-label smallcaps">Sesión</div>
+              <div class="tile logout"><div class="ico">↪</div><div class="label">Cerrar sesión</div></div>
+            </div>
+            <div class="logo"><img src="../../frontend/assets/org.png" alt="Logo"></div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="phone-wrap">
+        <h2>Móvil · modo edición</h2>
+        <p class="note">Mismo interruptor activado: aparecen las acciones de edición al cerrar el drawer.</p>
+        <div class="phone">
+          <div class="app-header"><span class="menu-ico">☰</span><span class="crumb">Reinado de Juan Carlos I</span></div>
+          <div class="app-body">
+            <div class="mini-band">
+              <div class="row-stats">
+                <div class="stat">Series<b>134</b></div>
+                <div class="stat">Sellos<b>336 / 336</b></div>
+                <div class="stat">Valor<b>€129.90</b></div>
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-thumb"></div>
+              <div class="txt"><div class="date">1975 · 29 diciembre 1975</div><div class="name">Proclamación de Don Juan C…</div><div class="meta">España · Sello · Completa</div></div>
+              <div class="bin">🗑</div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-thumb"></div>
+              <div class="txt"><div class="date">1976 · 2 enero 1976</div><div class="name">Año Santo Compostelano</div><div class="meta">España · Sello · Completa</div></div>
+              <div class="bin">🗑</div>
+            </div>
+          </div>
+          <div class="scrim"></div>
+          <aside class="drawer mode-on">
+            <div class="profile">
+              <div class="avatar">◉</div>
+              <div class="who"><div class="name">Ana García</div><div class="email">ana@example.com</div></div>
+            </div>
+            <div class="menu">
+              <div class="section-label smallcaps">Modo</div>
+              <div class="mode-tile">
+                <div class="mode-row">
+                  <div class="ico">✎</div>
+                  <div class="label">Modo edición</div>
+                  <div class="switch on" aria-label="Modo edición encendido"></div>
+                </div>
+                <div class="mode-caption">Edición activa. Puedes añadir, editar y borrar en las pantallas de colección.</div>
+              </div>
+              <div class="divider"></div>
+              <div class="section-label smallcaps">Cuenta</div>
+              <div class="tile"><div class="ico">◉</div><div class="label">Perfil</div><div class="chev">›</div></div>
+              <div class="tile"><div class="ico">⚙</div><div class="label">Ajustes</div><div class="chev">›</div></div>
+              <div class="divider"></div>
+              <div class="section-label smallcaps">Sesión</div>
+              <div class="tile logout"><div class="ico">↪</div><div class="label">Cerrar sesión</div></div>
+            </div>
+            <div class="logo"><img src="../../frontend/assets/org.png" alt="Logo"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-wrap">
+      <h2>Ajustes · escritorio</h2>
+      <p class="note">La tarjeta MODO es la misma preferencia que el drawer. Las secciones siguientes son el sitio donde entrarán idioma, filas por página, perfil y contraseña.</p>
+      <div class="settings-frame">
+        <div class="desk-header"><span class="menu-ico">☰</span><span class="crumb">Ajustes</span></div>
+        <div class="settings-body">
+          <div class="card">
+            <h3>Modo</h3>
+            <div class="segmented">
+              <div class="segment active">Visualización</div>
+              <div class="segment">Edición</div>
+            </div>
+            <p class="explain">
+              En visualización puedes leer, filtrar, valorar y navegar, pero las acciones de
+              edición no aparecen. Cambia a edición cuando quieras añadir o modificar algo.
+            </p>
+            <p class="hint">Predeterminado: visualización. Al cerrar sesión vuelve a visualización.</p>
+          </div>
+
+          <div class="card">
+            <h3>Preferencias</h3>
+            <div class="setting-row future">
+              <div class="ico">◉</div><div class="label">Idioma</div>
+              <div class="value">Español</div><div class="chev">›</div>
+            </div>
+            <div class="setting-row future">
+              <div class="ico">▤</div><div class="label">Series por página</div>
+              <div class="value">15</div><div class="chev">›</div>
+            </div>
+            <div class="setting-row future">
+              <div class="ico">▤</div><div class="label">Sellos por página en valoración</div>
+              <div class="value">15</div><div class="chev">›</div>
+            </div>
+            <p class="annotation">Se añaden como filas/tarjetas; la pantalla y el menú no cambian de estructura.</p>
+          </div>
+
+          <div class="card">
+            <h3>Cuenta</h3>
+            <div class="setting-row future">
+              <div class="ico">◉</div><div class="label">Perfil</div>
+              <div class="foo"><span class="future-tag">Próximo</span></div><div class="chev">›</div>
+            </div>
+            <div class="setting-row future">
+              <div class="ico">✎</div><div class="label">Cambiar nombre de usuario</div>
+              <div class="chev">›</div>
+            </div>
+            <div class="setting-row future">
+              <div class="ico">⚿</div><div class="label">Cambiar contraseña</div>
+              <div class="chev">›</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="compare-wrap">
+    <h2>Qué cambia al activar Edición</h2>
+    <p class="note">Visualización oculta las acciones de escritura; no cambia la lectura ni la navegación.</p>
+    <div class="compare-grid">
+      <div class="compare-col">
+        <h3>Visualización <span>por defecto</span></h3>
+        <div class="compare-card">
+          <div class="series-row">
+            <div class="thumb"></div>
+            <div class="txt"><div class="date">1975 · 29 diciembre 1975</div><div class="name">Proclamación de Don Juan Carlos I</div><div class="meta">España · Sello · Completa</div></div>
+            <div class="actions hidden-editor"><span class="del">🗑</span></div>
+          </div>
+          <p class="tagline">Listado de series: sin papelera ni botón de añadir sellos. Se puede abrir la serie, filtrar, ordenar, valorar y deslizar.</p>
+        </div>
+        <div class="compare-card">
+          <div class="series-row">
+            <div class="thumb"></div>
+            <div class="txt"><div class="date">6 cuartos</div><div class="name">Efigie de Isabel II</div><div class="meta">Tu ejemplar · Nuevo · 1 · 12,50 €</div></div>
+            <div class="actions hidden-editor"><span>✎</span><span class="del">🗑</span></div>
+          </div>
+          <p class="tagline">Detalle: sin añadir, editar ni quitar ejemplar; el catálogo y tu copia se leen igual. Swipe y flechas siguen activos.</p>
+        </div>
+      </div>
+      <div class="compare-col">
+        <h3>Edición <span>tras activar el interruptor</span></h3>
+        <div class="compare-card">
+          <div class="series-row">
+            <div class="thumb"></div>
+            <div class="txt"><div class="date">1975 · 29 diciembre 1975</div><div class="name">Proclamación de Don Juan Carlos I</div><div class="meta">España · Sello · Completa</div></div>
+            <div class="actions"><span class="add">＋</span><span class="del">🗑</span></div>
+          </div>
+          <p class="tagline">Vuelven el botón de añadir sellos en la cabecera y la papelera de cada serie; los diálogos existentes no cambian.</p>
+        </div>
+        <div class="compare-card">
+          <div class="series-row">
+            <div class="thumb"></div>
+            <div class="txt"><div class="date">6 cuartos</div><div class="name">Efigie de Isabel II</div><div class="meta">Tu ejemplar · Nuevo · 1 · 12,50 €</div></div>
+            <div class="actions"><span>✎</span><span class="del">🗑</span></div>
+          </div>
+          <p class="tagline">Vuelven editar/quitar ejemplar y añadir ejemplares; la papelera de la serie vuelve a la línea de fecha.</p>
+        </div>
+      </div>
+    </div>
+    <div class="keep-row">
+      <span class="keep-pill">Lectura y detalle</span>
+      <span class="keep-pill">Filtros y orden</span>
+      <span class="keep-pill">Valoración</span>
+      <span class="keep-pill">Swipe entre series</span>
+      <span class="keep-pill">Teclado [ ] y Esc</span>
+    </div>
+  </section>
+</main>
+</body>
+</html>

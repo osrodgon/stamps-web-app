@@ -27,7 +27,8 @@ Closed work, kept as a record. **Nothing here is needed to start a session**: `i
 - **`memory-bank/mockups/`** — removed on 2026-12-01, by decision of the user: the mockups were
   scaffolding for building a screen and every screen they described is built. They are still in the
   git history (`git log -- memory-bank/mockups/`) up to that date. The responsive set added for the
-  mobile plan was removed on 2026-12-22 when that plan closed. From now on a mockup lives only
-  while its screen is being built, and it is deleted when the step closes.
+  mobile plan was removed on 2026-12-22 when that plan closed, and obsolete DataDesk mockups were
+  removed on 2026-12-22. From now on a mockup lives only while its screen is being built, and it is
+  deleted when the step closes.
 - **`ai-sources-spike.json`** — the raw HTTP evidence of the A0 probe (42 KB). The findings that
   mattered are written in `ai-sources-spike.md`; the raw bodies were never versioned.

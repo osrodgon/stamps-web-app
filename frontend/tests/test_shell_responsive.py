@@ -27,6 +27,20 @@ class ShellPages:
     }
 
     @staticmethod
+    def scrim_hidden(view: StandardPage) -> None:
+        """The mounted scrim is transparent and ignores taps."""
+        assert view.drawer.scrim.visible is True
+        assert view.drawer.scrim.opacity == 0.0
+        assert view.drawer.scrim.ignore_interactions is True
+
+    @staticmethod
+    def scrim_shown(view: StandardPage) -> None:
+        """The mounted scrim is visible and catches taps."""
+        assert view.drawer.scrim.visible is True
+        assert view.drawer.scrim.opacity == 1.0
+        assert view.drawer.scrim.ignore_interactions is False
+
+    @staticmethod
     def page(kind: str, width: int, height: int = 800) -> MagicMock:
         page = MagicMock(spec=ft.Page)
         page.width = width
@@ -91,7 +105,7 @@ class TestPhoneShell:
         assert view.header.padding.left == 8
         assert view.drawer.width == 300
         assert view.drawer._narrow is True
-        assert view.drawer.scrim.visible is False
+        ShellPages.scrim_hidden(view)
         assert view.main.content.controls == [
             view.content_area,
             view.drawer.scrim,
@@ -147,7 +161,7 @@ class TestDesktopShell:
         assert view.header.padding.right == 10
         assert view.drawer.width == 300
         assert view.drawer._narrow is False
-        assert view.drawer.scrim.visible is False
+        ShellPages.scrim_hidden(view)
         assert view._crumbs.controls is view._crumbs._normal_controls
         separators = [
             control
@@ -179,7 +193,7 @@ class TestResize:
         assert view._crumbs.controls is view._crumbs._compact_controls
         assert len(view._crumbs.controls) == 2
         assert view.drawer._narrow is True
-        assert view.drawer.scrim.visible is False
+        ShellPages.scrim_hidden(view)
         page.update.assert_called_once()
 
         view.apply_viewport(768, 1024)
@@ -216,12 +230,12 @@ class TestDrawerOnNarrowScreens:
 
         await view.menu_clicked(MagicMock())
         assert view.drawer.is_open is True
-        assert view.drawer.scrim.visible is True
+        ShellPages.scrim_shown(view)
         page.update.assert_called()
 
         await view.menu_clicked(MagicMock())
         assert view.drawer.is_open is False
-        assert view.drawer.scrim.visible is False
+        ShellPages.scrim_hidden(view)
 
     async def test_scrim_click_closes_the_drawer(self) -> None:
         view, _ = ShellPages.build("series", 390, 844)
@@ -230,7 +244,7 @@ class TestDrawerOnNarrowScreens:
         view.drawer.scrim.on_click(MagicMock())
 
         assert view.drawer.is_open is False
-        assert view.drawer.scrim.visible is False
+        ShellPages.scrim_hidden(view)
 
     async def test_the_back_button_schedules_the_parent_navigation(self) -> None:
         view, page = ShellPages.build("series", 390, 844)
@@ -247,4 +261,4 @@ class TestDrawerOnNarrowScreens:
         await view.logout()
 
         assert view.drawer.is_open is False
-        assert view.drawer.scrim.visible is False
+        ShellPages.scrim_hidden(view)

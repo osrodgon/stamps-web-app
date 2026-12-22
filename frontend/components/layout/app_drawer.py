@@ -83,13 +83,21 @@ class AppDrawer(ft.Container):
         self.animate_size = ft.Animation(DRAWER_ANIMATION_DURATION, "decelerate")
 
         #: Scrim sibling placed behind the drawer in the page Stack.
+        #: It stays mounted (visible=True) and toggles opacity/ignore_interactions:
+        #: changing `visible` changes the Stack child list, recreates the drawer
+        #: element on mobile and cancels its slide animation (ED0, 2026-12-22).
         self.scrim = ft.Container(
             left=0,
             top=0,
             right=0,
             bottom=0,
             bgcolor=ft.Colors.with_opacity(0.42, ft.Colors.BLACK),
-            visible=False,
+            visible=True,
+            opacity=0.0,
+            ignore_interactions=True,
+            animate_opacity=ft.Animation(
+                DRAWER_ANIMATION_DURATION, "decelerate"
+            ),
             on_click=self._on_scrim_click,
         )
         self._narrow: bool = False
@@ -214,8 +222,14 @@ class AppDrawer(ft.Container):
             self.open()
 
     def _sync_scrim(self) -> None:
-        """Keep the scrim visible only while open on a narrow viewport."""
-        self.scrim.visible = self._narrow and self.is_open
+        """Fade the mounted scrim in/out without changing Stack children.
+
+        Keeping the scrim always visible preserves the drawer's identity in the
+        Stack so its offset animation runs on phones as well as desktop.
+        """
+        shown = self._narrow and self.is_open
+        self.scrim.opacity = 1.0 if shown else 0.0
+        self.scrim.ignore_interactions = not shown
 
     def _on_scrim_click(self, event: ft.ControlEvent) -> None:
         """Close the drawer when the scrim outside it is tapped."""

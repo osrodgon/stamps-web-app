@@ -8,6 +8,24 @@ from components.layout.app_drawer import AppDrawer
 from core.viewport import Viewport
 
 
+class DrawerChecks:
+    """Small assertions shared by the drawer tests."""
+
+    @staticmethod
+    def scrim_hidden(drawer: AppDrawer) -> None:
+        """The scrim stays mounted, transparent and non-interactive."""
+        assert drawer.scrim.visible is True
+        assert drawer.scrim.opacity == 0.0
+        assert drawer.scrim.ignore_interactions is True
+
+    @staticmethod
+    def scrim_shown(drawer: AppDrawer) -> None:
+        """The scrim is mounted, visible and catches taps."""
+        assert drawer.scrim.visible is True
+        assert drawer.scrim.opacity == 1.0
+        assert drawer.scrim.ignore_interactions is False
+
+
 class TestDrawerViewport:
     """Width and scrim follow the viewport class."""
 
@@ -15,14 +33,14 @@ class TestDrawerViewport:
         drawer = AppDrawer(viewport=Viewport.from_width(1440))
 
         assert drawer.width == 300
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
         assert drawer.is_open is False
 
     def test_phone_keeps_300_when_it_fits(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(390))
 
         assert drawer.width == 300
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
 
     def test_narrow_phone_reserves_56_px(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(320))
@@ -41,11 +59,11 @@ class TestDrawerViewport:
 
         drawer.apply_viewport(Viewport.from_width(320))
         assert drawer.width == 264
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
 
         drawer.apply_viewport(Viewport.from_width(1440))
         assert drawer.width == 300
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
 
     def test_opening_on_a_phone_shows_the_scrim(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(390))
@@ -54,7 +72,7 @@ class TestDrawerViewport:
 
         assert drawer.is_open is True
         assert drawer.offset.x == 0
-        assert drawer.scrim.visible is True
+        DrawerChecks.scrim_shown(drawer)
 
     def test_tablet_opens_without_a_scrim(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(768))
@@ -62,7 +80,7 @@ class TestDrawerViewport:
         drawer.open()
 
         assert drawer.is_open is True
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
 
     def test_closing_hides_the_scrim(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(390))
@@ -72,7 +90,17 @@ class TestDrawerViewport:
 
         assert drawer.is_open is False
         assert drawer.offset.x == -1
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
+
+    def test_the_scrim_stays_mounted_while_opening_and_closing(self) -> None:
+        """Keeping the Stack child in place preserves the drawer slide animation."""
+        drawer = AppDrawer(viewport=Viewport.from_width(390))
+
+        drawer.open()
+        DrawerChecks.scrim_shown(drawer)
+
+        drawer.close()
+        DrawerChecks.scrim_hidden(drawer)
 
     def test_toggle_opens_and_closes(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(390))
@@ -89,7 +117,7 @@ class TestDrawerViewport:
         drawer.scrim.on_click(MagicMock())
 
         assert drawer.is_open is False
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
 
     def test_resizing_to_desktop_hides_the_scrim(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(390))
@@ -97,7 +125,7 @@ class TestDrawerViewport:
 
         drawer.apply_viewport(Viewport.from_width(768))
 
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
 
 
 class TestDrawerCallbacks:
@@ -129,7 +157,7 @@ class TestDrawerCallbacks:
 
         assert called == [event]
         assert drawer.is_open is False
-        assert drawer.scrim.visible is False
+        DrawerChecks.scrim_hidden(drawer)
 
     def test_no_argument_handler_is_called(self) -> None:
         called: list[bool] = []
