@@ -37,6 +37,7 @@ class MenuSection(ft.Container):
         self._divider: ft.Container = ft.Container(
             height=1,
             bgcolor=ft.Colors.BLACK_12,
+            margin=ft.Margin.symmetric(vertical=6),
             visible=divider,
         )
         self._label: ft.Container = ft.Container(
@@ -45,7 +46,7 @@ class MenuSection(ft.Container):
                 size=FONT_SIZE_XS,
                 color=GREY_700,
             ),
-            padding=ft.Padding.only(left=16, right=16, top=12, bottom=4),
+            padding=ft.Padding.only(left=16, right=16, top=14, bottom=4),
         )
         self._column: ft.Column = ft.Column(
             controls=[],

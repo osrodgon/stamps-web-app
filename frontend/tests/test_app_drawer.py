@@ -27,6 +27,13 @@ class DrawerChecks:
         assert drawer.scrim.opacity == 1.0
         assert drawer.scrim.ignore_interactions is False
 
+    @staticmethod
+    def scrim_click_catcher(drawer: AppDrawer) -> None:
+        """On wide viewports the open scrim is transparent but catches clicks."""
+        assert drawer.scrim.visible is True
+        assert drawer.scrim.opacity == 0.0
+        assert drawer.scrim.ignore_interactions is False
+
 
 class TestDrawerViewport:
     """Width and scrim follow the viewport class."""
@@ -37,6 +44,12 @@ class TestDrawerViewport:
         assert drawer.width == 300
         DrawerChecks.scrim_hidden(drawer)
         assert drawer.is_open is False
+
+    def test_profile_header_has_a_bottom_hairline_above_mode(self) -> None:
+        drawer = AppDrawer(viewport=Viewport.from_width(390))
+
+        assert drawer.profile_header.border.bottom.width == 1
+        assert drawer.profile_header.border.bottom.color == "#e0e0e0"
 
     def test_phone_keeps_300_when_it_fits(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(390))
@@ -76,12 +89,32 @@ class TestDrawerViewport:
         assert drawer.offset.x == 0
         DrawerChecks.scrim_shown(drawer)
 
-    def test_tablet_opens_without_a_scrim(self) -> None:
+    def test_tablet_opens_without_a_dimming_scrim(self) -> None:
         drawer = AppDrawer(viewport=Viewport.from_width(768))
 
         drawer.open()
 
         assert drawer.is_open is True
+        DrawerChecks.scrim_click_catcher(drawer)
+
+    def test_tablet_open_scrim_still_catches_outside_clicks(self) -> None:
+        drawer = AppDrawer(viewport=Viewport.from_width(768))
+        drawer.open()
+
+        DrawerChecks.scrim_click_catcher(drawer)
+        drawer.scrim.on_click(MagicMock())
+
+        assert drawer.is_open is False
+        DrawerChecks.scrim_hidden(drawer)
+
+    def test_desktop_open_scrim_still_catches_outside_clicks(self) -> None:
+        drawer = AppDrawer(viewport=Viewport.from_width(1440))
+        drawer.open()
+
+        DrawerChecks.scrim_click_catcher(drawer)
+        drawer.scrim.on_click(MagicMock())
+
+        assert drawer.is_open is False
         DrawerChecks.scrim_hidden(drawer)
 
     def test_closing_hides_the_scrim(self) -> None:
@@ -127,7 +160,7 @@ class TestDrawerViewport:
 
         drawer.apply_viewport(Viewport.from_width(768))
 
-        DrawerChecks.scrim_hidden(drawer)
+        DrawerChecks.scrim_click_catcher(drawer)
 
 
 class TestDrawerCallbacks:

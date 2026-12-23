@@ -5,6 +5,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import flet as ft
 import pytest
 
+from components.colors import (
+    DARK_BLUE_GREY,
+    DRAWER_MODE_ACTIVE_BG,
+    DRAWER_MODE_ACTIVE_INK,
+    DRAWER_MODE_BORDER,
+    SKY_BLUE,
+)
 from components.constants import TOUCH_TARGET
 from components.layout.menu_toggle import MenuToggle
 from core.edit_mode import EditMode
@@ -78,6 +85,32 @@ class TestModeSwitchDefaults:
         assert view.mode_card.controls_list[0] is view.mode_toggle
         assert view._mode_explanation.value == _("settings.edit_mode_explanation")
         assert view._mode_hint.value == _("settings.edit_mode_reset_hint")
+
+    def test_the_drawer_mode_tile_uses_the_mock_colours_and_lines(self) -> None:
+        view = SettingsPage(ModePages.page())
+        toggle = view.drawer_mode_toggle
+        icon_box = toggle._row.controls[0]
+
+        assert toggle.bgcolor == ft.Colors.WHITE
+        assert toggle.label_text.color == DARK_BLUE_GREY
+        assert toggle.border.top.color == DRAWER_MODE_BORDER
+        assert toggle.border.bottom.color == DRAWER_MODE_BORDER
+        assert toggle.padding.top == 12
+        assert toggle.padding.bottom == 14
+        assert icon_box.width == MenuToggle.ICON_SIZE
+        assert icon_box.content.icon == ft.Icons.EDIT
+        assert icon_box.content.color == SKY_BLUE
+        assert icon_box.content.size == MenuToggle.ICON_GLYPH_SIZE
+        assert view.mode_toggle.bgcolor is None
+
+        view.apply_edit_mode(True)
+        assert toggle.bgcolor == DRAWER_MODE_ACTIVE_BG
+        assert toggle.label_text.color == DRAWER_MODE_ACTIVE_INK
+        assert view.mode_toggle.bgcolor is None
+
+        view.apply_edit_mode(False)
+        assert toggle.bgcolor == ft.Colors.WHITE
+        assert toggle.label_text.color == DARK_BLUE_GREY
 
     @pytest.mark.asyncio
     async def test_a_page_opens_with_the_current_mode_already_on(self) -> None:

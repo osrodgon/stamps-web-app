@@ -8,6 +8,11 @@ from core.urls import URLs
 from core.translations import _
 from components.buttons.alert_button import AlertButton
 from components.buttons.default_button import DefaultButton
+from components.colors import (
+    DRAWER_MODE_ACTIVE_BG,
+    DRAWER_MODE_ACTIVE_INK,
+    DRAWER_MODE_BORDER,
+)
 from components.constants import (
     CARD_BORDER_RADIUS,
     HEADER_HEIGHT,
@@ -223,6 +228,14 @@ class StandardPage(ft.View, BaseUI):
             on_change=self._schedule_edit_mode_change,
             caption=self._edit_mode_caption(EditMode.is_editing),
             icon=ft.Icons.EDIT,
+            bgcolor=ft.Colors.WHITE,
+            active_bgcolor=DRAWER_MODE_ACTIVE_BG,
+            active_label_color=DRAWER_MODE_ACTIVE_INK,
+            border=ft.Border.only(
+                top=ft.BorderSide(1, DRAWER_MODE_BORDER),
+                bottom=ft.BorderSide(1, DRAWER_MODE_BORDER),
+            ),
+            padding=ft.Padding.only(left=16, right=16, top=12, bottom=14),
         )
         return MenuSection(
             _("menu.mode"),

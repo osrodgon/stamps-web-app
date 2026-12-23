@@ -1,9 +1,10 @@
 # Edit and view mode — safe browsing by default, editing on demand
 
-Drafted 2026-12-22. Status: **ED0–ED5 done 2026-12-23; ED6–ED7
-planned**. Mockup in `mockups/edit-view-mode.html` (+ `edit-view-mode.png`).
-Coordinate with `user-settings-plan.md` (drawer entries, Settings/Profile
-screens, and the `config_api` preference store).
+Drafted 2026-12-22. Status: **ED0–ED5 done 2026-12-23; ED6 skipped by
+decision 2026-12-23; ED7 done and archived 2026-12-23**. The mockup was removed
+at close-out (git history keeps it). Coordinate with `user-settings-plan.md`
+(drawer entries, Settings/Profile screens, and the `config_api` preference
+store).
 
 ## 1. Why
 
@@ -206,8 +207,8 @@ deleted (with its PNG) when ED7 closes, by the house mockup rule.
 | ED3 | Mode toggle in drawer and Settings — **done 2026-12-22** | ED1, ED2 | S/M | Drawer toggle and Settings card switch view/edit; active page repaints in place; touch targets and i18n keys |
 | ED4 | Gate collections overview and series list — **done 2026-12-23** | ED3 | M | View mode hides create/rename/delete, add stamps and remove-series actions; list stays readable; handlers guarded |
 | ED5 | Gate series detail, copy cards and valuation — **done 2026-12-23** | ED3 | M | View mode hides remove-series, add/edit/remove copy; reading, filters, valuation, arrows, swipe and keyboard remain |
-| ED6 | Gate admin `/stamps` and write guards | ED3 | S/M | Admin edit actions hidden in view mode (unless removed beforehand); all write handlers defensively no-op |
-| ED7 | Close-out: browser pass, tests, docs, cleanup | ED0–ED6 | S | Both modes verified on phone/tablet/desktop and both languages; plan archived; mockups removed |
+| ED6 | Gate admin `/stamps` and write guards — **skipped 2026-12-23** | ED3 | S/M | By decision: no admin frontend work; `/stamps` and DataDesk stay unchanged |
+| ED7 | Close-out: browser pass, tests, docs, cleanup — **done 2026-12-23** | ED0–ED6 | S | Both modes verified on phone/tablet/desktop and both languages; plan archived; mockups removed |
 
 ### ED0 — Investigate the missing mobile drawer animation
 
@@ -422,7 +423,14 @@ animation on mobile, and determine the cheapest reliable fix.
   passed**. Chromium checked detail at 1440 and 390 in view and edit mode:
   controls hide and return without console errors.
 
-### ED6 — Gate admin `/stamps` and write guards
+### ED6 — Gate admin `/stamps` and write guards (skipped 2026-12-23)
+
+**Skipped by user decision (2026-12-23):** no work is done for the admin
+frontend. The Flet `/stamps` screen keeps its current behaviour; DataDesk stays
+outside the edit/view toggle. Collection and stamp screens already carry their
+own write guards (ED4–ED5).
+
+Original plan bullets, kept for the record:
 
 - `StampsManagerPage` / `IssueTableApp.apply_edit_mode`: hide add-issue and
   per-row add/edit/delete actions in view mode; collection screens already
@@ -443,24 +451,46 @@ animation on mobile, and determine the cheapest reliable fix.
   archive this plan as `archive/edit-view-mode-plan.md`, update `index.md` and
   `archive/README.md`, and delete `mockups/edit-view-mode.*`.
 
+#### ED7 close-out — 2026-12-23
+
+- **Browser matrix:** collections overview, series list, series detail,
+  valuation and Settings loaded at **390×844, 768×1024, 1024×768 and 1440×900**
+  in **English and Spanish** (40 screen/viewport/language combinations) with
+  mocked data and **zero console/page errors**. Toggling edit mode from Settings
+  persisted (`flutter.stamps_app.edit_mode` true after reload) in both languages
+  at 390 and 1440; the drawer switch toggled in both languages, kept the drawer
+  open and the outside click closed it on desktop (transparent scrim) and phone
+  (dimmed scrim). Detail keyboard `[`/`]` and touch swipe produced no errors;
+  valuation stayed read-only. The ED0 slow-motion probe captured a mid-slide
+  frame showing the drawer partially open and the scrim fading in, confirming
+  the mounted-scrim animation still works.
+- **Suite:** frontend **1.621 passed** (backend untouched at 2.335).
+- **No dead menu entries:** Profile and Settings route tests remain green and
+  both open their shells; logout confirmation unchanged.
+- **Cleanup:** plan moved to `archive/edit-view-mode-plan.md`; `index.md`,
+  `archive/README.md`, `progress.md`, `activeContext.md`, `TODO.md` and
+  `archive/progress-log.md` updated; `mockups/edit-view-mode.html` and
+  `mockups/edit-view-mode.png` deleted. ED6 skipped by decision (admin `/stamps`
+  and DataDesk untouched).
+
 ## 8. Acceptance — the plan as a whole
 
-- [ ] Fresh install/logout starts in **view mode**: no add, edit, delete, bin or
+- [x] Fresh install/logout starts in **view mode**: no add, edit, delete, bin or
       form control on any collection screen, while reading and navigation work.
-- [ ] Turning **Edit mode** on from the drawer (or Settings) reveals today's
+- [x] Turning **Edit mode** on from the drawer (or Settings) reveals today's
       editing controls and all existing dialogs/actions work; turning it off
       hides them again without a route rebuild or lost filters/scroll.
-- [ ] The toggle is in the drawer's `MODE` section and in Settings' `MODE` card,
+- [x] The toggle is in the drawer's `MODE` section and in Settings' `MODE` card,
       both reflect the same state, both are 44 px touch targets on mobile, and a
       reload keeps the chosen mode while logout resets it to view.
-- [ ] Write handlers are defensive in view mode; no dialog opens and no API
+- [x] Write handlers are defensive in view mode; no dialog opens and no API
       write is attempted.
-- [ ] Menu sections/entries are data-driven; a new entry or settings card can be
+- [x] Menu sections/entries are data-driven; a new entry or settings card can be
       added without editing each page; future `Profile`/`Settings` entries from
       `user-settings-plan.md` fit the same shell.
-- [ ] ED0 has a recorded outcome for the mobile drawer animation (fixed or
+- [x] ED0 has a recorded outcome for the mobile drawer animation (fixed or
       documented fallback).
-- [ ] Frontend suite green; both languages; mockups deleted at close-out.
+- [x] Frontend suite green; both languages; mockups deleted at close-out.
 
 ## 9. Out of scope
 

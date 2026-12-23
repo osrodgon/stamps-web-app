@@ -102,6 +102,14 @@ BG_GRADIENT_END: str = "#e2e8f0"
 #: Subtle grey (#f1f5f9) - used for alternating table row backgrounds.
 BG_ALT: str = "#f1f5f9"
 
+# --- Drawer mode tile ---
+#: Hairline above and below the drawer's mode tile.
+DRAWER_MODE_BORDER: str = "#e0e0e0"
+#: Tint of the drawer's mode tile while editing is enabled.
+DRAWER_MODE_ACTIVE_BG: str = "#f4f9fe"
+#: Label ink of the drawer's mode tile while editing is enabled.
+DRAWER_MODE_ACTIVE_INK: str = "#24558a"
+
 # --- Table Colors ---
 
 #: Dark navy (#232F3E) - used for table header background.

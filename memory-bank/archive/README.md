@@ -20,6 +20,7 @@ Closed work, kept as a record. **Nothing here is needed to start a session**: `i
 | `stamp-transfer-plan.md` | T1–T6: moving or copying stamps between series in DataDesk, by listing the source's stamps. | Closed 2026-12-04; the mockups went with it. |
 | `collection-screens-checklist.md` | The tick list used to walk that plan, screen by screen. | Closed; useful to see what was checked and when. |
 | `mobile-plan.md` | M0–M11: responsive mobile/tablet support across the collection frontend, auth, 404, dialogs and touch polish. | Closed 2026-12-22; its responsive mockups were removed with it. |
+| `edit-view-mode-plan.md` | ED0–ED7: view mode by default, the EditMode toggle, screen gating and drawer polish. | Closed 2026-12-23; ED6 (admin `/stamps`) skipped by decision; mockup removed. |
 | `release-2026.11.27.md` / `-notes.md` | Checklist and body of the 2026-11-27 release. | The release is out; the notes are the summary of what it carried. |
 
 ## Two things that are gone for good
@@ -29,6 +30,6 @@ Closed work, kept as a record. **Nothing here is needed to start a session**: `i
   git history (`git log -- memory-bank/mockups/`) up to that date. The responsive set added for the
   mobile plan was removed on 2026-12-22 when that plan closed, and obsolete DataDesk mockups were
   removed on 2026-12-22. From now on a mockup lives only while its screen is being built, and it is
-  deleted when the step closes.
+  deleted when the step closes (the edit/view mode mockup went on 2026-12-23).
 - **`ai-sources-spike.json`** — the raw HTTP evidence of the A0 probe (42 KB). The findings that
   mattered are written in `ai-sources-spike.md`; the raw bodies were never versioned.
