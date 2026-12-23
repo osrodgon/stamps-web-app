@@ -500,6 +500,15 @@ class CollectionCard(ft.Container):
         if self._on_delete is not None:
             self._on_delete(self._data)
 
+    def apply_edit_mode(self, editing: bool) -> None:
+        """Show or hide the rename/delete actions without rebuilding the card.
+
+        Args:
+            editing: whether edit mode is on.
+        """
+        for action in self._actions:
+            action.visible = bool(editing)
+
     @staticmethod
     def _percentage_text(stamps: int, total: int) -> str:
         """`64%`, or `—` when there is nothing to complete."""

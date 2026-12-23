@@ -757,3 +757,74 @@ class TestResponsiveCard:
         assert card._quantity.value == "7"
         assert card._copy_box.height is None
         assert card._plate.width == 176
+
+
+class TestEditMode:
+    """The card hides its copy actions in view mode and guards its handlers."""
+
+    @staticmethod
+    def copy_icons(card: CollectionStampCard) -> list:
+        return [
+            control
+            for control in Texts.walk(card._copy_box)
+            if isinstance(control, ft.IconButton)
+        ]
+
+    def test_view_mode_hides_edit_and_delete_but_keeps_the_values(self) -> None:
+        card = Cards.build(Cards.ITEM)
+
+        card.apply_edit_mode(False)
+
+        assert self.copy_icons(card) == []
+        assert "Mint" in Texts.of(card._copy_box)
+        assert "Album 1" in Texts.of(card._copy_box)
+
+        card.apply_edit_mode(True)
+        assert [icon.icon for icon in self.copy_icons(card)] == [
+            ft.Icons.EDIT,
+            ft.Icons.DELETE,
+        ]
+
+    def test_view_mode_hides_add_my_copy_for_an_unowned_stamp(self) -> None:
+        card = Cards.build()
+
+        card.apply_edit_mode(False)
+        assert self.copy_icons(card) == []
+        assert _("collections.no_copy") in Texts.of(card._copy_box)
+
+        card.apply_edit_mode(True)
+        assert [icon.icon for icon in self.copy_icons(card)] == [ft.Icons.ADD]
+
+    def test_entering_view_closes_an_open_form(self) -> None:
+        card = Cards.build(Cards.ITEM)
+        card._start_edit(None)
+        assert card.editing is True
+
+        card.apply_edit_mode(False)
+
+        assert card.editing is False
+        assert self.copy_icons(card) == []
+        assert "Mint" in Texts.of(card._copy_box)
+
+    async def test_view_mode_guards_the_handlers(self) -> None:
+        on_save = AsyncMock(return_value=Cards.ITEM)
+        on_add = AsyncMock(return_value=Cards.ITEM)
+        on_remove = AsyncMock(return_value=True)
+        card = Cards.build(
+            Cards.ITEM,
+            on_save=on_save,
+            on_add=on_add,
+            on_remove=on_remove,
+        )
+        card.apply_edit_mode(False)
+
+        card._start_edit(None)
+        assert card.editing is False
+        card._confirm_remove(None)
+        assert card._page.overlay == []
+        await card._save(None)
+        await card._add(None)
+
+        on_save.assert_not_awaited()
+        on_add.assert_not_awaited()
+        on_remove.assert_not_awaited()

@@ -43,6 +43,7 @@ from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
 from core.dialogs import Dialogs
+from core.edit_mode import EditMode
 from core.routing import RouteResolver
 from components.table.column_def import fmt_currency, fmt_number
 from components.table.issue_detail.issue_header_section import IssueHeaderSection
@@ -246,7 +247,18 @@ class CollectionIssuePage(StandardPage):
             expand=True,
         )
         self._apply_action_sizes(self.viewport)
+        self._apply_edit_mode_controls(EditMode.is_editing)
         page.run_task(self.read_prefs)
+
+    def on_edit_mode_changed(self, editing: bool) -> None:
+        """Show or hide the detail's editing actions in place."""
+        self._apply_edit_mode_controls(editing)
+
+    def _apply_edit_mode_controls(self, editing: bool) -> None:
+        """Apply the mode to the remove-series bin and every stamp card."""
+        self._remove_button.visible = editing
+        for card in self._cards:
+            card.apply_edit_mode(editing)
 
     def on_viewport_changed(self, viewport: Viewport) -> None:
         """Reflow the shell and the detail when the layout class changes.
@@ -565,6 +577,7 @@ class CollectionIssuePage(StandardPage):
             on_changed=self._refresh_summary,
             viewport=self.viewport,
         )
+        card.apply_edit_mode(EditMode.is_editing)
         card.col = {
             ft.ResponsiveRowBreakpoint.XS: 12,
             ft.ResponsiveRowBreakpoint.LG: 6,
@@ -771,7 +784,7 @@ class CollectionIssuePage(StandardPage):
 
     def _ask_remove_series(self, event: ft.ControlEvent = None) -> None:
         """Ask once before the series leaves the collection."""
-        if self._item_service is None:
+        if not EditMode.is_editing or self._item_service is None:
             return
         RemoveSeriesDialog(
             self.main_page,
@@ -812,7 +825,7 @@ class CollectionIssuePage(StandardPage):
         self, stamp: dict, item_id: int, payload: dict
     ) -> Optional[dict]:
         """Save the six fields and return what the API wrote."""
-        if self._item_service is None:
+        if not EditMode.is_editing or self._item_service is None:
             return None
         response = await self._item_service.update_item(item_id, payload)
 
@@ -828,7 +841,7 @@ class CollectionIssuePage(StandardPage):
 
     async def _add_item(self, stamp: dict) -> Optional[dict]:
         """Add the user's copy of one stamp."""
-        if self._item_service is None:
+        if not EditMode.is_editing or self._item_service is None:
             return None
         response = await self._item_service.add_item(
             self._collection_id, int(stamp.get("id") or 0)
@@ -855,7 +868,7 @@ class CollectionIssuePage(StandardPage):
 
     async def _remove_item(self, item_id: int) -> bool:
         """Remove the copy; True when the API deleted it."""
-        if self._item_service is None:
+        if not EditMode.is_editing or self._item_service is None:
             return False
         response = await self._item_service.delete_item(item_id)
 

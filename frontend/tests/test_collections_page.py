@@ -13,6 +13,7 @@ import pytest
 from components.constants import FONT_FAMILY_SMALL_CAPS
 from components.templates.standard_page import StandardPage
 from core.collection_names import CollectionNames
+from core.edit_mode import EditMode
 from core.translations import _
 from pages.collection.collections_page import CollectionsPage
 
@@ -104,6 +105,7 @@ class TestRememberedNames(PageTest):
         assert CollectionNames.get(7) == "Test"
 
     def test_deleting_forgets_the_name(self, view):
+        EditMode.is_editing = True
         CollectionNames.remember(7, "Test")
 
         view._handle_delete({"id": 7, "name": "Test"})
@@ -172,9 +174,127 @@ class TestOpenCollection(PageTest):
         page.push_route.assert_awaited_once_with("/collections/5")
 
 
+class TestEditMode(PageTest):
+    """View mode hides the overview's editors; edit mode restores them in place."""
+
+    @staticmethod
+    def render(view: CollectionsPage, mocker) -> None:
+        mocker.patch(
+            "pages.collection.collections_page._",
+            side_effect=lambda key, **values: key,
+        )
+        view._collections = [PageTest.row()]
+        with patch(
+            "components.collection.collection_card.os.path.exists", return_value=True
+        ):
+            view._render()
+
+    def test_view_mode_hides_the_header_add_empty_action_and_card_actions(
+        self, view, mocker
+    ) -> None:
+        self.render(view, mocker)
+
+        assert view._add_button.visible is False
+        assert view._empty_action.visible is False
+        card = view._grid.controls[0]
+        assert card._actions
+        assert all(action.visible is False for action in card._actions)
+        assert card.on_click is not None
+
+    def test_the_empty_state_has_no_action_in_view_mode(self, view, mocker) -> None:
+        mocker.patch(
+            "pages.collection.collections_page._",
+            side_effect=lambda key, **values: key,
+        )
+        view._collections = []
+
+        view._render()
+
+        assert view._empty.visible is True
+        assert view._empty_action.visible is False
+
+    def test_edit_mode_restores_the_controls_in_place(self, view, page, mocker) -> None:
+        self.render(view, mocker)
+        card = view._grid.controls[0]
+        page.update.reset_mock()
+
+        view.apply_edit_mode(True)
+
+        assert view._add_button.visible is True
+        assert view._empty_action.visible is True
+        assert all(action.visible is True for action in card._actions)
+        assert view._grid.controls == [card]
+        page.update.assert_called_once()
+
+        view.apply_edit_mode(False)
+
+        assert view._add_button.visible is False
+        assert view._empty_action.visible is False
+        assert all(action.visible is False for action in card._actions)
+        assert view._grid.controls == [card]
+
+    def test_edit_mode_shows_the_empty_action(self, view, mocker) -> None:
+        mocker.patch(
+            "pages.collection.collections_page._",
+            side_effect=lambda key, **values: key,
+        )
+        view._collections = []
+        view._render()
+
+        view.apply_edit_mode(True)
+
+        assert view._empty_action.visible is True
+        view.apply_edit_mode(False)
+        assert view._empty_action.visible is False
+
+    def test_card_click_still_opens_in_view_mode(self, view, page, mocker) -> None:
+        self.render(view, mocker)
+        page.run_task.reset_mock()
+
+        view._grid.controls[0].on_click(None)
+
+        page.run_task.assert_called_once_with(view._push_collection, 1)
+
+    def test_view_mode_guards_new_rename_and_delete(self, view, mocker) -> None:
+        form = mocker.patch(
+            "pages.collection.collections_page.CollectionForm"
+        )
+        delete = mocker.patch(
+            "pages.collection.collections_page.CollectionDeleteDialog"
+        )
+        CollectionNames.remember(7, "Test")
+        row = {"id": 7, "name": "Test"}
+
+        view._handle_new(MagicMock())
+        view._handle_rename(row)
+        view._handle_delete(row)
+
+        form.assert_not_called()
+        delete.assert_not_called()
+        assert CollectionNames.get(7) == "Test"
+
+    def test_edit_mode_guards_allow_the_dialogs(self, view, mocker) -> None:
+        EditMode.is_editing = True
+        form = mocker.patch(
+            "pages.collection.collections_page.CollectionForm"
+        )
+        delete = mocker.patch(
+            "pages.collection.collections_page.CollectionDeleteDialog"
+        )
+        row = {"id": 7, "name": "Test"}
+
+        view._handle_new(MagicMock())
+        view._handle_rename(row)
+        view._handle_delete(row)
+
+        assert form.call_count == 2
+        form.return_value.show.assert_called()
+        delete.assert_called_once()
+        delete.return_value.show.assert_called_once()
+
+
 class TestResponsive:
     """The overview keeps its responsive grid and scales each card."""
-
     @staticmethod
     def build(width: int, height: int = 800) -> tuple[CollectionsPage, MagicMock]:
         page = MagicMock(spec=ft.Page)

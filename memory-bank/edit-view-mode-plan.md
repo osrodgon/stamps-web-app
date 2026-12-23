@@ -1,6 +1,6 @@
 # Edit and view mode — safe browsing by default, editing on demand
 
-Drafted 2026-12-22. Status: **ED0–ED3 done 2026-12-22; ED4–ED7
+Drafted 2026-12-22. Status: **ED0–ED5 done 2026-12-23; ED6–ED7
 planned**. Mockup in `mockups/edit-view-mode.html` (+ `edit-view-mode.png`).
 Coordinate with `user-settings-plan.md` (drawer entries, Settings/Profile
 screens, and the `config_api` preference store).
@@ -204,8 +204,8 @@ deleted (with its PNG) when ED7 closes, by the house mockup rule.
 | ED1 | Extensible menu shell + Settings hub skeleton — **done 2026-12-22** | ED0 (D7) | M | Drawer uses MenuSection/MenuItem/MenuToggle via `StandardPage.build_drawer`; Settings/Profile routes and section/card primitives exist; future entries fit |
 | ED2 | Edit-mode state, storage and startup load — **done 2026-12-22** | — | S | `EditMode` default view, persists across reload, resets on logout, available before first paint; `StandardPage.apply_edit_mode` hook |
 | ED3 | Mode toggle in drawer and Settings — **done 2026-12-22** | ED1, ED2 | S/M | Drawer toggle and Settings card switch view/edit; active page repaints in place; touch targets and i18n keys |
-| ED4 | Gate collections overview and series list | ED3 | M | View mode hides create/rename/delete, add stamps and remove-series actions; list stays readable; handlers guarded |
-| ED5 | Gate series detail, copy cards and valuation | ED3 | M | View mode hides remove-series, add/edit/remove copy; reading, filters, valuation, arrows, swipe and keyboard remain |
+| ED4 | Gate collections overview and series list — **done 2026-12-23** | ED3 | M | View mode hides create/rename/delete, add stamps and remove-series actions; list stays readable; handlers guarded |
+| ED5 | Gate series detail, copy cards and valuation — **done 2026-12-23** | ED3 | M | View mode hides remove-series, add/edit/remove copy; reading, filters, valuation, arrows, swipe and keyboard remain |
 | ED6 | Gate admin `/stamps` and write guards | ED3 | S/M | Admin edit actions hidden in view mode (unless removed beforehand); all write handlers defensively no-op |
 | ED7 | Close-out: browser pass, tests, docs, cleanup | ED0–ED6 | S | Both modes verified on phone/tablet/desktop and both languages; plan archived; mockups removed |
 
@@ -368,6 +368,28 @@ animation on mobile, and determine the cheapest reliable fix.
   toggling repaints in place without losing filters/rows; destructive callbacks
   do nothing in view mode.
 
+#### ED4 close-out — 2026-12-23
+
+- `CollectionsPage`: view mode hides the header add button, the empty-state
+  "New collection" action and each card's rename/delete icons; card click still
+  opens the collection. `apply_edit_mode(True)` restores them on the same card
+  objects. `_handle_new`, `_handle_rename` and `_handle_delete` no-op outside
+  edit mode. `CollectionCard.apply_edit_mode(editing)` toggles its action icons
+  without rebuilding.
+- `CollectionSeriesPage`: view mode hides the header add-stamps button, the
+  empty-state "Add your first stamp" action (respecting active filters) and row
+  bins; filters, sort, completion chips, years menu, valuation link, pagination,
+  incremental loading and row clicks stay usable. `apply_edit_mode(True)`
+  restores controls in place without losing rows/filters. `_open_add_dialog`
+  and `_ask_remove` are guarded. `IssueProgressCard.apply_edit_mode(editing)`
+  toggles its bin without rebuilding.
+- Tests: `TestEditMode` in `test_collections_page.py` and
+  `test_collection_series_page.py` (defaults, toggling in place, preserved
+  filters/rows, card/row opening, guards and dialogs), component mode tests in
+  `test_collection_card.py` and `test_issue_progress_card.py`. Frontend suite
+  **1.606 passed**. Chromium checked overview and series list at 1440 and 390 in
+  view and edit mode: controls hide and return without console errors.
+
 ### ED5 — Gate series detail, copy cards and valuation
 
 - `CollectionIssuePage.apply_edit_mode`: hide remove-series bin; hide copy
@@ -379,6 +401,26 @@ animation on mobile, and determine the cheapest reliable fix.
 - Tests: view mode hides all editors and leaves copy text/prices, swipe
   navigation, arrows, keyboard, dialogs-safe behavior; toggling restores edit
   controls in place.
+
+#### ED5 close-out — 2026-12-23
+
+- `CollectionIssuePage`: view mode hides the remove-series bin and guards
+  `_ask_remove_series`, `_save_item`, `_add_item` and `_remove_item`.
+  `apply_edit_mode(True)` restores the bin and card editors in place without
+  losing rows, swipe, arrows or keyboard; `_apply_edit_mode_controls` applies
+  the mode to newly rendered cards too.
+- `CollectionStampCard.apply_edit_mode(editing)` shows/hides the copy's add,
+  edit and remove actions and closes an open copy form when entering view mode.
+  In view mode owned copies keep their values and unowned stamps keep the
+  "no copy" text; handlers (`_start_edit`, `_save`, `_add`, `_confirm_remove`,
+  `__remove`) also no-op defensively. Valuation screens stay unchanged
+  (read-only).
+- Completed together with ED4 as the overview + series list + stamp detail
+  block. Tests: `TestEditMode` in `test_collection_issue_page.py` and
+  `test_collection_stamp_card.py` (hidden actions, values preserved, in-place
+  restore, closing open form, handler/write guards). Frontend suite **1.615
+  passed**. Chromium checked detail at 1440 and 390 in view and edit mode:
+  controls hide and return without console errors.
 
 ### ED6 — Gate admin `/stamps` and write guards
 

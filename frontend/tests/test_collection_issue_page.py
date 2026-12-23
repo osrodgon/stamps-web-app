@@ -14,6 +14,7 @@ import pytest
 
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
+from core.edit_mode import EditMode
 from core.translations import _
 from pages.collection.collection_issue_page import CollectionIssuePage
 
@@ -523,6 +524,7 @@ class TestRemoveSeries(PageTest):
         assert controls[3].tooltip == _("collections.catalogue_readonly")
 
     def test_the_bin_opens_the_shared_dialog(self, view, mocker):
+        EditMode.is_editing = True
         dialog = mocker.patch(
             "pages.collection.collection_issue_page.RemoveSeriesDialog"
         )
@@ -548,6 +550,10 @@ class TestRemoveSeries(PageTest):
 
 class TestWrites(PageTest):
     """The page maps the API's answers without inventing anything."""
+
+    @pytest.fixture(autouse=True)
+    def _edit_mode(self) -> None:
+        EditMode.is_editing = True
 
     async def test_a_save_returns_the_item(self, view):
         response = MagicMock()
@@ -586,6 +592,82 @@ class TestWrites(PageTest):
         view._item_service.delete_item = AsyncMock(return_value=response)
 
         assert await view._remove_item(4) is True
+
+class TestEditMode(PageTest):
+    """View mode hides the detail's editors; edit mode restores them in place."""
+
+    @staticmethod
+    def render(view: CollectionIssuePage) -> None:
+        with patch(
+            "components.collection.collection_stamp_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(Details.payload())
+
+    def test_view_mode_hides_the_bin_and_copy_actions(self, view) -> None:
+        self.render(view)
+
+        assert view._remove_button.visible is False
+        assert all(card._action_icons == [] for card in view._cards)
+        assert view._cards[0].item is not None
+        assert view._cards[1].item is None
+
+    def test_edit_mode_restores_controls_in_place(self, view, page) -> None:
+        self.render(view)
+        cards = list(view._cards)
+        page.update.reset_mock()
+
+        view.apply_edit_mode(True)
+
+        assert view._remove_button.visible is True
+        assert view._cards == cards
+        assert [icon.icon for icon in cards[0]._action_icons] == [
+            ft.Icons.EDIT,
+            ft.Icons.DELETE,
+        ]
+        assert [icon.icon for icon in cards[1]._action_icons] == [ft.Icons.ADD]
+        page.update.assert_called_once()
+
+        view.apply_edit_mode(False)
+
+        assert view._remove_button.visible is False
+        assert all(card._action_icons == [] for card in cards)
+        assert view._cards == cards
+
+    def test_entering_view_closes_an_open_copy_form(self, view) -> None:
+        self.render(view)
+        view.apply_edit_mode(True)
+        card = view._cards[0]
+        card._start_edit(None)
+        assert card.editing is True
+
+        view.apply_edit_mode(False)
+
+        assert card.editing is False
+        assert card._action_icons == []
+
+    def test_view_mode_guards_remove_series(self, view, mocker) -> None:
+        dialog = mocker.patch(
+            "pages.collection.collection_issue_page.RemoveSeriesDialog"
+        )
+
+        view._ask_remove_series(None)
+
+        dialog.assert_not_called()
+
+    async def test_view_mode_guards_every_write(self, view) -> None:
+        view._item_service.update_item = AsyncMock()
+        view._item_service.add_item = AsyncMock()
+        view._item_service.delete_item = AsyncMock()
+
+        assert await view._save_item({}, 4, {"quantity": 3}) is None
+        assert await view._add_item({"id": 11}) is None
+        assert await view._remove_item(4) is False
+
+        view._item_service.update_item.assert_not_awaited()
+        view._item_service.add_item.assert_not_awaited()
+        view._item_service.delete_item.assert_not_awaited()
+
 
 class TestBackToValuation(PageTest):
     """Opening a series from a valuation screen keeps the way back."""
@@ -845,6 +927,7 @@ class TestResponsiveLayout(MobilePageTest):
             return_value=False,
         ):
             view._render(Details.payload())
+        view.apply_edit_mode(True)
         card = view._cards[0]
         card._start_edit(None)
         card._quantity.value = "9"

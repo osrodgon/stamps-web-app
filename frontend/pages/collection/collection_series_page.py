@@ -52,6 +52,7 @@ from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
 from core.dialogs import Dialogs
+from core.edit_mode import EditMode
 from components.table.table_pagination import TablePagination
 from components.templates.standard_page import StandardPage
 from core.severity import Severity
@@ -372,7 +373,29 @@ class CollectionSeriesPage(StandardPage):
             expand=True,
         )
 
+        self._apply_edit_mode_controls(EditMode.is_editing)
         page.run_task(self.read_prefs)
+
+    def on_edit_mode_changed(self, editing: bool) -> None:
+        """Show or hide the series screen's editing actions in place."""
+        self._apply_edit_mode_controls(editing)
+
+    def _is_filtered(self) -> bool:
+        """Whether the active filters could hide the empty-collection action."""
+        return bool(
+            self._name_filter
+            or self._year_filter
+            or self._completion != "all"
+        )
+
+    def _apply_edit_mode_controls(self, editing: bool) -> None:
+        """Apply the mode to the header, empty state and every row."""
+        self._add_button.visible = editing
+        self._empty_action.visible = editing and not self._is_filtered()
+        for card in self._rows_column.controls:
+            apply = getattr(card, "apply_edit_mode", None)
+            if callable(apply):
+                apply(editing)
 
     def on_viewport_changed(self, viewport: Viewport) -> None:
         """Reflow the shell when the layout class changes.
@@ -932,13 +955,15 @@ class CollectionSeriesPage(StandardPage):
         and a frozen row cannot paint its hover. Appending already reuses the
         existing card objects, so the list still patches incrementally.
         """
-        return IssueProgressCard(
+        card = IssueProgressCard(
             row,
             self._lang,
             on_open=self._open_issue,
             on_remove=self._ask_remove,
             viewport=self.viewport,
         )
+        card.apply_edit_mode(EditMode.is_editing)
+        return card
 
     def _render(self, rows: list, append: bool = False) -> None:
         """Paint the rows, the empty state and the pager/load-more footer."""
@@ -956,11 +981,7 @@ class CollectionSeriesPage(StandardPage):
                 self._series_card(row) for row in rows
             ]
         self._rows_box.visible = bool(self._rows_data)
-        filtered = bool(
-            self._name_filter
-            or self._year_filter
-            or self._completion != "all"
-        )
+        filtered = self._is_filtered()
         self._empty_text.value = (
             _("collections.empty_series")
             if filtered
@@ -968,7 +989,7 @@ class CollectionSeriesPage(StandardPage):
         )
         #: "Add your first stamp" only makes sense when the collection is empty,
         #: not when the filters matched nothing.
-        self._empty_action.visible = not filtered
+        self._empty_action.visible = EditMode.is_editing and not filtered
         self._empty_text.visible = not self._rows_data
         self._empty_box.visible = not self._rows_data
         self._update_controls()
@@ -1155,7 +1176,7 @@ class CollectionSeriesPage(StandardPage):
 
     def _open_add_dialog(self, event: Optional[ft.ControlEvent] = None) -> None:
         """Open the catalogue and add stamps from there."""
-        if self._catalogue_service is None:
+        if not EditMode.is_editing or self._catalogue_service is None:
             return
 
         AddStampsDialog(
@@ -1177,7 +1198,7 @@ class CollectionSeriesPage(StandardPage):
 
     def _ask_remove(self, row: dict) -> None:
         """Ask once before the series leaves the collection."""
-        if self._item_service is None:
+        if not EditMode.is_editing or self._item_service is None:
             return
         RemoveSeriesDialog(
             self.main_page,
