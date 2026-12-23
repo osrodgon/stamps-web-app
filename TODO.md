@@ -8,13 +8,10 @@ item short and specific; add context or acceptance notes under it when useful.
 
 ## Frontend
 
-- [ ] **Edit mode / view mode toggle:** let users switch between an editing mode
-      and a view-only mode from the hamburger menu settings; the default must be
-      view mode (no editing). Plan: `memory-bank/edit-view-mode-plan.md` (ED0
-      drawer animation, ED1 menu/settings shell, ED2 EditMode state, ED3
-      drawer/Settings toggle, ED4 overview/series list gating and ED5 detail
-      gating done; ED6 next); mockup:
-      `memory-bank/mockups/edit-view-mode.html`.
+- [x] **Edit mode / view mode toggle (done 2026-12-23):** view mode is the default; the drawer
+      `MODE` section and Settings `MODE` card switch editing on demand, with collection and detail
+      editing controls gated and guarded. Plan archived at
+      `memory-bank/archive/edit-view-mode-plan.md`; mockup removed.
 - [ ] **Mobile loading feedback:** on mobile there is no clear indication that the
       app is working, so users cannot tell whether an action is in progress; add a
       visible loading indicator or busy state on mobile.

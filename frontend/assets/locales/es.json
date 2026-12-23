@@ -35,7 +35,7 @@
         "section_mode": "Modo",
         "edit_mode_label": "Modo edición",
         "edit_mode_view_caption": "Solo visualización. Las acciones de edición están ocultas.",
-        "edit_mode_edit_caption": "Edición activa. Puedes añadir, editar y borrar en las pantallas de colección.",
+        "edit_mode_edit_caption": "Añadir, editar y borrar.",
         "edit_mode_explanation": "En visualización puedes leer, filtrar, valorar y navegar, pero las acciones de edición no aparecen. Activa el modo edición cuando quieras añadir o modificar algo.",
         "edit_mode_reset_hint": "Predeterminado: visualización. Al cerrar sesión vuelve a visualización.",
         "edit_mode_enabled": "Modo edición activado",

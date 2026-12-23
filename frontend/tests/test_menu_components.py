@@ -142,10 +142,40 @@ class TestMenuToggle:
         toggle = MenuToggle("Edit mode", icon=ft.Icons.EDIT, bgcolor=ft.Colors.WHITE)
 
         assert toggle.bgcolor == ft.Colors.WHITE
-        assert any(
-            isinstance(control, ft.Icon) and control.icon == ft.Icons.EDIT
-            for control in toggle.content.controls
+        assert toggle._row.controls[0].content.icon == ft.Icons.EDIT
+
+    def test_state_colours_switch_with_the_value(self) -> None:
+        toggle = MenuToggle(
+            "Edit mode",
+            bgcolor=ft.Colors.WHITE,
+            active_bgcolor="#f4f9fe",
+            active_label_color="#24558a",
         )
+
+        assert toggle.bgcolor == ft.Colors.WHITE
+        assert toggle.label_text.color != "#24558a"
+
+        toggle.set_value(True)
+        assert toggle.bgcolor == "#f4f9fe"
+        assert toggle.label_text.color == "#24558a"
+
+        event = MagicMock()
+        event.control.value = False
+        toggle.switch.on_change(event)
+        assert toggle.bgcolor == ft.Colors.WHITE
+        assert toggle.label_text.color != "#24558a"
+
+    def test_the_caption_sits_below_the_row_with_the_icon_indent(self) -> None:
+        toggle = MenuToggle(
+            "Edit mode",
+            caption="View only",
+            icon=ft.Icons.EDIT,
+        )
+
+        assert toggle.content.controls == [toggle._row, toggle._caption_box]
+        assert toggle._caption_box.padding.left == MenuToggle.CAPTION_INDENT
+        assert toggle.label_text in toggle._row.controls
+        assert toggle.caption_text not in toggle._row.controls
 
     def test_set_caption_updates_text_visibility_and_height(self) -> None:
         toggle = MenuToggle("Edit mode", caption="View only")

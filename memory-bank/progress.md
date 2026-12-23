@@ -3,30 +3,13 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-23): **backend 2.335 · frontend 1.615**. The tree is uncommitted.
+Suites at the last run (2026-12-23): **backend 2.335 · frontend 1.621**. The tree is uncommitted.
 
 The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
 ---
 
 ## Pending
-
-### Edit and view mode
-
-- [ ] **View mode by default and edit toggle (planned 2026-12-22)**: plan
-      `edit-view-mode-plan.md` (ED0–ED7). **ED0 done**: mobile drawer animation fixed. **ED1 done**:
-      section-driven drawer (`MenuSection`/`MenuItem`/`MenuToggle`), `StandardPage.build_drawer`,
-      `/settings` and `/profile` shells with settings primitives. **ED2 done**: `EditMode` state and
-      `SharedPreferences` storage (`stamps_app.edit_mode`), loaded before the first route, reset on
-      logout, `StandardPage.apply_edit_mode` hook. **ED3 done**: MODE switch in drawer and Settings
-      MODE card, shared state, in-place repaint, notification and failed-save restore. **ED4 done**:
-      overview and series list hide create/rename/delete, add stamps, empty-state actions and row
-      bins in view mode; edit mode restores them in place; handlers guarded. **ED5 done**: series
-      detail hides remove-series and copy add/edit/remove actions, closes an open copy form on
-      entering view, guards writes/dialogs and keeps values, swipe, arrows and keyboard; valuation
-      stays read-only. Mockup `mockups/edit-view-mode.html`. View mode hides editing controls;
-      scalable menu/settings shell for future entries. ED6 (gate admin `/stamps` and write guards)
-      is next.
 
 ### Theme
 
@@ -161,6 +144,20 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Edit/view mode (ED0–ED7, 2026-12-22 → 2026-12-23)
+
+View mode by default with an edit toggle in the drawer's MODE section and Settings' MODE card.
+`EditMode`/`EditModeStorage` persists `stamps_app.edit_mode` (reset on logout, loaded before the
+first route); `StandardPage.set_edit_mode` repaints in place, keeps the drawer open, syncs both
+switches and notifies. Overview, series list and series detail hide/restore create, rename,
+delete, add, remove and copy actions with defensive write/dialog guards; valuation stays
+read-only. ED6 (admin `/stamps`) skipped by decision; DataDesk untouched. Drawer matches the mock
+(tile, hairlines, active tint, shorter caption) and closes on outside clicks on desktop and
+mobile. **Chromium matrix** at 390×844, 768×1024, 1024×768 and 1440×900 in English and Spanish
+(40 screen/viewport/language combinations) with zero console errors; ED0 slow-motion animation
+checked. Frontend **1.621 passed**. Plan archived: `archive/edit-view-mode-plan.md`; mockup
+removed.
 
 ### Swipe between series on touch detail (2026-12-22)
 

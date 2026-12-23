@@ -20,6 +20,7 @@ import flet as ft
 from settings import ORG_LOGO
 from core.translations import _
 from core.viewport import Breakpoints, Viewport
+from components.colors import DRAWER_MODE_BORDER
 from components.constants import DRAWER_ANIMATION_DURATION, DRAWER_WIDTH
 from components.layout.menu_item import MenuItem
 from components.layout.menu_section import MenuSection
@@ -123,6 +124,9 @@ class AppDrawer(ft.Container):
                 ], spacing=0)
             ]),
             bgcolor=ft.Colors.WHITE,
+            border=ft.Border.only(
+                bottom=ft.BorderSide(1, DRAWER_MODE_BORDER)
+            ),
             padding=ft.Border.only(top=20, bottom=20, left=10, right=10),
             alignment=ft.Alignment.CENTER
         )
@@ -273,11 +277,14 @@ class AppDrawer(ft.Container):
         """Fade the mounted scrim in/out without changing Stack children.
 
         Keeping the scrim always visible preserves the drawer's identity in the
-        Stack so its offset animation runs on phones as well as desktop.
+        Stack so its offset animation runs on phones as well as desktop. While
+        the drawer is open the scrim catches clicks outside it on every
+        viewport; only narrow screens dim it.
         """
-        shown = self._narrow and self.is_open
+        open_ = self.is_open
+        shown = self._narrow and open_
         self.scrim.opacity = 1.0 if shown else 0.0
-        self.scrim.ignore_interactions = not shown
+        self.scrim.ignore_interactions = not open_
 
     def _on_scrim_click(self, event: ft.ControlEvent) -> None:
         """Close the drawer when the scrim outside it is tapped."""

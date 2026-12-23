@@ -35,7 +35,7 @@
         "section_mode": "Mode",
         "edit_mode_label": "Edit mode",
         "edit_mode_view_caption": "View only. Editing actions are hidden.",
-        "edit_mode_edit_caption": "Editing is on. You can add, edit and delete on collection screens.",
+        "edit_mode_edit_caption": "Add, edit and delete.",
         "edit_mode_explanation": "In view mode you can read, filter, value and navigate, but editing actions are hidden. Turn on edit mode when you want to add or change something.",
         "edit_mode_reset_hint": "Default: view mode. Logging out returns to view mode.",
         "edit_mode_enabled": "Edit mode on",

@@ -1471,6 +1471,38 @@ reproduced in a throwaway database, then implemented; the checklist entry is D5b
 
 ## Completed
 
+### Edit/view mode — ED0–ED7 (2026-12-22 → 2026-12-23)
+
+View mode became the default and editing an opt-in toggle in the drawer's `MODE` section and
+Settings' `MODE` card.
+
+- **State:** `core/edit_mode.py` (`EditModeStorage`, `EditMode` with `load`/`set`/`reset`,
+  listeners and a replaceable storage adapter), key `stamps_app.edit_mode`; loaded in `main.main`
+  before the first route, reset on logout in `BaseUI._delete_user()`. `StandardPage` exposes
+  `apply_edit_mode`/`on_edit_mode_changed`.
+- **Menu/settings shell:** `MenuSection`, `MenuItem`, `MenuToggle`, section-driven `AppDrawer`
+  with `add_section`; `StandardPage.default_menu_sections()`/`build_drawer()`; `/settings` with
+  `SettingsSection`/`SettingsCard`/`SettingsRow` and `/profile` skeleton under `AccountPage`.
+- **Toggle:** drawer MODE tile and Settings MODE card share `EditMode`; `StandardPage.set_edit_mode`
+  persists, repaints in place, keeps the drawer open, syncs switches and shows an on/off
+  notification; failed saves restore the switches.
+- **Gating:** ED4–ED5 hide edit controls on the collections overview, series list and series
+  detail in view mode, close an open copy form when entering view, keep reading, filters, rows,
+  valuation, arrows, keyboard and swipe working, and guard all write/dialog handlers. ED6 (admin
+  `/stamps`) was skipped by user decision; DataDesk stayed untouched.
+- **Drawer polish:** `MenuToggle` and the MODE tile follow the mock (white tile with hairlines,
+  icon/switch aligned, indented caption, active `#f4f9fe` tint and `#24558a` label, profile-header
+  hairline, shorter active caption); the transparent scrim closes the drawer on an outside click
+  on desktop too and still dims/closes on phones. ED0 kept the mounted scrim so the slide
+  animation works on mobile.
+- **ED7 close-out:** Chromium matrix at 390×844, 768×1024, 1024×768 and 1440×900 in English and
+  Spanish over overview, series list, series detail, valuation and Settings (40 combinations,
+  zero console/page errors); Settings toggle persisted across reload in both languages; drawer
+  toggle/outside-click checked; ED0 slow-motion frame showed the drawer mid-slide with the scrim
+  fading. Frontend **1.621 passed**. Plan moved to `archive/edit-view-mode-plan.md`; mockup
+  deleted; `index.md`, `archive/README.md`, `activeContext.md`, `progress.md` and `TODO.md`
+  updated.
+
 ### Valuation split into two screens — V7–V9 (2026-12-04)
 
 The valuation card held the series and the stamps in one scroll. It was split into
