@@ -105,6 +105,29 @@ class TestConstruction(PageTest):
         assert action.on_click == view._open_add_dialog
         assert action.visible is False
 
+    def test_the_cards_use_a_responsive_three_two_one_grid(self, view) -> None:
+        assert isinstance(view._rows_column, ft.ResponsiveRow)
+        assert view._rows_column.spacing == 14
+        assert view._rows_column.run_spacing == 12
+        assert CollectionSeriesPage.CARD_COLUMNS == {
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 6,
+            "xl": 6,
+            "xxl": 4,
+        }
+
+    def test_rendered_cards_carry_the_grid_spans(self, view) -> None:
+        view._pagination.update_state = MagicMock()
+        with patch(
+            "components.collection.issue_progress_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render([self.row()])
+
+        assert view._rows_column.controls[0].col == CollectionSeriesPage.CARD_COLUMNS
+
     def test_the_years_menu_sits_beside_the_add_action(self, view) -> None:
         menu = view.header.right_area.controls[0]
 
@@ -579,6 +602,7 @@ class TestScroll(PageTest):
         assert rows.expand is True
         assert rows.padding.right == 0
         assert rows.scroll == ft.ScrollMode.AUTO
+        assert rows.build_controls_on_demand is False
         assert rows is column.controls[2]
 
     def test_the_states_live_inside_the_list(self, view) -> None:
@@ -1189,7 +1213,7 @@ class TestIncrementalSetup(MobilePageTest):
         page.height = 844
         page.route = (
             "/collections/7?name=Isabel&year=1975-1980&sort=name"
-            "&completion=open&loaded=40"
+            "&completion=open&loaded=40&scroll=420"
         )
         page.query = {}
         page.overlay = []
@@ -1205,6 +1229,7 @@ class TestIncrementalSetup(MobilePageTest):
         assert view._sort_key == "name"
         assert view._completion == "open"
         assert view._restore_loaded == 40
+        assert view._restore_scroll == 420
 
     def test_mobile_keyboard_brackets_do_not_page(self, view) -> None:
         view._total = 100
@@ -1492,11 +1517,49 @@ class TestIncrementalLoading(MobilePageTest):
         assert view._item_service.get_series.await_args.kwargs["page_size"] == 40
         assert view._page_number == 1
 
+    async def test_scroll_offset_is_restored_after_the_first_batch(self) -> None:
+        page = MagicMock(spec=ft.Page)
+        page.width = 390
+        page.height = 844
+        page.route = "/collections/7?loaded=40&scroll=420"
+        page.query = {}
+        page.overlay = []
+        page.run_task = MagicMock()
+        page.update = MagicMock()
+        page.push_route = AsyncMock()
+        view = CollectionSeriesPage(
+            page, 7, collection_service=MagicMock(), item_service=MagicMock()
+        )
+        view._item_service.get_series = AsyncMock(
+            return_value=self.response(["A", "B"], total=65, page_size=40)
+        )
+        view._rows_list.scroll_to = AsyncMock()
+
+        await view.load_series()
+
+        view._rows_list.scroll_to.assert_awaited_once_with(offset=420)
+        assert view._restore_scroll == 0
+        assert view._scroll_offset == 420.0
+
+    def test_scroll_offset_is_tracked_even_when_no_more_batches(self, view) -> None:
+        view._has_more = False
+        view.main_page.run_task.reset_mock()
+
+        view._on_scroll(
+            SimpleNamespace(
+                pixels=430, max_scroll_extent=1000, viewport_dimension=400
+            )
+        )
+
+        assert view._scroll_offset == 430.0
+        view.main_page.run_task.assert_not_called()
+
     async def test_pushed_detail_route_carries_filters_and_loaded_rows(self, view) -> None:
         view._name_filter = "Isabel"
         view._completion = "open"
         view._rows_data = [{"id": 1}, {"id": 2}, {"id": 3}]
         view._page_number = 2
+        view._scroll_offset = 640.0
 
         await view._push_issue(3)
 
@@ -1509,6 +1572,7 @@ class TestIncrementalLoading(MobilePageTest):
         assert state.name == "Isabel"
         assert state.completion == "open"
         assert state.loaded == 3
+        assert state.scroll == 640
         assert state.size == view._desktop_page_size
 
     async def test_resizing_switches_between_modes_and_reloads(self, view) -> None:
@@ -1528,18 +1592,18 @@ class TestIncrementalLoading(MobilePageTest):
 
 
 class TestPhoneFilters(MobilePageTest):
-    """Phones move the four filters into a sheet and keep only the chips."""
+    """Phones move every filter, including the pills, into the sheet."""
 
-    def test_phone_puts_the_four_controls_in_the_sheet(self, view) -> None:
+    def test_phone_puts_every_filter_in_the_sheet(self, view) -> None:
         assert view._sheet_form.controls == [
             view._name_field,
             view._from_year,
             view._to_year,
             view._sort,
+            view._chips,
         ]
         assert view._filters.controls == []
-        assert view._phone_chips.content is view._chips
-        assert view._filters_host.content is view._phone_chips
+        assert view._filters_host.content is None
 
     def test_desktop_keeps_all_five_controls_in_the_band(self) -> None:
         page = MagicMock(spec=ft.Page)
@@ -1562,7 +1626,6 @@ class TestPhoneFilters(MobilePageTest):
             view._chips,
         ]
         assert view._sheet_form.controls == []
-        assert view._phone_chips.content is None
         assert view._filters_host.content is view._filters
 
     def test_resizing_moves_the_controls_without_duplicating_them(
@@ -1571,7 +1634,7 @@ class TestPhoneFilters(MobilePageTest):
         view.apply_viewport(1440, 900)
 
         assert view._sheet_form.controls == []
-        assert view._phone_chips.content is None
+        assert view._filters_host.content is view._filters
         assert view._filters.controls == [
             view._name_field,
             view._from_year,
@@ -1588,9 +1651,21 @@ class TestPhoneFilters(MobilePageTest):
             view._from_year,
             view._to_year,
             view._sort,
+            view._chips,
         ]
-        assert view._phone_chips.content is view._chips
-        assert view._filters_host.content is view._phone_chips
+        assert view._filters_host.content is None
+
+        view.apply_viewport(1440, 900)
+
+        assert view._filters_host.content is view._filters
+        assert view._filters.controls == [
+            view._name_field,
+            view._from_year,
+            view._to_year,
+            view._sort,
+            view._chips,
+        ]
+        assert view._sheet_form.controls == []
 
     def test_phone_hides_the_valuation_bar_and_shows_its_band_link(
         self, view
@@ -1649,9 +1724,9 @@ class TestPhoneFilters(MobilePageTest):
 
         row = view._summary_band._actions_row
         assert view._summary_band.content.controls[-1] is row
-        assert row.controls[0] is view._summary_band._detail_button
-        assert view._filter_button in row.controls
+        assert row.controls[0] is view._filter_button
         assert view._valuation_link in row.controls
+        assert not hasattr(view._summary_band, "_detail_button")
 
     def test_the_buttons_open_the_sheet_and_the_valuation(self, view) -> None:
         assert view._filter_button.on_click == view._open_filters
@@ -1661,9 +1736,10 @@ class TestPhoneFilters(MobilePageTest):
         view._name_filter = "Isabel"
         view._year_filter = "1975-1980"
         view._sort_key = "name"
+        view._completion = "open"
 
         view._update_filter_button()
 
         assert view._filter_button.content.value == _(
-            "collections.filters_active", count=3
+            "collections.filters_active", count=4
         )

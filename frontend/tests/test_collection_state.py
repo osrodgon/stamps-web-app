@@ -39,6 +39,22 @@ class TestCollectionListState:
         assert CollectionListState.from_query({"loaded": "abc"}).loaded == 0
         assert CollectionListState.from_query({"loaded": "-5"}).loaded == 0
 
+    def test_scroll_offset_travels_in_the_query(self) -> None:
+        state = CollectionListState.from_query({"scroll": "420"})
+
+        assert state.scroll == 420
+        assert state.query()["scroll"] == 420
+
+    def test_scroll_offset_stays_out_when_zero(self) -> None:
+        state = CollectionListState.from_query({})
+
+        assert state.scroll == 0
+        assert "scroll" not in state.query()
+
+    def test_invalid_scroll_offset_falls_back_to_zero(self) -> None:
+        assert CollectionListState.from_query({"scroll": "abc"}).scroll == 0
+        assert CollectionListState.from_query({"scroll": "-5"}).scroll == 0
+
     def test_it_uses_the_defaults_when_absent(self) -> None:
         state = CollectionListState.from_query({})
 

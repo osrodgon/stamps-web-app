@@ -14,8 +14,6 @@ from typing import List, Optional
 
 import flet as ft
 
-from components.buttons.link_button import LinkButton
-from components.buttons.touch_target import TouchTarget
 from components.colors import (
     BG_ALT,
     DARK_BLUE_GREY,
@@ -50,8 +48,8 @@ class CollectionSummaryBand(ft.Container):
             a dash.
         filters: an optional filter row drawn under the figures, inside the same
             card (plan L3b). The band owns the frame; the page owns the controls.
-        actions: optional controls shown beside the phone's details toggle
-            (the filters button and the valuation link).
+        actions: optional controls shown in the phone's actions row (the
+            filters button and the valuation link).
         viewport: initial viewport classification (desktop by default).
     """
 
@@ -91,7 +89,6 @@ class CollectionSummaryBand(ft.Container):
         self._actions: List[ft.Control] = list(actions or [])
         self._hairlines: List[ft.Container] = []
         self._sub_lines: List[ft.Text] = []
-        self._expanded: bool = False
         self._phone: bool = False
         self._viewport: Viewport = viewport or Viewport.from_width(None)
 
@@ -197,15 +194,8 @@ class CollectionSummaryBand(ft.Container):
         self._stats_row: ft.ResponsiveRow = stats
         if filters is not None:
             self._filters_rule = ft.Container(height=1, bgcolor=ROW_BORDER)
-        self._detail_button: LinkButton = LinkButton(
-            _("ui.details"),
-            on_click=self._toggle_details,
-            size=FONT_SIZE_DEFAULT,
-            underline=False,
-            padding=ft.Padding.symmetric(horizontal=4),
-        )
         self._actions_row: ft.Row = ft.Row(
-            controls=[self._detail_button, *self._actions],
+            controls=[*self._actions],
             spacing=4,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
@@ -234,8 +224,9 @@ class CollectionSummaryBand(ft.Container):
 
         The grid itself is declarative (``ResponsiveRow``); this keeps the
         vertical separators only on the desktop single row and matches the
-        compact paddings on phones/tablets. On phones the stat sublines start
-        hidden behind the details toggle and the band carries the actions row.
+        compact paddings on phones/tablets. On phones the stats keep their
+        sublines, the filter row (including its pills) lives in the filter
+        sheet and only the actions row stays in the band.
 
         Args:
             viewport: the current viewport classification.
@@ -243,9 +234,6 @@ class CollectionSummaryBand(ft.Container):
         self._viewport = viewport
         phone = viewport.is_phone
         desktop = viewport.is_desktop
-        if not phone and self._phone:
-            self._expanded = False
-            self._detail_button.content.value = _("ui.details")
         self._phone = phone
         for hairline in self._hairlines:
             hairline.visible = desktop
@@ -262,9 +250,8 @@ class CollectionSummaryBand(ft.Container):
         )
         self._stats_row.run_spacing = 6 if phone else 10
         self._apply_sub_lines()
-        TouchTarget.apply_button(self._detail_button, viewport)
         if self._filters is not None:
-            self._filters.visible = self._filters_shown
+            self._filters.visible = self._filters_shown and not phone
         if self._filters_rule is not None:
             self._filters_rule.visible = self._filters_shown and not phone
         self._actions_row.visible = phone
@@ -277,9 +264,9 @@ class CollectionSummaryBand(ft.Container):
         self._paint_body()
 
     def _paint_body(self) -> None:
-        """Mount the stats, filters and (on phones) the actions row."""
+        """Mount the stats, filters (wider screens) and phone actions row."""
         controls: List[ft.Control] = [self._stats_row]
-        if self._filters is not None:
+        if not self._phone and self._filters is not None:
             controls.append(self._filters_rule)
             controls.append(self._filters)
         if self._phone:
@@ -288,31 +275,15 @@ class CollectionSummaryBand(ft.Container):
         self._body.spacing = 8 if self._phone else 10
 
     def _apply_sub_lines(self) -> None:
-        """Show the sublines on wider screens or when expanded on phones."""
-        visible = (not self._phone) or self._expanded
+        """The stat sublines are always visible now."""
         for sub in self._sub_lines:
-            sub.visible = visible
-
-    def _toggle_details(self, event: Optional[ft.ControlEvent] = None) -> None:
-        """Expand or collapse the phone's stat sublines."""
-        self._expanded = not self._expanded
-        self._apply_sub_lines()
-        self._detail_button.content.value = (
-            _("collections.summary_hide_details")
-            if self._expanded
-            else _("ui.details")
-        )
-        try:
-            self.update()
-        except RuntimeError:
-            # Built before it is on the page: the next paint reads the state.
-            pass
+            sub.visible = True
 
     def show_filters(self, visible: bool) -> None:
         """Show or hide the filter row the band hosts (the valuation takes its place)."""
         self._filters_shown = visible
         if self._filters is not None:
-            self._filters.visible = visible
+            self._filters.visible = visible and not self._phone
         if self._filters_rule is not None:
             self._filters_rule.visible = visible and not self._phone
 

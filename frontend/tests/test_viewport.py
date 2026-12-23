@@ -23,6 +23,31 @@ class TestBreakpoints:
     def test_desktop_starts_at_xl(self) -> None:
         assert Breakpoints.DESKTOP == Breakpoints.XL
 
+    def test_series_grid_starts_at_1024(self) -> None:
+        assert Breakpoints.SERIES_GRID == 1024
+
+
+class TestSeriesColumns:
+    """The series list grid uses 1, 2 or 3 columns by width."""
+
+    @pytest.mark.parametrize(
+        "width, expected",
+        [
+            (390, 1),
+            (768, 1),
+            (1000, 1),
+            (1023, 1),
+            (1024, 2),
+            (1199, 2),
+            (1200, 2),
+            (1399, 2),
+            (1400, 3),
+            (1440, 3),
+        ],
+    )
+    def test_series_columns(self, width: int, expected: int) -> None:
+        assert Viewport.from_width(width).series_columns == expected
+
 
 class TestFromWidth:
     """from_width classifies widths and guards invalid input."""

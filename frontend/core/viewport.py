@@ -25,6 +25,8 @@ class Breakpoints:
     XXL: int = 1400
     #: At or above this width the app is desktop and stays unchanged.
     DESKTOP: int = XL
+    #: From here the collection series list uses two columns of compact cards.
+    SERIES_GRID: int = 1024
 
 
 @dataclass(frozen=True)
@@ -126,6 +128,15 @@ class Viewport:
         if self.is_tablet:
             return "tablet"
         return "desktop"
+
+    @property
+    def series_columns(self) -> int:
+        """How many compact series cards fit per row (1, 2 or 3)."""
+        if self.width >= Breakpoints.XXL:
+            return 3
+        if self.width >= Breakpoints.SERIES_GRID:
+            return 2
+        return 1
 
     def available_width(
         self,

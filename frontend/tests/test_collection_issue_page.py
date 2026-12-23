@@ -16,6 +16,7 @@ from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
 from core.edit_mode import EditMode
 from core.translations import _
+from components.table.issue_detail.issue_specs_grid import IssueSpecsGrid
 from pages.collection.collection_issue_page import CollectionIssuePage
 
 
@@ -188,6 +189,14 @@ class TestRender(PageTest):
         view._cards[0].set_item(None)
 
         assert view._summary_text.value.startswith("collections.progress:0/2")
+
+    def test_desktop_keeps_the_full_specs_grid(self, view) -> None:
+        view._render(Details.payload())
+
+        controls = view._detail_box.controls
+        assert controls[1] is view._specs_grid
+        assert view._info_card not in controls
+        assert view._info_sheet is not None
 
 
 class TestLayout(PageTest):
@@ -834,11 +843,12 @@ class TestResponsiveLayout(MobilePageTest):
         controls = view._detail_box.controls
         assert controls == [
             view._header_section,
-            view._specs_grid,
+            view._info_card,
             view._stamps_head_box,
             view._empty_text,
             view._cards_row,
         ]
+        assert view._specs_grid not in controls
         assert view._stamps_list not in controls
         assert view._cards_row not in view._stamps_list.controls
         assert view._header_section._viewport.is_phone
@@ -850,6 +860,25 @@ class TestResponsiveLayout(MobilePageTest):
         ]
         assert all(card._compact for card in view._cards)
         assert all(card._plate.width == 108 for card in view._cards)
+
+    def test_phone_basic_card_opens_the_full_record_sheet(self, view) -> None:
+        view._render(Details.payload())
+        view.main_page.show_dialog = MagicMock()
+
+        assert view._detail_box.controls[1] is view._info_card
+        assert view._info_sheet is not None
+        assert view._info_sheet._title.value == _("collections.full_record")
+        assert isinstance(view._info_sheet._form, IssueSpecsGrid)
+        assert (
+            len(view._info_sheet._form.content.content.controls[0].controls) == 8
+        )
+
+        view._open_info_sheet()
+
+        view.main_page.show_dialog.assert_called_once()
+        dialog = view.main_page.show_dialog.call_args[0][0]
+        assert isinstance(dialog, ft.BottomSheet)
+        assert view._info_sheet.is_open is True
 
     async def test_mobile_scrolls_the_detail_to_the_top_when_moving(
         self, view

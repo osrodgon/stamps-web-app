@@ -23,6 +23,12 @@ item short and specific; add context or acceptance notes under it when useful.
 - [ ] **PWA production check:** serve the public frontend over HTTPS so browsers
       offer the install prompt; verify the installed shell on Android Chrome and
       iOS Safari.
+- [x] **Series list density on wide screens (done 2026-12-23):** option B compact cards (3
+      columns ≥1400 px, 2 at 1024–1399 px) with the pill as progress (`3 de 6 · Faltan 3` /
+      `5 de 5 · Completa`); current single card below 1024 px; mockups removed.
+- [x] **Mobile series detail info (done 2026-12-23):** phones/tablets show only `País` and
+      `Tipo de sello` in a compact card; `Ficha completa ›` opens the full record in a bottom
+      sheet. Desktop keeps the full specs grid; mockups removed.
 - [ ] **Collection card collage:** decide how many stamps to show (alternatives in
       `memory-bank/mockups/collections-collage-alternatives.html`) and implement the
       chosen layout.

@@ -25,6 +25,7 @@ class CollectionListState:
         page: the page number, 1-based.
         size: the page size.
         loaded: rows already loaded in the incremental mobile list (0 on desktop).
+        scroll: vertical scroll offset in pixels in the incremental list.
     """
 
     name: str = ""
@@ -34,6 +35,7 @@ class CollectionListState:
     page: int = 1
     size: int = 5
     loaded: int = 0
+    scroll: int = 0
 
     @classmethod
     def from_route(cls, route: Optional[str]) -> "CollectionListState":
@@ -56,6 +58,7 @@ class CollectionListState:
             return str(value) if value not in (None, "") else default
 
         loaded = first("loaded", "0")
+        scroll = first("scroll", "0")
         return cls(
             name=first("name", ""),
             year=first("year", ""),
@@ -64,6 +67,7 @@ class CollectionListState:
             page=_positive(first("page", "1"), 1),
             size=_positive(first("size", "5"), 5),
             loaded=int(loaded) if loaded.isdigit() else 0,
+            scroll=int(scroll) if scroll.isdigit() else 0,
         )
 
     @classmethod
@@ -94,6 +98,8 @@ class CollectionListState:
         }
         if self.loaded > 0:
             params["loaded"] = self.loaded
+        if self.scroll > 0:
+            params["scroll"] = self.scroll
         return params
 
     def collection_route(self, collection_id: int) -> str:

@@ -211,7 +211,7 @@ class TestFilters:
 
 
 class TestPhoneBand:
-    """The phone band is compact, with details toggled inside the card."""
+    """The phone band keeps the detail lines and only the actions row."""
 
     @staticmethod
     def band(actions=None) -> CollectionSummaryBand:
@@ -221,51 +221,33 @@ class TestPhoneBand:
             viewport=Viewport.from_width(390),
         )
 
-    def test_phone_hides_the_sub_lines_and_shrinks_the_ring(self) -> None:
+    def test_phone_keeps_the_sub_lines_and_shrinks_the_ring(self) -> None:
         band = self.band()
 
         assert band._phone is True
-        assert all(sub.visible is False for sub in band._sub_lines)
+        assert all(sub.visible is True for sub in band._sub_lines)
         assert band._ring_stack.width == CollectionSummaryBand.PHONE_RING_SIZE
         assert band._ring.width == CollectionSummaryBand.PHONE_RING_SIZE
         assert band._percentage.size == 14
         assert band._stats_row.run_spacing == 6
 
-    def test_phone_hides_the_filter_rule_and_keeps_the_filters(self) -> None:
+    def test_phone_does_not_mount_the_filter_host_or_its_rule(self) -> None:
         filters = ft.Container(content=ft.Text("chips"))
         band = Bands.build(filters=filters, viewport=Viewport.from_width(390))
 
-        assert filters in band.content.controls
+        assert filters not in band.content.controls
+        assert band._filters_rule not in band.content.controls
         assert band._filters_rule.visible is False
+        assert filters.visible is False
 
-    def test_phone_adds_the_actions_row_with_the_details_toggle(self) -> None:
+    def test_phone_adds_only_the_actions_row(self) -> None:
         actions = [ft.TextButton("Filters"), ft.Container(expand=True)]
         band = self.band(actions=actions)
 
         assert band.content.controls[-1] is band._actions_row
         assert band._actions_row.visible is True
-        assert band._actions_row.controls[0] is band._detail_button
-        assert band._detail_button in band._actions_row.controls
-        assert actions[0] in band._actions_row.controls
-        assert band._detail_button.height == 44
-
-    def test_toggling_details_shows_and_hides_the_sublines(self) -> None:
-        band = self.band()
-        band._detail_button.content.value = _("ui.details")
-
-        band._toggle_details()
-
-        assert band._expanded is True
-        assert all(sub.visible is True for sub in band._sub_lines)
-        assert band._detail_button.content.value == _(
-            "collections.summary_hide_details"
-        )
-
-        band._toggle_details()
-
-        assert band._expanded is False
-        assert all(sub.visible is False for sub in band._sub_lines)
-        assert band._detail_button.content.value == _("ui.details")
+        assert band._actions_row.controls == actions
+        assert not hasattr(band, "_detail_button")
 
     def test_desktop_keeps_every_sublin_and_no_actions_row(self) -> None:
         band = Bands.build(
@@ -280,17 +262,24 @@ class TestPhoneBand:
         assert band._actions_row not in band.content.controls
 
     def test_resizing_back_to_desktop_restores_the_band(self) -> None:
-        band = self.band(actions=[ft.TextButton("Filters")])
-        band._toggle_details()
+        filters = ft.Container(content=ft.Text("filters"))
+        band = Bands.build(
+            filters=filters,
+            actions=[ft.TextButton("Filters")],
+            viewport=Viewport.from_width(390),
+        )
 
         band.apply_viewport(Viewport.from_width(1440))
 
-        assert band._expanded is False
+        assert band._phone is False
         assert all(sub.visible is True for sub in band._sub_lines)
         assert band._actions_row not in band.content.controls
-        assert band._detail_button.content.value == _("ui.details")
+        assert filters in band.content.controls
+        assert filters.visible is True
 
         band.apply_viewport(Viewport.from_width(390))
 
-        assert all(sub.visible is False for sub in band._sub_lines)
+        assert band._phone is True
+        assert all(sub.visible is True for sub in band._sub_lines)
+        assert filters not in band.content.controls
         assert band.content.controls[-1] is band._actions_row

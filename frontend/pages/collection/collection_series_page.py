@@ -87,6 +87,8 @@ class CollectionSeriesPage(StandardPage):
     INCREMENTAL_BATCH: int = 20
     #: Distance from the bottom (px) that asks for the next batch.
     SCROLL_THRESHOLD: float = 320.0
+    #: Wait for the restored rows to paint before scrolling back to the offset.
+    RESTORE_SCROLL_DELAY: float = 0.12
     DEFAULT_SORT: str = "date_asc"
     #: The keyboard's page keys, as in DataDesk's lists.
     PAGE_KEYS: dict = {"[": -1, "]": 1}
@@ -95,6 +97,17 @@ class CollectionSeriesPage(StandardPage):
         "date_asc": ("date", "asc"),
         "date_desc": ("date", "desc"),
         "name": ("name", "asc"),
+    }
+    #: 12-column spans for the series cards: one column below 1024 px, two
+    #: columns from 1024 and three from 1400 (same thresholds as
+    #: `Viewport.series_columns`).
+    CARD_COLUMNS: dict = {
+        "xs": 12,
+        "sm": 12,
+        "md": 12,
+        "lg": 6,
+        "xl": 6,
+        "xxl": 4,
     }
     #: 12-column spans for the filters (phone: name, two years, sort, chips;
     #: tablet: one row of four plus chips; desktop: one row of all five).
@@ -151,6 +164,10 @@ class CollectionSeriesPage(StandardPage):
         self._restore_loaded: int = (
             int(self._list_state.loaded or 0) if self._incremental else 0
         )
+        self._restore_scroll: int = (
+            int(self._list_state.scroll or 0) if self._incremental else 0
+        )
+        self._scroll_offset: float = 0.0
         self._rows_data: list[dict] = []
         self._has_more: bool = False
         self._loading_more: bool = False
@@ -231,7 +248,6 @@ class CollectionSeriesPage(StandardPage):
         #: The four text/sort controls live in the band on tablet/desktop and
         #: in the phone filter sheet. Only one container owns them at a time.
         self._sheet_form: ft.ResponsiveRow = self._build_sheet_filters()
-        self._phone_chips: ft.Container = ft.Container()
         self._filters_host: ft.Container = ft.Container()
         self._filter_button: LinkButton = LinkButton(
             _("collections.filters"),
@@ -301,9 +317,13 @@ class CollectionSeriesPage(StandardPage):
             visible=False,
         )
 
-        #: One card per series, as the mockup draws them, with a gap between.
-        self._rows_column: ft.Column = ft.Column(
-            controls=[], spacing=10, tight=True
+        #: One card per series, wrapped into one, two or three columns by the
+        #: responsive grid (see `CARD_COLUMNS`).
+        self._rows_column: ft.ResponsiveRow = ft.ResponsiveRow(
+            controls=[],
+            spacing=14,
+            run_spacing=12,
+            vertical_alignment=ft.CrossAxisAlignment.START,
         )
         self._rows_box: ft.Container = ft.Container(
             visible=False, content=self._rows_column
@@ -347,6 +367,9 @@ class CollectionSeriesPage(StandardPage):
             spacing=10,
             animate_opacity=180,
             on_scroll=self._on_scroll,
+            # Only five fixed children wrap the whole grid; building them on
+            # demand makes `scroll_to` a no-op when returning from a detail.
+            build_controls_on_demand=False,
         )
         self._pagination.margin = 0
         #: The band is filled once the overview row arrives, so the first paint
@@ -443,6 +466,8 @@ class CollectionSeriesPage(StandardPage):
             self.INCREMENTAL_BATCH if incremental else self._desktop_page_size
         )
         self._restore_loaded = 0
+        self._restore_scroll = 0
+        self._scroll_offset = 0.0
         self._loading_more = False
         self._has_more = False
         self._generation += 1
@@ -503,12 +528,13 @@ class CollectionSeriesPage(StandardPage):
         """Mount the shared filter controls in the band or in the phone sheet.
 
         Flet controls cannot belong to two parents, so the old container is
-        emptied before the controls are put in the new one. The chips always
-        stay in the band; only the four fields and the sort move to the sheet.
+        emptied before the controls are put in the new one. The four fields,
+        the sort selector and the completion pills are all filters: on phones
+        they live together in the sheet, and the band leaves the filter host
+        empty so the stats and actions get the space.
         """
         self._filters.controls = []
         self._sheet_form.controls = []
-        self._phone_chips.content = None
         self._sort.expand = viewport.is_phone
         if viewport.is_phone:
             self._sheet_form.controls = [
@@ -516,9 +542,9 @@ class CollectionSeriesPage(StandardPage):
                 self._from_year,
                 self._to_year,
                 self._sort,
+                self._chips,
             ]
-            self._phone_chips.content = self._chips
-            self._filters_host.content = self._phone_chips
+            self._filters_host.content = None
             return
         self._filters.controls = [
             self._name_field,
@@ -535,6 +561,7 @@ class CollectionSeriesPage(StandardPage):
             int(bool(self._name_filter))
             + int(bool(self._year_filter))
             + int(self._sort_key != self.DEFAULT_SORT)
+            + int(self._completion != "all")
         )
         label = (
             _("collections.filters_active", count=active)
@@ -832,6 +859,7 @@ class CollectionSeriesPage(StandardPage):
             completion=self._completion,
             page=self._page_number,
             size=self._list_size(),
+            scroll=int(self._scroll_offset) if self._incremental else 0,
         )
         self.main_page.run_task(
             self.main_page.push_route,
@@ -853,10 +881,12 @@ class CollectionSeriesPage(StandardPage):
         self.main_page.run_task(self._load_more)
 
     def _on_scroll(self, event: ft.ScrollEvent) -> None:
-        """Ask for the next batch when the list nears its end."""
+        """Track the scroll position and load the next batch near the end."""
+        pixels = float(getattr(event, "pixels", 0) or 0)
+        if self._incremental:
+            self._scroll_offset = pixels
         if not self._incremental or self._loading_more or not self._has_more:
             return
-        pixels = float(getattr(event, "pixels", 0) or 0)
         maximum = float(getattr(event, "max_scroll_extent", 0) or 0)
         if maximum <= 0:
             return
@@ -877,6 +907,7 @@ class CollectionSeriesPage(StandardPage):
             self._generation += 1
             self._loading_more = False
             self._has_more = False
+            self._scroll_offset = 0.0
             if self._incremental:
                 restore = self._restore_loaded
                 self._restore_loaded = 0
@@ -943,10 +974,27 @@ class CollectionSeriesPage(StandardPage):
             expected = (0 if reset else len(self._rows_data)) + len(issues)
             self._has_more = bool(issues) and expected < total
             self._render(issues, append=not reset)
+            if reset and self._restore_scroll > 0:
+                await self._restore_scroll_position()
         else:
             self._has_more = False
             self._render(issues)
         return True
+
+    async def _restore_scroll_position(self) -> None:
+        """Scroll the incremental list back to where the user left it."""
+        offset = self._restore_scroll
+        self._restore_scroll = 0
+        if offset <= 0 or not self._incremental:
+            return
+        self._scroll_offset = float(offset)
+        # Let Flutter paint the freshly loaded rows before asking it to scroll:
+        # an immediate `scroll_to` arrives before the list has an extent.
+        await asyncio.sleep(self.RESTORE_SCROLL_DELAY)
+        try:
+            await self._rows_list.scroll_to(offset=offset)
+        except RuntimeError:
+            return
 
     def _series_card(self, row: dict) -> IssueProgressCard:
         """One series row sized for the viewport.
@@ -962,6 +1010,7 @@ class CollectionSeriesPage(StandardPage):
             on_remove=self._ask_remove,
             viewport=self.viewport,
         )
+        card.col = self.CARD_COLUMNS
         card.apply_edit_mode(EditMode.is_editing)
         return card
 
@@ -1237,6 +1286,7 @@ class CollectionSeriesPage(StandardPage):
             page=self._page_number,
             size=self._list_size(),
             loaded=len(self._rows_data) if self._incremental else 0,
+            scroll=int(self._scroll_offset) if self._incremental else 0,
         )
         back = CollectionListState.encode_route(
             state.collection_route(self._collection_id)
