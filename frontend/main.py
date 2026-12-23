@@ -153,7 +153,10 @@ def handle_resize(e: ft.PageResizeEvent) -> None:
         getattr(e, "height", None),
     )
     current = getattr(view, "viewport", None)
-    if getattr(current, "layout_class", None) == viewport.layout_class:
+    if (
+        getattr(current, "layout_class", None) == viewport.layout_class
+        and getattr(current, "series_columns", None) == viewport.series_columns
+    ):
         return
 
     apply_viewport = getattr(view, "apply_viewport", None)

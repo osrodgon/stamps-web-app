@@ -350,6 +350,32 @@ class TestRouteChange:
         assert event_mock.page.on_resize is handle_resize
 
 
+class TestHandleResize:
+    """handle_resize forwards layout and series-grid breakpoint changes."""
+
+    def test_forwards_a_change_of_series_columns_inside_tablet(self) -> None:
+        view = MagicMock()
+        view.viewport = Viewport.from_width(1000, 800)
+        page = MagicMock()
+        page.views = [view]
+        event = SimpleNamespace(page=page, width=1050, height=800)
+
+        handle_resize(event)
+
+        view.apply_viewport.assert_called_once_with(1050.0, 800.0)
+
+    def test_ignores_a_width_change_that_keeps_both_classes(self) -> None:
+        view = MagicMock()
+        view.viewport = Viewport.from_width(1000, 800)
+        page = MagicMock()
+        page.views = [view]
+        event = SimpleNamespace(page=page, width=1010, height=800)
+
+        handle_resize(event)
+
+        view.apply_viewport.assert_not_called()
+
+
 class TestMainStartup:
     """The startup path loads edit mode before building the first view."""
 

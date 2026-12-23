@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-23): **backend 2.335 · frontend 1.621**. The tree is uncommitted.
+Suites at the last run (2026-12-23): **backend 2.335 · frontend 1.651**. The tree is uncommitted.
 
 The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
@@ -145,6 +145,48 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 
 ## Done — index by area
 
+### Mobile series detail basic info and full-record sheet (2026-12-23)
+
+On phones/tablets the series detail now shows a compact `IssueInfoCard` with only `País` and
+`Tipo de sello` and a `Ficha completa ›` link; the full catalogue record (eight specs plus
+description) opens in a `FormSheet` bottom sheet with `Hecho`. `FormSheet` is the shared bottom
+sheet extracted from `CollectionFiltersSheet` (custom title, form, Done). Desktop keeps the full
+`IssueSpecsGrid` inline. `CollectionIssuePage` swaps the info card in its compact layout and closes
+the sheet when resizing to desktop. Chromium checked at 390 (card and open sheet); frontend
+**1.651 passed**. Mockups removed at close-out.
+
+### Mobile series list scroll restore (2026-12-23)
+
+The mobile/tablet series list now keeps its vertical scroll when returning from a series detail
+(or valuation): `CollectionListState.scroll` travels in the back route, `_on_scroll` records the
+ListView offset even when no more batches are loading, and the first restored batch scrolls back
+after Flutter has painted it (`RESTORE_SCROLL_DELAY = 0.12`). `_rows_list` sets
+`build_controls_on_demand=False` (only five fixed children) so Flet's `scroll_to` is effective.
+Verified in Chromium at 390 from `?loaded=40&scroll=500`; frontend **1.643 passed**.
+
+### Phone series band and filter sheet (2026-12-23)
+
+On phones the series summary band keeps its stat sublines always visible (the Details toggle is
+gone) and no longer shows the All/Open/Complete pills: all filters — name/year/sort plus the
+completion pills — live in `CollectionFiltersSheet`, and the Filters link counts the completion
+filter among active hidden filters. `CollectionSummaryBand.show_filters` and `_paint_body` hide
+the filter host/rule on phone; resizing moves the shared controls back to the band on
+tablet/desktop without duplication. Chromium checked at 390 (band and open sheet); frontend
+**1.638 passed**.
+
+### Series list density and pill progress (2026-12-23)
+
+The collection series list now uses a responsive grid of compact `IssueProgressCard`s: **3
+columns from 1400 px**, **2 columns from 1024 px**, and the current single card below 1024 px.
+The progress bar, percentage and separate progress text are gone: the pill is the only progress
+indicator (`5 de 5 · Completa` in green, `3 de 6 · Faltan 3` in amber, with the count bold).
+Grid cards use the original 104 px thumbnail, pill between identity and the `Pagado` / `Catálogo (MNH)` footer
+with a hairline, and the edit-mode bin as a 44 px action. Added `Breakpoints.SERIES_GRID` (1024),
+`Viewport.series_columns`, `CollectionSeriesPage.CARD_COLUMNS` and reflow on those thresholds in
+`handle_resize` / `StandardPage.apply_viewport`; added the `collections.progress_short` locale key
+in English and Spanish. Chromium checked at 1440, 1024 and 390 (Spanish) without console errors;
+frontend **1.639 passed**. Mockups removed at close-out.
+
 ### Edit/view mode (ED0–ED7, 2026-12-22 → 2026-12-23)
 
 View mode by default with an edit toggle in the drawer's MODE section and Settings' MODE card.
@@ -173,7 +215,7 @@ Collection lists (overview, series, valuation, detail) use `ScrollMode.AUTO`; `V
 
 ### Mobile series header and light theme follow-up (2026-12-22)
 
-On phones the series summary band is compact (sublines behind Details, smaller ring/padding, chips in the band, valuation bar link inside it) and the name/year/sort filters live in `CollectionFiltersSheet`, a bottom sheet whose shared controls move back to the band on resize; active hidden filters are counted on the Filters link. Tablet/desktop keep the full grid and valuation bar. `configure_page` pins `ft.ThemeMode.LIGHT` until a full dark palette exists. Frontend **1.503 passed**; verified in Chromium with dark OS emulation at 412/360 and resize through 768/1440.
+On phones the series summary band is compact (sublines always visible, smaller ring/padding, valuation bar link inside it) and **all** filters — name/year/sort plus the All/Open/Complete pills — live in `CollectionFiltersSheet`, a bottom sheet whose shared controls move back to the band on resize; the Filters link counts active hidden filters including the completion pill. Tablet/desktop keep the full grid and valuation bar. Later phone band follow-up (2026-12-23) removed the Details toggle and moved the pills into the sheet. `configure_page` pins `ft.ThemeMode.LIGHT` until a full dark palette exists. Frontend **1.638 passed** after the follow-up.
 
 ### Mobile and tablet responsive frontend (2026-12-21 → 2026-12-22)
 

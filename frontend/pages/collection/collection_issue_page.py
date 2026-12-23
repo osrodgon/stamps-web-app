@@ -23,6 +23,7 @@ from components.buttons.icon_button import IconButton
 from components.buttons.primary_button import PrimaryButton
 from components.buttons.touch_target import TouchTarget
 from components.collection.collection_stamp_card import CollectionStampCard
+from components.collection.issue_info_card import IssueInfoCard
 from components.colors import (
     AMBER_BG,
     AMBER_INK,
@@ -39,6 +40,7 @@ from components.constants import (
 )
 from components.collection.remove_series_dialog import RemoveSeriesDialog
 from components.layout.app_header import AppHeader
+from components.layout.form_sheet import FormSheet
 from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
@@ -107,6 +109,8 @@ class CollectionIssuePage(StandardPage):
         self._compact: bool = not self.viewport.is_desktop
         self._header_section: Optional[IssueHeaderSection] = None
         self._specs_grid: Optional[IssueSpecsGrid] = None
+        self._info_card: Optional[IssueInfoCard] = None
+        self._info_sheet: Optional[FormSheet] = None
         self._stamps_head_box: Optional[ft.Container] = None
         self._lang: str = get_language()
         #: How many copies of the series the collection holds, for the question.
@@ -272,6 +276,9 @@ class CollectionIssuePage(StandardPage):
         self._menu.apply_viewport(viewport)
         TouchTarget.apply_button(self._retry_button, viewport)
         self._apply_action_sizes(viewport)
+        if viewport.is_desktop and self._info_sheet is not None:
+            if self._info_sheet.is_open:
+                self._info_sheet.close()
         if self._header_section is not None:
             self._header_section.apply_viewport(viewport)
         for card in self._cards:
@@ -296,6 +303,7 @@ class CollectionIssuePage(StandardPage):
         if (
             self._header_section is None
             or self._specs_grid is None
+            or self._info_card is None
             or self._stamps_head_box is None
         ):
             return
@@ -303,7 +311,7 @@ class CollectionIssuePage(StandardPage):
             self._stamps_list.controls = []
             self._detail_box.controls = [
                 self._header_section,
-                self._specs_grid,
+                self._info_card,
                 self._stamps_head_box,
                 self._empty_text,
                 self._cards_row,
@@ -542,6 +550,12 @@ class CollectionIssuePage(StandardPage):
             viewport=self.viewport,
         )
         self._specs_grid = IssueSpecsGrid(issue, compact=True)
+        self._info_card = IssueInfoCard(issue, on_open=self._open_info_sheet)
+        self._info_sheet = FormSheet(
+            self.main_page,
+            IssueSpecsGrid(issue, compact=True),
+            title=_("collections.full_record"),
+        )
         self._stamps_head_box = self._stamps_head()
         self._apply_detail_layout()
         # A cold load arrives from a blank body, so the series is painted once at
@@ -781,6 +795,11 @@ class CollectionIssuePage(StandardPage):
             owned, len(self._cards), paid, self._lang
         )
         self.main_page.update()
+
+    def _open_info_sheet(self) -> None:
+        """Open the full catalogue record in the phone/tablet bottom sheet."""
+        if self._compact and self._info_sheet is not None:
+            self._info_sheet.show()
 
     def _ask_remove_series(self, event: ft.ControlEvent = None) -> None:
         """Ask once before the series leaves the collection."""

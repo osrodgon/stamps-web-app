@@ -154,7 +154,10 @@ class StandardPage(ft.View, BaseUI):
             height: new viewport height in logical pixels.
         """
         viewport = Viewport.from_width(width, height)
-        if viewport.layout_class == self.viewport.layout_class:
+        if (
+            viewport.layout_class == self.viewport.layout_class
+            and viewport.series_columns == self.viewport.series_columns
+        ):
             self.viewport = viewport
             return
 

@@ -78,35 +78,58 @@ class TestCover:
 
 
 class TestProgress:
-    """The progress text, the bar and the percentage."""
+    """The pill is the only progress indicator: count · complete/missing."""
 
-    def test_the_percentage(self):
+    @staticmethod
+    def label(row: IssueProgressCard) -> str:
+        """The text of the pill's spans, joined."""
+        return "".join(
+            span.text or "" for span in row._completion.content.spans
+        )
+
+    def test_an_open_series_reads_count_and_missing(self):
         row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
 
-        assert row._percentage.value == "60%"
+        assert self.label(row) == "3 of 5 · 2 missing"
 
-    def test_the_bar_value(self):
+    def test_a_complete_series_reads_count_and_complete(self):
+        row = Rows.build(Rows.data(owned_stamps=5, total_stamps=5))
+
+        assert self.label(row) == "5 of 5 · Complete"
+
+    def test_the_count_is_bold_and_the_status_follows(self):
+        row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
+        spans = row._completion.content.spans
+
+        assert spans[0].text == "3 of 5"
+        assert spans[0].style.weight == ft.FontWeight.BOLD
+        assert spans[1].text == " · 2 missing"
+
+    def test_there_is_no_bar_or_percentage_anymore(self):
         row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
 
-        assert row._progress_bar.value == 0.6
+        assert not hasattr(row, "_progress_bar")
+        assert not hasattr(row, "_progress_text")
+        assert not hasattr(row, "_percentage")
 
-    def test_a_series_without_stamps_has_no_percentage(self):
+    def test_a_series_without_stamps_has_no_pill(self):
         row = Rows.build(Rows.data(owned_stamps=0, total_stamps=0))
 
-        assert row._percentage.value == "—"
-        assert row._progress_bar.value == 0
+        assert row._completion is None
+        assert row._pill_box.visible is False
 
-    def test_the_progress_text_comes_from_the_key(self, mocker):
+    def test_the_pill_comes_from_the_locale_keys(self, mocker):
         mocker.patch(
             "components.collection.issue_progress_card._",
-            side_effect=lambda key, **values: (
-                f"{key}:{values.get('owned')}/{values.get('total')}"
-            ),
+            side_effect=lambda key, **values: f"{key}:{values}",
         )
 
         row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
 
-        assert row._progress_text.value == "collections.progress:3/5"
+        assert self.label(row) == (
+            "collections.progress_short:{'owned': '3', 'total': '5'}"
+            " · collections.missing_count:{'count': '2'}"
+        )
 
 
 class TestFigures:
@@ -129,16 +152,11 @@ class TestFigures:
 
     @staticmethod
     def __texts(row: IssueProgressCard) -> list[str]:
-        """Every text the row painted."""
-        body = row.content
-        if isinstance(body, ft.Stack):
-            body = body.controls[1]
-        open_area = body.content.controls[0]
-        figures = open_area.content.controls[3]
+        """Every figure text the row painted."""
         return [
-            control.value
-            for figure in figures.controls
-            for control in figure.controls
+            text.value
+            for figure in row._figures_row.controls
+            for text in figure.controls
         ]
 
 
@@ -208,40 +226,38 @@ class TestLink:
 class TestCompletion:
     """The pill and the amber edge say whether the series is complete."""
 
-    def test_the_cover_reads_at_ninety_six(self) -> None:
+    def test_the_cover_reads_at_the_original_size(self) -> None:
         row = Rows.build(Rows.data())
 
-        assert IssueProgressCard.THUMBNAIL_SIZE == 104
+        assert IssueProgressCard.WIDE_THUMBNAIL_SIZE == 104
         assert row._image.width == 96
         assert row._image.height == 96
 
-    def test_the_progress_block_grows_to_240(self) -> None:
-        row = Rows.build(Rows.data())
-
-        assert row._open_area.content.controls[2].width == 240
-
     def test_a_complete_series_says_complete(self) -> None:
         row = Rows.build(Rows.data(owned_stamps=5, total_stamps=5))
+        spans = row._completion.content.spans
 
         assert row._completion is not None
         assert row._completion.bgcolor == MINT_BG
-        assert row._completion.content.value == _("collections.complete")
-        assert row._completion.content.color == MINT_INK
+        assert "".join(span.text for span in spans) == "5 of 5 · Complete"
+        assert spans[0].style.color == MINT_INK
+        assert spans[1].style.color == MINT_INK
 
     def test_an_open_series_says_how_many_are_missing(self) -> None:
         row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
+        spans = row._completion.content.spans
 
         assert row._completion is not None
         assert row._completion.bgcolor == AMBER_BG
-        assert row._completion.content.value == _(
-            "collections.missing_count", count="2"
-        )
-        assert row._completion.content.color == AMBER_INK
+        assert "".join(span.text for span in spans) == "3 of 5 · 2 missing"
+        assert spans[0].style.color == AMBER_INK
+        assert spans[1].style.color == AMBER_INK
 
     def test_a_series_without_stamps_has_no_pill(self) -> None:
         row = Rows.build(Rows.data(owned_stamps=0, total_stamps=0))
 
         assert row._completion is None
+        assert row._pill_box.visible is False
 
     def test_an_open_series_has_a_rounded_amber_strip(self) -> None:
         row = Rows.build(Rows.data(owned_stamps=3, total_stamps=5))
@@ -286,7 +302,7 @@ class TestHover:
 
 
 class TestResponsiveLayout:
-    """Phones and tablets stack the row; desktop keeps the original columns."""
+    """Below 1024 px the card is a single column; from 1024 it is compact grid."""
 
     @staticmethod
     def compact_row(width: float, with_bin: bool = True) -> IssueProgressCard:
@@ -305,11 +321,12 @@ class TestResponsiveLayout:
         assert isinstance(row._open_area.content, ft.Column)
         assert row._thumbnail_box.width == IssueProgressCard.PHONE_THUMBNAIL_SIZE
         assert row._image.width == IssueProgressCard.PHONE_THUMBNAIL_SIZE - 8
-        assert row._progress_box.width is None
         assert row._open_area.content.controls[0].controls == [
             row._thumbnail_box,
             row._identity_box,
         ]
+        assert row._pill_box in row._open_area.content.controls
+        assert row._figures_box.border is None
         assert row._figures_row.controls[0].horizontal_alignment == (
             ft.CrossAxisAlignment.START
         )
@@ -321,6 +338,13 @@ class TestResponsiveLayout:
         assert row._thumbnail_box.width == IssueProgressCard.TABLET_THUMBNAIL_SIZE
         assert row._image.width == IssueProgressCard.TABLET_THUMBNAIL_SIZE - 8
 
+    def test_one_thousand_is_still_a_single_card(self) -> None:
+        row = self.compact_row(1000)
+
+        assert isinstance(row._open_area.content, ft.Column)
+        assert row._thumbnail_box.width == IssueProgressCard.TABLET_THUMBNAIL_SIZE
+        assert row._figures_box.border is None
+
     def test_compact_bin_takes_the_touch_target(self) -> None:
         row = self.compact_row(390)
 
@@ -328,18 +352,25 @@ class TestResponsiveLayout:
         assert row._remove_icon.width == TOUCH_TARGET
         assert row._remove_icon.height == TOUCH_TARGET
 
-    def test_desktop_keeps_the_original_row(self) -> None:
-        row = self.compact_row(1440)
+    def test_grid_card_from_1024_uses_the_compact_b_layout(self) -> None:
+        for width in (1024, 1200, 1399, 1400, 1440):
+            row = self.compact_row(width)
 
-        assert isinstance(row._open_area.content, ft.Row)
-        assert row._thumbnail_box.width == IssueProgressCard.THUMBNAIL_SIZE
-        assert row._image.width == IssueProgressCard.THUMBNAIL_SIZE - 8
-        assert row._progress_box.width == IssueProgressCard.PROGRESS_WIDTH
-        assert row._figures_row.controls[0].horizontal_alignment == (
-            ft.CrossAxisAlignment.END
-        )
-        assert row._remove_icon is not None
-        assert row._remove_icon.width == 24
+            assert isinstance(row._open_area.content, ft.Column)
+            assert row._thumbnail_box.width == IssueProgressCard.WIDE_THUMBNAIL_SIZE
+            assert row._image.width == IssueProgressCard.WIDE_THUMBNAIL_SIZE - 8
+            assert row._figures_box.border is not None
+            assert row._figures_box.border.top.width == 1
+            assert row._figures_box.padding.top == 6
+            assert row._figures_row.controls[0].expand is True
+            assert row._figures_row.controls[0].horizontal_alignment == (
+                ft.CrossAxisAlignment.START
+            )
+            assert row._figures_row.controls[1].horizontal_alignment == (
+                ft.CrossAxisAlignment.END
+            )
+            assert row._remove_icon is not None
+            assert row._remove_icon.width == TOUCH_TARGET
 
     def test_it_can_be_built_directly_for_a_viewport(self) -> None:
         row = IssueProgressCard(
@@ -355,9 +386,17 @@ class TestResponsiveLayout:
         row = self.compact_row(390, with_bin=False)
 
         row.apply_viewport(Viewport.from_width(1440, 900))
-        assert isinstance(row._open_area.content, ft.Row)
-        assert row._progress_box.width == IssueProgressCard.PROGRESS_WIDTH
+        assert isinstance(row._open_area.content, ft.Column)
+        assert row._thumbnail_box.width == IssueProgressCard.WIDE_THUMBNAIL_SIZE
+        assert row._figures_box.border is not None
+        assert row._figures_row.controls[1].horizontal_alignment == (
+            ft.CrossAxisAlignment.END
+        )
 
         row.apply_viewport(Viewport.from_width(390, 800))
         assert isinstance(row._open_area.content, ft.Column)
-        assert row._progress_box.width is None
+        assert row._thumbnail_box.width == IssueProgressCard.PHONE_THUMBNAIL_SIZE
+        assert row._figures_box.border is None
+        assert row._figures_row.controls[1].horizontal_alignment == (
+            ft.CrossAxisAlignment.START
+        )

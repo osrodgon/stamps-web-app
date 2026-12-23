@@ -25,7 +25,6 @@ from components.colors import (
     MINT_BG,
     MINT_INK,
     ROW_BORDER,
-    SKY_BLUE,
 )
 from components.constants import (
     CARD_BORDER_RADIUS,
@@ -59,13 +58,12 @@ class IssueProgressCard(ft.Container):
             cannot open the series by mistake (plan D3).
     """
 
-    THUMBNAIL_SIZE: int = 104
+    WIDE_THUMBNAIL_SIZE: int = 104
     PHONE_THUMBNAIL_SIZE: int = 68
     TABLET_THUMBNAIL_SIZE: int = 84
     THUMBNAIL_PADDING: int = 4
-    PROGRESS_WIDTH: int = 240
-    BAR_HEIGHT: int = 6
     FIGURES_SPACING: int = 24
+    WIDE_FIGURES_SPACING: int = 16
 
     def __init__(
         self,
@@ -85,21 +83,48 @@ class IssueProgressCard(ft.Container):
 
         # Exposed to the tests: what the row painted and what it says.
         self._image: ft.Image = self.__image()
-        self._progress_bar: ft.ProgressBar = self.__progress_bar()
-        self._progress_text: ft.Text = self.__progress_text()
-        self._percentage: ft.Text = self.__percentage()
         self._completion: Optional[ft.Container] = self.__completion()
 
         self._thumbnail_box: ft.Container = self.__thumbnail()
         self._identity_box: ft.Container = self.__identity()
-        self._progress_box: ft.Container = self.__progress()
-        self._figures_row: ft.Row = self.__figures()
+        self._pill_box: ft.Container = ft.Container(
+            content=ft.Row(
+                controls=[self._completion] if self._completion is not None else [],
+                alignment=ft.MainAxisAlignment.START,
+            ),
+            visible=self._completion is not None,
+        )
+        self._figure_columns: list[ft.Column] = [
+            self.__figure(_("collections.paid"), self._data.get("paid")),
+            self.__figure(
+                _("collections.catalogue"), self._data.get("catalogue_mnh")
+            ),
+        ]
+        self._figures_row: ft.Row = ft.Row(
+            controls=self._figure_columns,
+            spacing=self.FIGURES_SPACING,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+        self._figures_box: ft.Container = ft.Container(
+            content=self._figures_row
+        )
+        self._top_row: ft.Row = ft.Row(
+            controls=[self._thumbnail_box, self._identity_box],
+            spacing=10,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+        self._content_column: ft.Column = ft.Column(
+            controls=[self._top_row, self._pill_box, self._figures_box],
+            spacing=8,
+            tight=True,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+        )
 
-        #: The five columns that open the series. The bin lives outside it, so a
-        #: click on the bin can never be a click on the row.
+        #: The row that opens the series. The bin lives outside it, so a click
+        #: on the bin can never be a click on the row.
         self._open_area: ft.Container = ft.Container(
             expand=True,
-            content=self._desktop_row(),
+            content=self._content_column,
             on_click=self._handle_open if on_open is not None else None,
         )
         controls: list[ft.Control] = [self._open_area]
@@ -117,7 +142,7 @@ class IssueProgressCard(ft.Container):
             spacing=8,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
-        body = ft.Container(
+        self._body: ft.Container = ft.Container(
             content=self._body_row,
             padding=ft.Padding.symmetric(
                 horizontal=STANDARD_PADDING, vertical=STANDARD_PADDING
@@ -137,9 +162,9 @@ class IssueProgressCard(ft.Container):
                     bottom_left=CARD_BORDER_RADIUS,
                 ),
             )
-            self.content = ft.Stack(controls=[self._bar, body])
+            self.content = ft.Stack(controls=[self._bar, self._body])
         else:
-            self.content = body
+            self.content = self._body
         self.padding = 0
         self.bgcolor = ft.Colors.WHITE
         self.border = ft.Border.all(1, ROW_BORDER)
@@ -156,72 +181,80 @@ class IssueProgressCard(ft.Container):
             self.on_hover = self._handle_hover
         self.apply_viewport(viewport or Viewport.from_width(None))
 
-    def _desktop_row(self) -> ft.Row:
-        """The original desktop row: thumbnail, identity, progress, figures."""
-        return ft.Row(
-            controls=[
-                self._thumbnail_box,
-                self._identity_box,
-                self._progress_box,
-                self._figures_row,
-            ],
-            spacing=STANDARD_PADDING,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        )
-
     def apply_viewport(self, viewport: Viewport) -> None:
-        """Switch between the desktop row and the compact mobile layout.
+        """Reflow the card as a compact grid card or a narrow single card.
+
+        From 1024 px (two or three grid columns) the card uses the compact B
+        layout: 60 px thumbnail, pill progress under the top row and the two
+        figures spread across the footer with a hairline above. Below 1024 px
+        it keeps the stacked single-column card with the same pill.
 
         Args:
             viewport: the current viewport classification.
         """
-        if viewport.is_phone:
+        wide = viewport.series_columns > 1
+        if wide:
+            thumb = self.WIDE_THUMBNAIL_SIZE
+        elif viewport.is_phone:
             thumb = self.PHONE_THUMBNAIL_SIZE
-        elif viewport.is_tablet:
-            thumb = self.TABLET_THUMBNAIL_SIZE
         else:
-            thumb = self.THUMBNAIL_SIZE
+            thumb = self.TABLET_THUMBNAIL_SIZE
         self._thumbnail_box.width = thumb
         self._thumbnail_box.height = thumb
         self._image.width = thumb - 2 * self.THUMBNAIL_PADDING
         self._image.height = thumb - 2 * self.THUMBNAIL_PADDING
-        compact = not viewport.is_desktop
-        if compact:
-            self._progress_box.width = None
-            self._open_area.content = ft.Column(
-                controls=[
-                    ft.Row(
-                        controls=[self._thumbnail_box, self._identity_box],
-                        spacing=10,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    ),
-                    self._progress_box,
-                    self._figures_row,
-                ],
-                spacing=8,
-                tight=True,
-                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+        self._body.padding = (
+            ft.Padding.symmetric(horizontal=12, vertical=8)
+            if wide
+            else ft.Padding.symmetric(
+                horizontal=STANDARD_PADDING, vertical=STANDARD_PADDING
             )
-            self._body_row.vertical_alignment = ft.CrossAxisAlignment.START
-        else:
-            self._progress_box.width = self.PROGRESS_WIDTH
-            self._open_area.content = self._desktop_row()
-            self._body_row.vertical_alignment = ft.CrossAxisAlignment.CENTER
-        self._align_figures(end=not compact)
+        )
+        self._content_column.spacing = 6 if wide else 8
+        self._top_row.vertical_alignment = (
+            ft.CrossAxisAlignment.START
+            if wide
+            else ft.CrossAxisAlignment.CENTER
+        )
+        self._figures_row.spacing = (
+            self.WIDE_FIGURES_SPACING if wide else self.FIGURES_SPACING
+        )
+        self._figures_box.border = (
+            ft.Border.only(top=ft.BorderSide(1, ROW_BORDER))
+            if wide
+            else None
+        )
+        self._figures_box.padding = (
+            ft.Padding.only(top=6) if wide else None
+        )
+        self._body_row.vertical_alignment = (
+            ft.CrossAxisAlignment.CENTER
+            if wide
+            else ft.CrossAxisAlignment.START
+        )
+        self._align_figures(wide)
         if self._remove_icon is not None:
-            side = TOUCH_TARGET if compact else ISSUE_ACTION_ICON_SIZE
+            side = TOUCH_TARGET
             self._remove_icon.width = side
             self._remove_icon.height = side
             self._remove_icon.icon_size = ISSUE_ACTION_ICON_SIZE
 
-    def _align_figures(self, end: bool) -> None:
-        """Right-align the figures on desktop and left-align them compact."""
-        alignment = (
-            ft.CrossAxisAlignment.END if end else ft.CrossAxisAlignment.START
-        )
-        text_align = ft.TextAlign.RIGHT if end else ft.TextAlign.LEFT
-        for column in self._figures_row.controls:
-            column.horizontal_alignment = alignment
+    def _align_figures(self, wide: bool) -> None:
+        """Spread the figures in the grid card; keep them left on narrow cards."""
+        for index, column in enumerate(self._figure_columns):
+            if wide:
+                column.expand = True
+                first = index == 0
+                column.horizontal_alignment = (
+                    ft.CrossAxisAlignment.START
+                    if first
+                    else ft.CrossAxisAlignment.END
+                )
+                text_align = ft.TextAlign.LEFT if first else ft.TextAlign.RIGHT
+            else:
+                column.expand = False
+                column.horizontal_alignment = ft.CrossAxisAlignment.START
+                text_align = ft.TextAlign.LEFT
             for text in column.controls:
                 text.text_align = text_align
 
@@ -281,8 +314,8 @@ class IssueProgressCard(ft.Container):
 
         return ft.Image(
             src=source,
-            width=self.THUMBNAIL_SIZE - 2 * self.THUMBNAIL_PADDING,
-            height=self.THUMBNAIL_SIZE - 2 * self.THUMBNAIL_PADDING,
+            width=self.WIDE_THUMBNAIL_SIZE - 2 * self.THUMBNAIL_PADDING,
+            height=self.WIDE_THUMBNAIL_SIZE - 2 * self.THUMBNAIL_PADDING,
             fit=ft.BoxFit.CONTAIN,
             opacity=0.55 if faded else 1,
         )
@@ -290,8 +323,8 @@ class IssueProgressCard(ft.Container):
     def __thumbnail(self) -> ft.Container:
         """The plate behind the picture."""
         return ft.Container(
-            width=self.THUMBNAIL_SIZE,
-            height=self.THUMBNAIL_SIZE,
+            width=self.WIDE_THUMBNAIL_SIZE,
+            height=self.WIDE_THUMBNAIL_SIZE,
             padding=self.THUMBNAIL_PADDING,
             bgcolor=DARK_IMG_BG,
             border_radius=CARD_BORDER_RADIUS,
@@ -333,7 +366,6 @@ class IssueProgressCard(ft.Container):
                         max_lines=1,
                         overflow=ft.TextOverflow.ELLIPSIS,
                     ),
-                    *([self._completion] if self._completion else []),
                 ],
                 spacing=2,
                 tight=True,
@@ -353,81 +385,48 @@ class IssueProgressCard(ft.Container):
         return int(self._data.get("total_stamps") or 0)
 
     def __completion(self) -> Optional[ft.Container]:
-        """`Complete` or `N missing`, or nothing when the series has no stamps."""
+        """The progress pill: `3 de 6 · Faltan 3` or `5 de 5 · Completa`.
+
+        It replaces the old progress bar and percentage column; a series with
+        no stamps has no pill.
+        """
         total = self.__total()
         if total == 0:
             return None
         owned = self.__owned()
+        count = _(
+            "collections.progress_short",
+            owned=fmt_number(owned, self._lang, zero="0"),
+            total=fmt_number(total, self._lang, zero="0"),
+        )
         if owned >= total:
-            text = _("collections.complete")
+            status = _("collections.complete")
             bgcolor, color = MINT_BG, MINT_INK
         else:
             missing = fmt_number(total - owned, self._lang, zero="0")
-            text = _("collections.missing_count", count=missing)
+            status = _("collections.missing_count", count=missing)
             bgcolor, color = AMBER_BG, AMBER_INK
-        return ft.Container(
-            content=ft.Text(text, size=FONT_SIZE_XS, color=color),
-            bgcolor=bgcolor,
-            padding=ft.Padding.symmetric(horizontal=8, vertical=2),
-            border_radius=999,
-            margin=ft.Margin.only(top=4),
-        )
-
-    def __progress_text(self) -> ft.Text:
-        """`3 of 5 stamps`, from the locale key."""
-        return ft.Text(
-            _(
-                "collections.progress",
-                owned=fmt_number(self.__owned(), self._lang, zero="0"),
-                total=fmt_number(self.__total(), self._lang, zero="0"),
-            ),
-            size=FONT_SIZE_XS,
-            color=GREY_700,
-        )
-
-    def __percentage(self) -> ft.Text:
-        """`60%`, or `—` when the series has no stamps."""
-        total = self.__total()
-        text = f"{round(self.__owned() * 100 / total)}%" if total else "—"
-        return ft.Text(
-            text, size=FONT_SIZE_XS, weight=ft.FontWeight.BOLD
-        )
-
-    def __progress_bar(self) -> ft.ProgressBar:
-        """The bar, proportional to the owned stamps."""
-        total = self.__total()
-        return ft.ProgressBar(
-            value=(self.__owned() / total) if total else 0,
-            color=SKY_BLUE,
-            bgcolor=BG_ALT,
-            bar_height=self.BAR_HEIGHT,
-            border_radius=self.BAR_HEIGHT // 2,
-            expand=True,
-        )
-
-    def __progress(self) -> ft.Container:
-        """`3 of 5 stamps` and its percentage, with the bar underneath.
-
-        As the mockup: the two texts share a line and the bar takes the width, so a
-        series at 0% and one at 100% paint the same bar.
-        """
-        return ft.Container(
-            width=self.PROGRESS_WIDTH,
-            content=ft.Column(
-                controls=[
-                    ft.Row(
-                        controls=[
-                            self._progress_text,
-                            ft.Container(expand=True),
-                            self._percentage,
-                        ],
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        label = ft.Text(
+            spans=[
+                ft.TextSpan(
+                    count,
+                    ft.TextStyle(
+                        color=color,
+                        size=FONT_SIZE_XS,
+                        weight=ft.FontWeight.BOLD,
                     ),
-                    self._progress_bar,
-                ],
-                spacing=6,
-                tight=True,
-            ),
+                ),
+                ft.TextSpan(
+                    f" · {status}",
+                    ft.TextStyle(color=color, size=FONT_SIZE_XS),
+                ),
+            ]
+        )
+        return ft.Container(
+            content=label,
+            bgcolor=bgcolor,
+            padding=ft.Padding.symmetric(horizontal=9, vertical=3),
+            border_radius=999,
         )
 
     # ------------------------------------------------------------------
@@ -455,17 +454,4 @@ class IssueProgressCard(ft.Container):
             spacing=0,
             tight=True,
             horizontal_alignment=ft.CrossAxisAlignment.END,
-        )
-
-    def __figures(self) -> ft.Row:
-        """What the user paid and what the catalogue says the series is worth."""
-        return ft.Row(
-            controls=[
-                self.__figure(_("collections.paid"), self._data.get("paid")),
-                self.__figure(
-                    _("collections.catalogue"), self._data.get("catalogue_mnh")
-                ),
-            ],
-            spacing=self.FIGURES_SPACING,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )

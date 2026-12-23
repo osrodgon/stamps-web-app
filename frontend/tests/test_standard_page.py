@@ -255,3 +255,19 @@ class TestStandardPageEditMode:
 
         assert result is None
         page.update.assert_not_called()
+
+    def test_apply_viewport_reflows_when_series_columns_change(self) -> None:
+        page = MagicMock(route="/test")
+        page.width = 1300
+        page.height = 900
+        page.update = MagicMock()
+        with patch.object(ft.View, "__init__", return_value=None):
+            sp = StandardPage(page=page)
+        hook = MagicMock()
+        sp.on_viewport_changed = hook
+
+        sp.apply_viewport(1450, 900)
+
+        assert sp.viewport.series_columns == 3
+        hook.assert_called_once_with(sp.viewport)
+        page.update.assert_called_once()
