@@ -183,6 +183,27 @@ class TestLink:
         assert removed == [Rows.data()]
         assert opened == []
 
+    def test_edit_mode_shows_and_hides_the_bin(self):
+        row = IssueProgressCard(
+            Rows.data(),
+            "en",
+            on_open=lambda _id: None,
+            on_remove=lambda _row: None,
+        )
+
+        row.apply_edit_mode(False)
+        assert row._remove_icon.visible is False
+
+        row.apply_edit_mode(True)
+        assert row._remove_icon.visible is True
+
+    def test_edit_mode_is_safe_without_a_bin(self):
+        row = Rows.build(Rows.data())
+
+        row.apply_edit_mode(False)
+
+        assert row._remove_icon is None
+
 
 class TestCompletion:
     """The pill and the amber edge say whether the series is complete."""

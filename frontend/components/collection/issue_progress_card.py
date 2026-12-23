@@ -250,6 +250,15 @@ class IssueProgressCard(ft.Container):
         if self._on_remove is not None:
             self._on_remove(self._data)
 
+    def apply_edit_mode(self, editing: bool) -> None:
+        """Show or hide the remove-series bin without rebuilding the row.
+
+        Args:
+            editing: whether edit mode is on.
+        """
+        if self._remove_icon is not None:
+            self._remove_icon.visible = bool(editing)
+
     # ------------------------------------------------------------------
     # Cover
     # ------------------------------------------------------------------

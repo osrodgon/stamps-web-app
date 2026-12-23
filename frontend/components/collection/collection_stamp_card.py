@@ -119,6 +119,7 @@ class CollectionStampCard(ft.Container):
         self._viewport: Viewport = viewport or Viewport.from_width(None)
         self._compact: bool = not self._viewport.is_desktop
         self._action_icons: list[ActionIcon] = []
+        self._edit_mode: bool = True
 
         self._editing: bool = False
         self._confirm_dialog: Optional[ft.AlertDialog] = None
@@ -190,6 +191,20 @@ class CollectionStampCard(ft.Container):
         if not self._editing:
             self._copy_box.content = self.__copy_display()
             self.__dim_copy()
+
+    def apply_edit_mode(self, editing: bool) -> None:
+        """Show or hide the copy actions without rebuilding the card.
+
+        Entering view mode closes an open copy form so the stamp stays
+        readable and the page can keep swiping and paging.
+
+        Args:
+            editing: whether edit mode is on.
+        """
+        self._edit_mode = bool(editing)
+        if not self._edit_mode:
+            self._editing = False
+        self._render_copy()
 
     def __plate_size(self) -> int:
         """The plate size for the current viewport."""
@@ -403,24 +418,29 @@ class CollectionStampCard(ft.Container):
         """The copy's values, the edit link or the button to create it."""
         if self._item is None:
             self._action_icons = []
+            caption = self.__caption(show_actions=False)
             #: The mockup's block: the caption, then the sentence and the plus.
+            no_copy_controls: list[ft.Control] = [
+                ft.Text(
+                    _("collections.no_copy"),
+                    size=FONT_SIZE_XS,
+                    color=GREY_700,
+                )
+            ]
+            if self._edit_mode:
+                no_copy_controls.append(
+                    self.__action_icon(
+                        ft.Icons.ADD,
+                        _("collections.add_my_copy"),
+                        ft.Colors.GREEN_700,
+                        self._add,
+                    )
+                )
             return ft.Column(
                 controls=[
-                    self.__caption(show_actions=False),
+                    caption,
                     ft.Row(
-                        controls=[
-                            ft.Text(
-                                _("collections.no_copy"),
-                                size=FONT_SIZE_XS,
-                                color=GREY_700,
-                            ),
-                            self.__action_icon(
-                                ft.Icons.ADD,
-                                _("collections.add_my_copy"),
-                                ft.Colors.GREEN_700,
-                                self._add,
-                            ),
-                        ],
+                        controls=no_copy_controls,
                         spacing=10,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
@@ -548,7 +568,7 @@ class CollectionStampCard(ft.Container):
                     self._cancel,
                 ),
             ]
-        else:
+        elif self._edit_mode:
             actions = [
                 self.__action_icon(
                     ft.Icons.EDIT,
@@ -566,6 +586,8 @@ class CollectionStampCard(ft.Container):
                         self._confirm_remove,
                     )
                 )
+        else:
+            actions = []
 
         return ft.Row(
             controls=[
@@ -752,6 +774,8 @@ class CollectionStampCard(ft.Container):
 
     def _start_edit(self, event: ft.ControlEvent) -> None:
         """Show the form with the current values."""
+        if not self._edit_mode:
+            return
         self._editing = True
         self._render_copy()
 
@@ -762,7 +786,7 @@ class CollectionStampCard(ft.Container):
 
     async def _save(self, event: ft.ControlEvent) -> None:
         """Validate, send the six fields and paint what the API returned."""
-        if self._on_save is None or self._item is None:
+        if not self._edit_mode or self._on_save is None or self._item is None:
             return
 
         payload = self._payload()
@@ -831,7 +855,7 @@ class CollectionStampCard(ft.Container):
 
     async def _add(self, event: ft.ControlEvent) -> None:
         """Ask for a copy of a stamp the user does not own."""
-        if self._on_add is None:
+        if not self._edit_mode or self._on_add is None:
             return
         item = await self._on_add(self._stamp)
         if item is not None:
@@ -839,6 +863,8 @@ class CollectionStampCard(ft.Container):
 
     def _confirm_remove(self, event: ft.ControlEvent) -> None:
         """Ask once before removing the copy."""
+        if not self._edit_mode:
+            return
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -880,6 +906,8 @@ class CollectionStampCard(ft.Container):
 
     async def __remove(self, event: ft.ControlEvent) -> None:
         """Delete the copy and go back to `Add my copy`."""
+        if not self._edit_mode:
+            return
         self.__close()
         if self._on_remove is None or self._item is None:
             return

@@ -361,6 +361,28 @@ class TestActions:
         assert renamed == [data]
         assert deleted == [data]
 
+    def test_edit_mode_shows_and_hides_the_actions(self):
+        card = Cards.build(
+            Cards.data(),
+            on_rename=lambda collection: None,
+            on_delete=lambda collection: None,
+        )
+
+        card.apply_edit_mode(False)
+        assert all(action.visible is False for action in card._actions)
+
+        card.apply_edit_mode(True)
+        assert all(action.visible is True for action in card._actions)
+
+    def test_edit_mode_does_not_change_the_open_handler(self):
+        opened = []
+        card = Cards.build(Cards.data(), on_open=opened.append)
+
+        card.apply_edit_mode(False)
+        card.on_click(None)
+
+        assert opened == [1]
+
 
 class TestCardViewport:
     """Cover band, pieces and action targets follow the viewport class."""

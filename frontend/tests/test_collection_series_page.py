@@ -18,6 +18,7 @@ from components.collection.collection_summary_band import CollectionSummaryBand
 from components.constants import FONT_FAMILY_SMALL_CAPS
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
+from core.edit_mode import EditMode
 from components.form.dropdown import Dropdown as HouseDropdown
 from core.translations import _
 from core.urls import URLs
@@ -102,6 +103,7 @@ class TestConstruction(PageTest):
         assert action.content.icon == ft.Icons.ADD
         assert action.tooltip == _("collections.add_stamps_action")
         assert action.on_click == view._open_add_dialog
+        assert action.visible is False
 
     def test_the_years_menu_sits_beside_the_add_action(self, view) -> None:
         menu = view.header.right_area.controls[0]
@@ -279,6 +281,7 @@ class TestRender(PageTest):
         assert view._pagination.visible is True
         assert view._rows_column.controls[0]._open_area.on_click is not None
         assert view._rows_column.controls[0]._remove_icon is not None
+        assert view._rows_column.controls[0]._remove_icon.visible is False
 
     def test_an_empty_page_shows_the_empty_state(self, view, mocker):
         mocker.patch(
@@ -292,8 +295,20 @@ class TestRender(PageTest):
         assert view._rows_box.visible is False
         assert view._empty_text.visible is True
         assert view._empty_text.value == "collections.no_series_yet"
-        assert view._empty_action.visible is True
+        assert view._empty_action.visible is False
         assert view._pagination.visible is False
+
+    def test_an_empty_page_in_edit_mode_shows_the_add_action(self, view, mocker):
+        mocker.patch(
+            "pages.collection.collection_series_page._",
+            side_effect=lambda key, **values: key,
+        )
+        view._pagination.update_state = MagicMock()
+        EditMode.is_editing = True
+
+        view._render([])
+
+        assert view._empty_action.visible is True
 
     def test_an_empty_filter_result_says_so(self, view, mocker):
         mocker.patch(
@@ -414,9 +429,126 @@ class TestCollectionLoading(PageTest):
         view.main_page.push_route.assert_awaited_once_with("/collections")
 
 
+class TestEditMode(PageTest):
+    """View mode hides the series screen's editors; edit mode restores them in place."""
+
+    @staticmethod
+    def render(view: CollectionSeriesPage, mocker, rows: list[dict]) -> None:
+        mocker.patch(
+            "pages.collection.collection_series_page._",
+            side_effect=lambda key, **values: key,
+        )
+        view._pagination.update_state = MagicMock()
+        view._total = len(rows)
+        with patch(
+            "components.collection.issue_progress_card.os.path.exists",
+            return_value=False,
+        ):
+            view._render(rows)
+
+    def test_view_mode_hides_add_empty_action_and_row_bins(
+        self, view, mocker
+    ) -> None:
+        self.render(view, mocker, [self.row()])
+        row = view._rows_column.controls[0]
+
+        assert view._add_button.visible is False
+        assert view._empty_action.visible is False
+        assert row._remove_icon is not None
+        assert row._remove_icon.visible is False
+        assert row._open_area.on_click is not None
+
+    def test_edit_mode_restores_controls_in_place_and_keeps_filters(
+        self, view, page, mocker
+    ) -> None:
+        view._name_filter = "Isabel"
+        view._year_filter = "1975-1980"
+        view._sort_key = "name"
+        view._completion = "open"
+        view._page_number = 2
+        self.render(view, mocker, [self.row()])
+        cards = list(view._rows_column.controls)
+        rows = list(view._rows_data)
+        page.update.reset_mock()
+
+        view.apply_edit_mode(True)
+
+        assert view._add_button.visible is True
+        assert view._rows_column.controls == cards
+        assert view._rows_data == rows
+        assert cards[0]._remove_icon.visible is True
+        assert view._name_filter == "Isabel"
+        assert view._year_filter == "1975-1980"
+        assert view._sort_key == "name"
+        assert view._completion == "open"
+        assert view._page_number == 2
+        page.update.assert_called_once()
+
+        view.apply_edit_mode(False)
+
+        assert view._add_button.visible is False
+        assert cards[0]._remove_icon.visible is False
+        assert view._rows_column.controls == cards
+
+    def test_edit_mode_shows_the_empty_action(self, view, mocker) -> None:
+        self.render(view, mocker, [])
+        assert view._empty_action.visible is False
+
+        view.apply_edit_mode(True)
+
+        assert view._empty_action.visible is True
+        assert view._add_button.visible is True
+
+        view.apply_edit_mode(False)
+        assert view._empty_action.visible is False
+
+    def test_a_filtered_empty_result_never_shows_the_add_action(
+        self, view, mocker
+    ) -> None:
+        view._name_filter = "nothing"
+        self.render(view, mocker, [])
+        EditMode.is_editing = True
+
+        view.apply_edit_mode(True)
+
+        assert view._empty_action.visible is False
+
+    def test_view_mode_guards_add_and_remove(self, view, mocker) -> None:
+        view._catalogue_service = MagicMock()
+        add_dialog = mocker.patch(
+            "pages.collection.collection_series_page.AddStampsDialog"
+        )
+        remove_dialog = mocker.patch(
+            "pages.collection.collection_series_page.RemoveSeriesDialog"
+        )
+
+        view._open_add_dialog(None)
+        view._ask_remove(self.row())
+
+        add_dialog.assert_not_called()
+        remove_dialog.assert_not_called()
+
+    def test_edit_mode_allows_the_dialogs(self, view, mocker) -> None:
+        EditMode.is_editing = True
+        view._catalogue_service = MagicMock()
+        add_dialog = mocker.patch(
+            "pages.collection.collection_series_page.AddStampsDialog"
+        )
+        remove_dialog = mocker.patch(
+            "pages.collection.collection_series_page.RemoveSeriesDialog"
+        )
+
+        view._open_add_dialog(None)
+        view._ask_remove(self.row())
+
+        add_dialog.assert_called_once()
+        add_dialog.return_value.show.assert_called_once()
+        remove_dialog.assert_called_once()
+        remove_dialog.return_value.show.assert_called_once()
+
+
 class TestOpenSeries(PageTest):
     """A row is a door to the series detail (B4)."""
-
     async def test_it_pushes_the_series_route_with_back_state(self, view, page):
         await view._push_issue(3)
 

@@ -37,6 +37,7 @@ from components.layout.app_header import AppHeader
 from components.layout.header_crumbs import HeaderCrumbs
 from core.collection_names import CollectionNames
 from components.templates.standard_page import StandardPage
+from core.edit_mode import EditMode
 from core.severity import Severity
 from core.translations import _, get_language
 from core.urls import URLs
@@ -133,7 +134,21 @@ class CollectionsPage(StandardPage):
             expand=True,
         )
 
+        self._apply_edit_mode_controls(EditMode.is_editing)
         page.run_task(self.read_prefs)
+
+    def on_edit_mode_changed(self, editing: bool) -> None:
+        """Show or hide the overview's editing actions in place."""
+        self._apply_edit_mode_controls(editing)
+
+    def _apply_edit_mode_controls(self, editing: bool) -> None:
+        """Apply the mode to the header, empty state and every card."""
+        self._add_button.visible = editing
+        self._empty_action.visible = editing
+        for card in self._grid.controls:
+            apply = getattr(card, "apply_edit_mode", None)
+            if callable(apply):
+                apply(editing)
 
     def on_viewport_changed(self, viewport: Viewport) -> None:
         """Reflow the shell when the layout class changes.
@@ -273,6 +288,7 @@ class CollectionsPage(StandardPage):
             on_delete=self._handle_delete,
             viewport=self.viewport,
         )
+        card.apply_edit_mode(EditMode.is_editing)
         card.col = self.GRID_COLUMNS
         return card
 
@@ -287,7 +303,7 @@ class CollectionsPage(StandardPage):
 
     def _handle_new(self, event: ft.ControlEvent) -> None:
         """Open the create dialog."""
-        if self._service is None:
+        if not EditMode.is_editing or self._service is None:
             return
         CollectionForm(
             self.main_page,
@@ -298,7 +314,7 @@ class CollectionsPage(StandardPage):
 
     def _handle_rename(self, collection: dict) -> None:
         """Open the rename dialog for one collection."""
-        if self._service is None:
+        if not EditMode.is_editing or self._service is None:
             return
         CollectionForm(
             self.main_page,
@@ -310,7 +326,7 @@ class CollectionsPage(StandardPage):
 
     def _handle_delete(self, collection: dict) -> None:
         """Ask before deleting one collection."""
-        if self._service is None:
+        if not EditMode.is_editing or self._service is None:
             return
         # Its name is remembered for the header; a deleted one is not asked again.
         CollectionNames.forget(collection.get("id") or 0)
