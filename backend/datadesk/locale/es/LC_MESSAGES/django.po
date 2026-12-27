@@ -12,6 +12,22 @@ msgstr ""
 msgid "Sign out"
 msgstr "Cerrar sesión"
 
+#: datadesk/templates/datadesk/mobile_only.html
+msgid "Computer only"
+msgstr "Solo para ordenador"
+
+#: datadesk/templates/datadesk/mobile_only.html
+msgid "Back to login"
+msgstr "Volver al inicio de sesión"
+
+#: datadesk/templates/datadesk/mobile_only.html
+msgid ""
+"DataDesk is only available on a computer. Mobile screens are too small to "
+"use it."
+msgstr ""
+"DataDesk solo está disponible en un ordenador. Las pantallas de los "
+"dispositivos móviles son demasiado pequeñas para usarlo."
+
 #: datadesk/templates/datadesk/dashboard.html
 msgid "Dashboard"
 msgstr "Panel"

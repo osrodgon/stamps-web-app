@@ -10,11 +10,21 @@ import logging
 from django.conf import settings
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.cache import cache
-from django.http import HttpRequest, HttpResponse
+from django.http import (
+    HttpRequest,
+    HttpResponse,
+    HttpResponseRedirect,
+    JsonResponse,
+)
 from django.http.response import HttpResponseBase
 from django.template.response import TemplateResponse
+from django.urls import reverse
+from django.utils.decorators import method_decorator
+from django.views import View
+from django.views.decorators.csrf import csrf_exempt
 
 from datadesk.mixins import wants_json
+from datadesk.sso import DataDeskSso, SsoError
 
 logger = logging.getLogger(__name__)
 
@@ -130,9 +140,67 @@ class DataDeskLoginView(LoginView):
 
 
 class DataDeskLogoutView(LogoutView):
-    """Closes the DataDesk session and returns to the login page.
+    """Closes the DataDesk session and returns to the right login page.
 
+    An SSO session started from the frontend goes back to the frontend logout
+    so its saved admin session is cleared before the login window opens.
     Django 6 already restricts logout to POST, so a ``GET`` answers 405.
     """
 
-    next_page = settings.DATADESK_LOGIN_URL
+    def post(
+        self, request: HttpRequest, *args, **kwargs
+    ) -> HttpResponseBase:
+        """Remember whether this was an SSO session before it is flushed."""
+        self._sso_session = DataDeskSso().forget_public_session(request)
+        return super().post(request, *args, **kwargs)
+
+    def get_default_redirect_url(self) -> str:
+        """Send SSO sessions to the frontend logout, the rest to DataDesk's."""
+        if getattr(self, "_sso_session", False):
+            return settings.DATADESK_FRONTEND_LOGOUT_URL
+        return settings.DATADESK_LOGIN_URL
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class DataDeskSsoTicketView(View):
+    """Issues a one-time ticket for an admin signed in to the frontend."""
+
+    def post(
+        self, request: HttpRequest, *args, **kwargs
+    ) -> JsonResponse:
+        """Validates the JWT and answers with the handoff ticket."""
+        try:
+            ticket = DataDeskSso().issue(request)
+        except SsoError as error:
+            return JsonResponse(
+                {
+                    "success": False,
+                    "message": error.message,
+                    "errors": {},
+                    "data": None,
+                },
+                status=error.status,
+            )
+        return JsonResponse(
+            {
+                "success": True,
+                "message": "SSO ticket created.",
+                "errors": {},
+                "data": {"ticket": ticket},
+            }
+        )
+
+
+class DataDeskSsoLoginView(View):
+    """Consumes an SSO ticket and opens the DataDesk session."""
+
+    def get(
+        self, request: HttpRequest, ticket: str, *args, **kwargs
+    ) -> HttpResponseBase:
+        """Signs the mapped staff user in and lands on the dashboard."""
+        try:
+            DataDeskSso().login(request, ticket)
+        except SsoError as error:
+            logger.warning("DataDesk SSO refused: %s", error.message)
+            return HttpResponseRedirect(settings.DATADESK_LOGIN_URL)
+        return HttpResponseRedirect(reverse("datadesk:dashboard"))

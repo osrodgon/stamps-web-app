@@ -19,7 +19,8 @@
         "sign_up_success": "User registered successfully",
         "logout_confirm": "Confirm Logout",
         "logout_confirm_message": "Are you sure you want to log out of your account?",
-        "login_error": "Login failed. Please check your credentials and try again."
+        "login_error": "Login failed. Please check your credentials and try again.",
+        "datadesk_error": "Could not open DataDesk. Please try again."
     },
     "profile": {
         "profile": "Profile",

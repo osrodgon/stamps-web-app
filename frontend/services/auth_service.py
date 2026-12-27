@@ -22,6 +22,8 @@ Example:
     })
 """
 
+import requests
+
 from services.base_service import BaseService
 from core.urls import URLs
 from settings import API_MASTER_KEY
@@ -71,4 +73,20 @@ class AuthService(BaseService):
             url=URLs.Backend.signup, 
             payload=payload, 
             headers=headers
+        )
+
+    async def data_desk_ticket(self, token: str) -> requests.Response | None:
+        """Exchanges an admin JWT for a one-time DataDesk sign-in ticket.
+
+        Args:
+            token: the JWT returned by the frontend login.
+
+        Returns:
+            The backend response, or None on a network error.
+        """
+        headers = {"Authorization": f"JWT {token}"}
+        return await self._make_request(
+            request_type=self.POST,
+            url=URLs.Backend.datadesk_sso_ticket,
+            headers=headers,
         )

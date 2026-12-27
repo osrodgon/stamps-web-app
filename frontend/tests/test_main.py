@@ -193,16 +193,35 @@ class TestRouteChange:
         event_mock.page.push_route.assert_called_once_with(URLs.Frontend.login)
 
     @pytest.mark.asyncio
-    async def test_root_route_admin_redirects_to_stamps(self, event_mock: MagicMock) -> None:
+    async def test_root_route_admin_opens_datadesk(self, event_mock: MagicMock) -> None:
         event_mock.page.route = URLs.Frontend.root
-        with patch.object(ft, "SharedPreferences") as mock_prefs:
+        with patch.object(ft, "SharedPreferences") as mock_prefs, \
+             patch("main.DataDeskEntry") as mock_entry:
             prefs_instance = MagicMock()
             prefs_instance.get = AsyncMock(side_effect=["token123", True])
             mock_prefs.return_value = prefs_instance
+            mock_entry.return_value.open = AsyncMock(return_value=True)
 
             await route_change(event_mock)
 
-        event_mock.page.push_route.assert_called_once_with(URLs.Frontend.stamps_manager)
+        mock_entry.return_value.open.assert_awaited_once_with("token123")
+        event_mock.page.push_route.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_root_route_admin_falls_back_to_login_when_datadesk_is_off(
+        self, event_mock: MagicMock
+    ) -> None:
+        event_mock.page.route = URLs.Frontend.root
+        with patch.object(ft, "SharedPreferences") as mock_prefs, \
+             patch("main.DataDeskEntry") as mock_entry:
+            prefs_instance = MagicMock()
+            prefs_instance.get = AsyncMock(side_effect=["token123", True])
+            mock_prefs.return_value = prefs_instance
+            mock_entry.return_value.open = AsyncMock(return_value=False)
+
+            await route_change(event_mock)
+
+        event_mock.page.push_route.assert_awaited_once_with(URLs.Frontend.login)
 
     @pytest.mark.asyncio
     async def test_root_route_user_redirects_to_collections(self, event_mock: MagicMock) -> None:
@@ -415,6 +434,90 @@ class TestMainStartup:
         mock_load.assert_awaited_once_with(prefs)
         assert calls == ["load_mode", "view"]
         assert page.views == ["collections-view"]
+
+    @pytest.mark.asyncio
+    async def test_logout_landing_clears_the_session_and_pushes_login(
+        self,
+    ) -> None:
+        page = MagicMock()
+        page.views = []
+        page.update = MagicMock()
+        page.route = URLs.Frontend.logout
+        page.push_route = AsyncMock()
+        prefs = MagicMock()
+
+        with patch("main.configure_page"), \
+             patch("main._read_client_timezone", AsyncMock()), \
+             patch("main.init_language", AsyncMock()), \
+             patch("main.get_language", return_value="en"), \
+             patch("main.EditMode.load", AsyncMock(return_value=False)), \
+             patch("main.ft.SharedPreferences", return_value=prefs), \
+             patch("main.MOCK_LOGIN", True), \
+             patch("main.MockLogin") as mock_login, \
+             patch("main.BaseUI") as mock_base:
+            base_instance = MagicMock()
+            base_instance._delete_user = AsyncMock()
+            mock_base.return_value = base_instance
+
+            await app_main(page)
+
+        base_instance._delete_user.assert_awaited_once()
+        mock_login.assert_not_called()
+        page.push_route.assert_awaited_once_with(URLs.Frontend.login)
+        assert page.views == []
+
+
+    @pytest.mark.asyncio
+    async def test_explicit_login_route_does_not_auto_open_datadesk(self) -> None:
+        page = MagicMock()
+        page.views = []
+        page.update = MagicMock()
+        page.route = URLs.Frontend.login
+        prefs = MagicMock()
+
+        with patch("main.configure_page"), \
+             patch("main._read_client_timezone", AsyncMock()), \
+             patch("main.init_language", AsyncMock()), \
+             patch("main.get_language", return_value="en"), \
+             patch("main.EditMode.load", AsyncMock(return_value=False)), \
+             patch("main.ft.SharedPreferences", return_value=prefs), \
+             patch("main.MOCK_LOGIN", False), \
+             patch("main.DataDeskEntry") as mock_entry, \
+             patch.dict(
+                 "main.ROUTE_HANDLERS",
+                 {URLs.Frontend.login: MagicMock(return_value="login-view")},
+             ):
+            await app_main(page)
+
+        mock_entry.assert_not_called()
+        assert page.views == ["login-view"]
+
+    @pytest.mark.asyncio
+    async def test_logout_landing_with_trailing_slash_clears_the_session(
+        self,
+    ) -> None:
+        page = MagicMock()
+        page.views = []
+        page.update = MagicMock()
+        page.route = f"{URLs.Frontend.logout}/"
+        page.push_route = AsyncMock()
+        prefs = MagicMock()
+
+        with patch("main.configure_page"), \
+             patch("main._read_client_timezone", AsyncMock()), \
+             patch("main.init_language", AsyncMock()), \
+             patch("main.get_language", return_value="en"), \
+             patch("main.EditMode.load", AsyncMock(return_value=False)), \
+             patch("main.ft.SharedPreferences", return_value=prefs), \
+             patch("main.BaseUI") as mock_base:
+            base_instance = MagicMock()
+            base_instance._delete_user = AsyncMock()
+            mock_base.return_value = base_instance
+
+            await app_main(page)
+
+        base_instance._delete_user.assert_awaited_once()
+        page.push_route.assert_awaited_once_with(URLs.Frontend.login)
 
 
 class TestViewPop:

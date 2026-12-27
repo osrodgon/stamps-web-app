@@ -15,7 +15,7 @@ import pytest
 
 from components.buttons.icon_button import IconButton
 from components.collection.collection_summary_band import CollectionSummaryBand
-from components.constants import FONT_FAMILY_SMALL_CAPS
+from components.constants import FONT_FAMILY_SMALL_CAPS, SCROLL_EVENT_INTERVAL
 from core.collection_names import CollectionNames
 from core.collection_state import CollectionListState
 from core.edit_mode import EditMode
@@ -1188,6 +1188,7 @@ class TestIncrementalSetup(MobilePageTest):
         assert view._page_size == CollectionSeriesPage.INCREMENTAL_BATCH == 20
         assert view._page_number == 1
         assert view._rows_list.on_scroll == view._on_scroll
+        assert view._rows_list.scroll_interval == SCROLL_EVENT_INTERVAL
 
     def test_desktop_stays_paginated(self) -> None:
         page = MagicMock(spec=ft.Page)
@@ -1395,6 +1396,17 @@ class TestIncrementalLoading(MobilePageTest):
         )
 
         view.main_page.run_task.assert_not_called()
+
+    def test_scroll_does_not_auto_update_the_page(self, view, mocker) -> None:
+        disable = mocker.patch.object(ft.context, "disable_auto_update")
+
+        view._on_scroll(
+            SimpleNamespace(
+                pixels=100, max_scroll_extent=1000, viewport_dimension=400
+            )
+        )
+
+        disable.assert_called_once_with()
 
     def test_scroll_is_ignored_when_loading_or_finished(self, view) -> None:
         view._has_more = True

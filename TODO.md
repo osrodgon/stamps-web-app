@@ -12,6 +12,10 @@ item short and specific; add context or acceptance notes under it when useful.
       `MODE` section and Settings `MODE` card switch editing on demand, with collection and detail
       editing controls gated and guarded. Plan archived at
       `memory-bank/archive/edit-view-mode-plan.md`; mockup removed.
+- [ ] **Mobile performance follow-up (pending):** parallelize the series/detail API
+      loads and cache conditions/locations; decode thumbnails with
+      `cache_width`/`cache_height`; consider static-asset caching in the service
+      worker and a lower `FLET_SESSION_TIMEOUT`.
 - [ ] **Mobile loading feedback:** on mobile there is no clear indication that the
       app is working, so users cannot tell whether an action is in progress; add a
       visible loading indicator or busy state on mobile.

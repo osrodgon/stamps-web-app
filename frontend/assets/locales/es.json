@@ -19,7 +19,8 @@
         "sign_up_success": "Usuario registrado correctamente",
         "logout_confirm": "Confirmar cierre de sesión",
         "logout_confirm_message": "¿Estás seguro de que quieres cerrar tu sesión?",
-        "login_error": "Error al iniciar sesión. Por favor, verifica tus credenciales e inténtalo de nuevo."
+        "login_error": "Error al iniciar sesión. Por favor, verifica tus credenciales e inténtalo de nuevo.",
+        "datadesk_error": "No se pudo abrir DataDesk. Inténtalo de nuevo."
     },
     "profile": {
         "profile": "Perfil",

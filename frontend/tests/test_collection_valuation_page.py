@@ -8,6 +8,7 @@ import pytest
 
 from components.collection.collection_summary_band import CollectionSummaryBand
 from components.collection.valuation_table import ValuationTable
+from components.constants import SCROLL_EVENT_INTERVAL
 from components.table.table_pagination import TablePagination
 from core.collection_state import CollectionListState
 from pages.collection.collection_valuation_page import CollectionValuationPage
@@ -752,6 +753,20 @@ class TestIncrementalValuation(MobileValuationTest):
         )
 
         view.main_page.run_task.assert_not_called()
+
+    def test_table_scroll_is_throttled_and_skips_auto_update(
+        self, view, mocker
+    ) -> None:
+        disable = mocker.patch.object(ft.context, "disable_auto_update")
+
+        assert view._table_view.scroll_interval == SCROLL_EVENT_INTERVAL
+        view._on_scroll(
+            SimpleNamespace(
+                pixels=100, max_scroll_extent=1000, viewport_dimension=400
+            )
+        )
+
+        disable.assert_called_once_with()
 
     def test_scroll_is_ignored_when_loading_or_finished(self, view) -> None:
         view._has_more["series"] = True

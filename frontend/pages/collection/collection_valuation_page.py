@@ -33,6 +33,7 @@ from components.constants import (
     FONT_SIZE_DEFAULT,
     FONT_SIZE_SMALL_HEADING,
     FONT_SIZE_XS,
+    SCROLL_EVENT_INTERVAL,
     TOUCH_TARGET,
 )
 from components.layout.app_header import AppHeader
@@ -157,6 +158,7 @@ class CollectionValuationPage(StandardPage):
             scroll=ft.ScrollMode.AUTO,
             padding=ft.Padding.only(right=self.viewport.scroll_gutter),
             on_scroll=self._on_scroll,
+            scroll_interval=SCROLL_EVENT_INTERVAL,
         )
         self._load_more_footer: LoadMoreFooter = LoadMoreFooter(
             on_load_more=self._on_load_more_clicked,
@@ -453,6 +455,9 @@ class CollectionValuationPage(StandardPage):
 
     def _on_scroll(self, event: ft.ScrollEvent) -> None:
         """Ask for the next batch when the table nears its end."""
+        # Flet auto-updates after an event when the handler does not call
+        # `update()`; a scroll event must not serialise the table every tick.
+        ft.context.disable_auto_update()
         if not self._incremental or self._loading_more:
             return
         if not self._has_more.get(self._mode, False):

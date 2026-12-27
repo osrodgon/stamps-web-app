@@ -42,6 +42,7 @@ from components.constants import (
     FONT_FAMILY_SMALL_CAPS,
     FONT_SIZE_DEFAULT,
     FONT_SIZE_XS,
+    SCROLL_EVENT_INTERVAL,
 )
 from components.form.dialogs.add_stamps_dialog import AddStampsDialog
 from components.form.dropdown import Dropdown
@@ -367,6 +368,7 @@ class CollectionSeriesPage(StandardPage):
             spacing=10,
             animate_opacity=180,
             on_scroll=self._on_scroll,
+            scroll_interval=SCROLL_EVENT_INTERVAL,
             # Only five fixed children wrap the whole grid; building them on
             # demand makes `scroll_to` a no-op when returning from a detail.
             build_controls_on_demand=False,
@@ -882,6 +884,10 @@ class CollectionSeriesPage(StandardPage):
 
     def _on_scroll(self, event: ft.ScrollEvent) -> None:
         """Track the scroll position and load the next batch near the end."""
+        # Flet auto-updates the page after an event when the handler does not
+        # call `update()`. A scroll event only records state or schedules a
+        # batch, so auto-updating would serialise the whole list on every tick.
+        ft.context.disable_auto_update()
         pixels = float(getattr(event, "pixels", 0) or 0)
         if self._incremental:
             self._scroll_offset = pixels

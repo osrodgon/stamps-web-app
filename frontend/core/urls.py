@@ -13,7 +13,7 @@ Example:
     login_route = URLs.Frontend.login
 """
 
-from settings import BACKEND_URL
+from settings import BACKEND_SERVER_URL, BACKEND_URL
 
 
 class URLs:
@@ -49,6 +49,7 @@ class URLs:
         collection_items =      f"{BACKEND_URL}/collection_items/"
         condition_types =       f"{BACKEND_URL}/condition_types/"
         locations =             f"{BACKEND_URL}/locations/"
+        datadesk_sso_ticket =   f"{BACKEND_SERVER_URL}/datadesk/sso/ticket"
         
     class Frontend:
         """Frontend route paths.

@@ -10,6 +10,7 @@ and supports dynamic language switching via the translation module.
 
 import flet as ft
 from core.base_ui import BaseUI
+from core.data_desk import DataDeskEntry
 from core.edit_mode import EditMode
 from core.utils import _read_client_timezone, validate_jwt_token
 from core.viewport import Viewport
@@ -175,7 +176,8 @@ async def route_change(e: ft.RouteChangeEvent):
         if auth_token:
             user_is_admin = await prefs.get(USER_IS_ADMIN)
             if user_is_admin:
-                await page.push_route(URLs.Frontend.stamps_manager)
+                if not await DataDeskEntry().open(auth_token):
+                    await page.push_route(URLs.Frontend.login)
             else:
                 await page.push_route(URLs.Frontend.collections)
         else:
@@ -244,12 +246,28 @@ async def main(page: ft.Page):
     page.on_route_change = route_change
     page.on_view_pop = view_pop
     
+    # A browser sent here by DataDesk's sign out lands on /logout: clear the
+    # saved session and move the browser to the login route before building it.
+    initial_route = (
+        page.route if isinstance(page.route, str) else URLs.Frontend.root
+    )
+    initial_route = (initial_route.split("?", 1)[0] or URLs.Frontend.root)
+    if len(initial_route) > 1:
+        initial_route = initial_route.rstrip("/")
+    if initial_route == URLs.Frontend.logout:
+        logout = BaseUI()
+        await logout._delete_user()
+        await page.push_route(URLs.Frontend.login)
+        return
+
     # Handle initial route directly
     route = URLs.Frontend.root
+    if initial_route == URLs.Frontend.login:
+        route = URLs.Frontend.login
 
     # Development only: skip the login form and enter with the `MOCK_LOGIN_*`
     # credentials. `MOCK_LOGIN` is false by default and in `.env.example`.
-    if MOCK_LOGIN:
+    if MOCK_LOGIN and route == URLs.Frontend.root:
         mock_route = await MockLogin().run()
         if mock_route is not None:
             route = mock_route
@@ -264,6 +282,12 @@ async def main(page: ft.Page):
                 route = URLs.Frontend.collections
         else:
             route = URLs.Frontend.login
+
+    if route == URLs.Frontend.stamps_manager:
+        auth_token = await prefs.get(USER_JWT_TOKEN)
+        if auth_token:
+            await DataDeskEntry().open(auth_token)
+        route = URLs.Frontend.login
 
     page.route = route
     handler = ROUTE_HANDLERS.get(route)
