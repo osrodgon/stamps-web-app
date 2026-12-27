@@ -24,6 +24,7 @@ from typing import Callable, Optional
 
 import flet as ft
 
+from components.buttons.busy_button import BusyButton
 from components.buttons.default_button import DefaultButton
 from components.buttons.link_button import LinkButton
 from components.buttons.primary_button import PrimaryButton
@@ -895,15 +896,18 @@ class AddStampsDialog(BaseUI):
             if missing == int(issue.get("total_stamps") or 0)
             else _("collections.add_the_missing", count=missing)
         )
-        return self.__touch_button(
-            DefaultButton(
-                text=text,
-                on_click=lambda event, row=issue, count=missing: self.page.run_task(
-                    self._add_issue, row, count
-                ),
-                expand=False,
+        button = DefaultButton(
+            text=text,
+            on_click=None,
+            expand=False,
+        )
+        button.on_click = (
+            lambda event, row=issue, count=missing:
+            self.page.run_task(
+                self._add_issue, row, count, getattr(event, "control", None)
             )
         )
+        return self.__touch_button(button)
 
     def __stamps(self, issue_id: int) -> ft.Control:
         """The stamps of an unfolded series, one card each.
@@ -983,7 +987,9 @@ class AddStampsDialog(BaseUI):
                             DefaultButton(
                                 text=_("collections.add_one"),
                                 on_click=lambda event, row=stamp: self.page.run_task(
-                                    self._add_stamp, row
+                                    self._add_stamp,
+                                    row,
+                                    getattr(event, "control", None),
                                 ),
                                 expand=False,
                             )
@@ -1045,13 +1051,24 @@ class AddStampsDialog(BaseUI):
     # Writing
     # ------------------------------------------------------------------
 
-    async def _add_issue(self, issue: dict, count: int) -> None:
+    async def _add_issue(
+        self,
+        issue: dict,
+        count: int,
+        button: Optional[ft.Control] = None,
+    ) -> None:
         """Open the values step for the missing stamps of a series.
 
         The row's `count` is what the search said was missing; the step reads the
         series and counts again, because the catalogue may have moved since.
         """
-        await self._open_values(issue)
+        if button is not None:
+            BusyButton.start(button, self.page)
+        try:
+            await self._open_values(issue)
+        finally:
+            if button is not None:
+                BusyButton.stop(button, self.page)
 
     async def _open_values(self, issue: dict) -> None:
         """Read the series and show the values its copies will share."""
@@ -1193,32 +1210,36 @@ class AddStampsDialog(BaseUI):
 
         condition = self.__selected(self._values_condition)
         location = self.__selected(self._values_location)
-        if self._values_scope == "year":
-            year = int(self._values_year or 0)
-            written = await self.__write(
-                lambda: self._service.add_year(
-                    self._collection_id,
-                    year,
-                    condition_type=condition,
-                    location=location,
-                    quantity=quantity,
-                    prices=prices,
-                ),
-                after=self.__forget_all,
-            )
-        else:
-            issue_id = int((self._values_issue or {}).get("id") or 0)
-            written = await self.__write(
-                lambda: self._service.add_issue(
-                    self._collection_id,
-                    issue_id,
-                    condition_type=condition,
-                    location=location,
-                    quantity=quantity,
-                    prices=prices,
-                ),
-                after=lambda: self.__mark_series(issue_id),
-            )
+        BusyButton.start(self._values_add, self.page)
+        try:
+            if self._values_scope == "year":
+                year = int(self._values_year or 0)
+                written = await self.__write(
+                    lambda: self._service.add_year(
+                        self._collection_id,
+                        year,
+                        condition_type=condition,
+                        location=location,
+                        quantity=quantity,
+                        prices=prices,
+                    ),
+                    after=self.__forget_all,
+                )
+            else:
+                issue_id = int((self._values_issue or {}).get("id") or 0)
+                written = await self.__write(
+                    lambda: self._service.add_issue(
+                        self._collection_id,
+                        issue_id,
+                        condition_type=condition,
+                        location=location,
+                        quantity=quantity,
+                        prices=prices,
+                    ),
+                    after=lambda: self.__mark_series(issue_id),
+                )
+        finally:
+            BusyButton.stop(self._values_add, self.page)
         if written:
             self._back_to_list()
 
@@ -1449,19 +1470,31 @@ class AddStampsDialog(BaseUI):
         self._values_use_face = bool(self._values_face.value)
         self._render_values()
 
-    async def _add_stamp(self, stamp: dict) -> None:
+    async def _add_stamp(
+        self, stamp: dict, button: Optional[ft.Control] = None
+    ) -> None:
         """Add one stamp."""
         stamp_id = int(stamp.get("id") or 0)
-        await self.__write(
-            lambda: self._service.add_stamps(self._collection_id, [stamp_id]),
-            after=lambda: self.__mark_stamp(stamp_id),
-        )
+        if button is not None:
+            BusyButton.start(button, self.page)
+        try:
+            await self.__write(
+                lambda: self._service.add_stamps(self._collection_id, [stamp_id]),
+                after=lambda: self.__mark_stamp(stamp_id),
+            )
+        finally:
+            if button is not None:
+                BusyButton.stop(button, self.page)
 
     async def _add_year(self, event: ft.ControlEvent) -> None:
         """Open the values step for the year both boxes hold."""
         if self._year is None:
             return
-        await self._open_year_values(self._year)
+        BusyButton.start(self._year_button, self.page)
+        try:
+            await self._open_year_values(self._year)
+        finally:
+            BusyButton.stop(self._year_button, self.page)
 
     async def __write(
         self,

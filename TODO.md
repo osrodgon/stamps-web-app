@@ -16,9 +16,9 @@ item short and specific; add context or acceptance notes under it when useful.
       loads and cache conditions/locations; decode thumbnails with
       `cache_width`/`cache_height`; consider static-asset caching in the service
       worker and a lower `FLET_SESSION_TIMEOUT`.
-- [ ] **Mobile loading feedback:** on mobile there is no clear indication that the
-      app is working, so users cannot tell whether an action is in progress; add a
-      visible loading indicator or busy state on mobile.
+- [x] **Mobile loading feedback (done 2026-12-28):** `LoadingFeedback` adds a pinned
+      top progress bar plus a spinner chip on phones/tablets while requests run, and
+      write buttons show a busy spinner; desktop keeps the existing fade/bar rule.
 - [ ] **Full dark theme:** replace hardcoded light surfaces and inks with semantic
       theme tokens across screens, dialogs and inputs, then switch from
       `ThemeMode.LIGHT` to `ThemeMode.SYSTEM`.

@@ -108,6 +108,7 @@ class TestPhoneShell:
         ShellPages.scrim_hidden(view)
         assert view.main.content.controls == [
             view.content_area,
+            view.loading_feedback,
             view.drawer.scrim,
             view.drawer,
         ]
