@@ -7,7 +7,12 @@ fetched by the page scripts, never typed by a human.
 from django.urls import path
 
 from datadesk.views.activity import ActivityView, CommitRevertView
-from datadesk.views.auth import DataDeskLoginView, DataDeskLogoutView
+from datadesk.views.auth import (
+    DataDeskLoginView,
+    DataDeskLogoutView,
+    DataDeskSsoLoginView,
+    DataDeskSsoTicketView,
+)
 from datadesk.views.dashboard import DashboardView
 from datadesk.views.images import StampImageView
 from datadesk.views.language import set_datadesk_language
@@ -127,5 +132,15 @@ urlpatterns = [
     ),
     path("login/", DataDeskLoginView.as_view(), name="login"),
     path("logout/", DataDeskLogoutView.as_view(), name="logout"),
+    path(
+        "sso/ticket",
+        DataDeskSsoTicketView.as_view(),
+        name="sso_ticket",
+    ),
+    path(
+        "sso/<str:ticket>/",
+        DataDeskSsoLoginView.as_view(),
+        name="sso_login",
+    ),
     path("language/", set_datadesk_language, name="language"),
 ]

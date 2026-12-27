@@ -120,6 +120,16 @@ Log in at http://localhost:8000/datadesk/. Failed attempts are counted per usern
 IP in `backend/.cache/` (shared by the gunicorn workers): the sixth failure inside five
 minutes answers 429 with `Retry-After`.
 
+An admin who signs in to the frontend (`UserCollection.is_admin=True`) is sent to
+DataDesk through a one-time SSO ticket instead of the Flet admin screen. DataDesk maps
+the public admin to a Django staff user with the same username for the session and the
+audit trail. Set `DATADESK_BASE_URL` in `frontend/.env` to the browser-facing DataDesk
+URL — `/datadesk` works behind a proxy on the same origin; locally use
+`http://localhost:8000/datadesk`. Signing out of an SSO DataDesk session redirects to
+`DATADESK_FRONTEND_LOGOUT_URL` (backend env, default `/logout`), the frontend's logout
+route that clears its saved session and shows its login window; locally set
+`http://localhost:8080/logout`.
+
 Set `DATADESK_TLS=1` in the deployment environment when nginx terminates TLS in front of
 Django. It only turns on `Secure` cookies and `SECURE_PROXY_SSL_HEADER`; the code path is
 the same locally and on the server.
@@ -389,6 +399,7 @@ SERPER_URL=your_serper_url
 DATADESK_ENABLED=False
 DATADESK_TLS=0
 # DATADESK_STAMP_IMAGES=/srv/stamp-images
+# DATADESK_FRONTEND_LOGOUT_URL=http://localhost:8080/logout
 ```
 
 #### Frontend
@@ -402,6 +413,8 @@ DEFAULT_TIMEZONE=UTC
 BACKEND_HOST=localhost
 BACKEND_PORT=8000
 API_MASTER_KEY=your_master_api_key   # must match the backend's X_API_MASTER_KEY
+# Browser-facing DataDesk URL (same-origin path or full URL)
+DATADESK_BASE_URL=http://localhost:8000/datadesk
 
 # Development only: enter with these credentials instead of the login form
 MOCK_LOGIN_ENABLED=false

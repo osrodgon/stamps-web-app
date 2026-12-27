@@ -9,6 +9,7 @@ persisted to SharedPreferences and synchronized with the translation module.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Optional
 
 import flet as ft
@@ -23,6 +24,7 @@ from components.buttons.text_button import TextButton
 from core.viewport import Viewport
 from services.auth_service import AuthService
 from core.base_ui import BaseUI
+from core.data_desk import DataDeskEntry
 from components.constants import TOUCH_TARGET
 from settings import BACKGROUND_IMG, USER_LANGUAGE
 
@@ -62,6 +64,10 @@ class LoginPage(ft.View, BaseUI):
     login_card: LoginCard
     viewport: Viewport
 
+    CLEAR_PREFILL_WINDOW: float = 3.0
+    CLEAR_PREFILL_STEP: float = 0.25
+    FOCUS_CLEAR_DELAY: float = 0.1
+
     def __init__(self, page: ft.Page) -> None:
         """
         Initialize the LoginPage with its background, language selector and card.
@@ -77,6 +83,7 @@ class LoginPage(ft.View, BaseUI):
         self.main_page = page
         self.prefs = ft.SharedPreferences()
         self.auth_service = AuthService()
+        self.data_desk = DataDeskEntry()
         self.viewport = Viewport.from_page(page)
 
         # Background Image (only if file exists)
@@ -103,10 +110,12 @@ class LoginPage(ft.View, BaseUI):
 
         # Login Card - centred in the responsive foreground
         self.log.debug("Loading Login Card...")
+        self._field_focused = False
         self.login_card = LoginCard(
             on_login_click=self.on_login,
             on_sign_up_click=self._handle_sign_up,
             viewport=self.viewport,
+            on_field_focus=self._on_field_focus,
         )
         self.auth_layout = AuthLayout(
             background=self.background,
@@ -120,6 +129,40 @@ class LoginPage(ft.View, BaseUI):
             padding=0,
             controls=[self.auth_layout],
         )
+        self.main_page.run_task(self._watch_prefilled_fields)
+
+    def _on_field_focus(self) -> None:
+        """Stop the initial sweep and clear anything autofilled on focus."""
+        if self._field_focused:
+            return
+        self._field_focused = True
+        self.main_page.run_task(self._clear_after_focus)
+
+    async def _clear_after_focus(self) -> None:
+        """Clear a browser autofill that fired when the field was focused."""
+        await asyncio.sleep(self.FOCUS_CLEAR_DELAY)
+        self._force_clear_fields()
+
+    async def _watch_prefilled_fields(self) -> None:
+        """Keep forcing empty fields until the user starts interacting."""
+        waited = 0.0
+        while waited < self.CLEAR_PREFILL_WINDOW and not self._field_focused:
+            await asyncio.sleep(self.CLEAR_PREFILL_STEP)
+            waited += self.CLEAR_PREFILL_STEP
+            if self._field_focused:
+                return
+            self._force_clear_fields()
+
+    def _force_clear_fields(self) -> None:
+        """Send a sentinel and then blank so Flet patches the client fields."""
+        self.login_card.username.value = " "
+        self.login_card.password.value = " "
+        try:
+            self.main_page.update()
+            self.login_card.clear_fields()
+            self.main_page.update()
+        except RuntimeError:
+            pass
 
     def apply_viewport(self, width: Any, height: Any = None) -> None:
         """Reflow the auth layout when the layout class changes.
@@ -194,9 +237,16 @@ class LoginPage(ft.View, BaseUI):
 
         # Redirect based on user type
         if user_data and user_data.get("is_admin"):
-            await self.main_page.push_route(URLs.Frontend.stamps_manager)
-        else:
-            await self.main_page.push_route(URLs.Frontend.collections)
+            if not token or not await self.data_desk.open(token):
+                error_msg = _("auth.datadesk_error")
+                self.log.error(error_msg)
+                await self.show_notification(
+                    error_msg, severity=Severity.ERROR, duration=2500
+                )
+                return error_msg
+            return None
+
+        await self.main_page.push_route(URLs.Frontend.collections)
         return None
 
     async def _handle_sign_up(self, e: ft.ControlEvent) -> None:

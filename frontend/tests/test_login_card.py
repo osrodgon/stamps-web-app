@@ -53,13 +53,13 @@ class TestLayout:
         assert prompt.wrap is True
         assert prompt.controls == [card.sign_up_text, card.sign_up_button]
 
-    def test_username_input_hints(self) -> None:
+    def test_login_fields_do_not_trigger_browser_autofill(self) -> None:
         card = Build.card()
 
         assert card.username.capitalization == ft.TextCapitalization.NONE
         assert card.username.autocorrect is False
-        assert card.username.autofill_hints == ft.AutofillHint.USERNAME
-        assert card.password.autofill_hints == ft.AutofillHint.PASSWORD
+        assert card.username.autofill_hints is None
+        assert card.password.autofill_hints is None
 
     def test_width_is_capped_by_the_viewport(self) -> None:
         card = Build.card()

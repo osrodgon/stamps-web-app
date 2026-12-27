@@ -76,3 +76,6 @@ DIALOG_IMAGE_MAX_HEIGHT: int = 280
 # --- Timing ---
 DEBOUNCE_DELAY: float = 0.3
 NOTIFICATION_DURATION: int = 2000
+#: Throttling (ms) for scroll events sent to the server. Flet's default is
+#: 10 ms; on phones that floods the websocket and the 0.5-CPU server.
+SCROLL_EVENT_INTERVAL: int = 150

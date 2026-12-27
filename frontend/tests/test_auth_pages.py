@@ -1,9 +1,10 @@
 """Responsive layout and busy-state tests for the auth pages (M2)."""
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import flet as ft
 import pytest
+import requests
 
 from main import handle_resize
 from pages.auth.login_page import LoginPage
@@ -124,6 +125,116 @@ class TestLoginPageLayout:
         assert observed == [True]
         assert card.sign_in.disabled is False
         view.show_notification.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_admin_login_opens_datadesk(self) -> None:
+        view, page = AuthPageTest.login(390, 844)
+        card = view.login_card
+        card.username.value = "admin"
+        card.password.value = "secret"
+        response = MagicMock(spec=requests.Response)
+        response.status_code = requests.codes.ok
+        response.json.return_value = {
+            "data": {
+                "token": "admin-jwt",
+                "payload": {"is_admin": True},
+            }
+        }
+        view.auth_service.login = AsyncMock(return_value=response)
+        view._save_user = AsyncMock()
+        view.data_desk.open = AsyncMock(return_value=True)
+
+        await view.on_login(MagicMock())
+
+        view.data_desk.open.assert_awaited_once_with("admin-jwt")
+        page.push_route.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_admin_login_notifies_when_datadesk_does_not_open(self) -> None:
+        view, page = AuthPageTest.login(390, 844)
+        card = view.login_card
+        card.username.value = "admin"
+        card.password.value = "secret"
+        response = MagicMock(spec=requests.Response)
+        response.status_code = requests.codes.ok
+        response.json.return_value = {
+            "data": {
+                "token": "admin-jwt",
+                "payload": {"is_admin": True},
+            }
+        }
+        view.auth_service.login = AsyncMock(return_value=response)
+        view._save_user = AsyncMock()
+        view.data_desk.open = AsyncMock(return_value=False)
+        view.show_notification = AsyncMock()
+
+        await view.on_login(MagicMock())
+
+        view.show_notification.assert_awaited_once()
+        page.push_route.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_regular_login_goes_to_collections(self) -> None:
+        view, page = AuthPageTest.login(390, 844)
+        card = view.login_card
+        card.username.value = "carmen"
+        card.password.value = "secret"
+        response = MagicMock(spec=requests.Response)
+        response.status_code = requests.codes.ok
+        response.json.return_value = {
+            "data": {
+                "token": "user-jwt",
+                "payload": {"is_admin": False},
+            }
+        }
+        view.auth_service.login = AsyncMock(return_value=response)
+        view._save_user = AsyncMock()
+        view.data_desk.open = AsyncMock()
+
+        await view.on_login(MagicMock())
+
+        view.data_desk.open.assert_not_awaited()
+        page.push_route.assert_awaited_once_with("/collections")
+
+
+class TestLoginPrefill:
+    """The login page forces empty fields even if the browser fills them."""
+
+    def test_prefilled_fields_are_forced_empty(self) -> None:
+        view, page = AuthPageTest.login(390, 844)
+        view.login_card.username.value = "admin"
+        view.login_card.password.value = "secret"
+
+        view._force_clear_fields()
+
+        assert view.login_card.username.value == ""
+        assert view.login_card.password.value == ""
+        assert page.update.call_count == 2
+
+    @pytest.mark.asyncio
+    async def test_focus_clears_autofill_that_arrives_on_tap(self) -> None:
+        view, _ = AuthPageTest.login(390, 844)
+        view.login_card.username.value = "admin"
+        view.login_card.password.value = "secret"
+        with patch(
+            "pages.auth.login_page.asyncio.sleep",
+            new_callable=AsyncMock,
+        ):
+            view._on_field_focus()
+            await view._clear_after_focus()
+
+        assert view.login_card.username.value == ""
+        assert view.login_card.password.value == ""
+        assert view._field_focused is True
+
+    @pytest.mark.asyncio
+    async def test_watch_stops_once_the_user_focuses_a_field(self) -> None:
+        view, page = AuthPageTest.login(390, 844)
+        view._field_focused = True
+
+        await view._watch_prefilled_fields()
+
+        page.update.assert_not_called()
 
 
 class TestSignupPageLayout:

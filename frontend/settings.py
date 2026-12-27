@@ -82,6 +82,11 @@ BACKEND_PORT = os.getenv("BACKEND_PORT", "8000")
 BACKEND_SERVER_URL = f"http://{BACKEND_HOST}:{BACKEND_PORT}"
 BACKEND_URL = f"{BACKEND_SERVER_URL}/stamps-backend/api/v1"
 API_MASTER_KEY = os.getenv("API_MASTER_KEY")
+# Browser-facing DataDesk base URL, not the container host. A relative path
+# works when a proxy serves the frontend and DataDesk on the same origin.
+DATADESK_BASE_URL = (
+    os.getenv("DATADESK_BASE_URL") or "/datadesk"
+).rstrip("/")
 
 
 # --- Asset Paths ---

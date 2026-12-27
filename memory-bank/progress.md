@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-23): **backend 2.335 · frontend 1.651**. The tree is uncommitted.
+Suites at the last run (2026-12-24): **backend 2.335 · frontend 1.653**. The tree is uncommitted.
 
 The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
@@ -42,6 +42,14 @@ DataDesk is finished and in use except for the items below. Plan and its impleme
 - [ ] **`?rows=N` on `mode=new` does nothing**: `NewRowSettings()` is built with no arguments in
       `views/workspace.py`, so the control always shows 4. Fix is reading `rows` from
       `request.GET` and clamping it into the settings. Found while checking S29.
+
+### Frontend performance
+
+- [ ] **Mobile performance follow-up** (2026-12-24): parallelize the series-page
+      (collections/valuation/years/series) and detail-page (conditions/locations/issue)
+      loads and cache conditions/locations; decode stamp thumbnails with
+      `cache_width`/`cache_height`; consider static-asset caching in the service
+      worker and a lower `FLET_SESSION_TIMEOUT` for production.
 
 ### Collections screens
 
@@ -144,6 +152,51 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### DataDesk is desktop-only (2026-12-28)
+
+`MobileClient` (`datadesk/devices.py`) detects mobile/tablet User-Agents and the
+`Sec-CH-UA-Mobile` hint. `DataDeskGateMiddleware` renders `datadesk/mobile_only.html` with a
+translated notice that DataDesk is only available on a computer and that mobile screens are too
+small, plus a translated "Back to login" button to `DATADESK_FRONTEND_LOGOUT_URL`; logout remains
+reachable and JSON callers get a 403. Catalogues EN/ES compiled; 8 tests in
+`datadesk/tests/test_mobile.py` (mobile login, staff mobile, client hint, desktop, Spanish, back
+to login, logout, JSON).
+
+### Admin frontend login hands off to DataDesk (2026-12-27)
+
+An admin (`UserCollection.is_admin=True`) signing in to the Flet frontend — or reloading `/` with
+an admin session — is sent to DataDesk through a one-time SSO ticket instead of the Flet admin.
+`backend/datadesk/sso.py` validates the JWT (`CurrentUser`), issues a 60 s single-use ticket in
+the shared cache, and on `/datadesk/sso/<ticket>/` consumes it, maps the public admin to a Django
+staff user with the same username (audit actor) and opens the session. `POST /datadesk/sso/ticket`
+and the ticket login route bypass the gate and CSRF but enforce their own auth; all other paths
+stay staff-only. The frontend (`core/data_desk.py`, `AuthService.data_desk_ticket`,
+`settings.DATADESK_BASE_URL`) navigates the same browser tab via `UrlLauncher`, with the login
+error notification on failure. An SSO session is marked in the Django session and its
+DataDesk sign-out redirects to `DATADESK_FRONTEND_LOGOUT_URL` (default `/logout`, local
+`http://localhost:8080/logout`); the frontend handles `/logout` on startup by clearing its
+saved session and showing login. Loading `/logout` directly clears the session and calls
+`push_route('/login')` (the browser URL moves to the login route instead of keeping `/logout`
+with a blank page); the admin SSO redirect builds a login fallback instead of returning with no
+view. A regular DataDesk logout still goes to `/datadesk/login/`. An SSO sign-out also deletes
+the public `UserToken`, so a saved frontend JWT cannot log the admin straight back in. `LoginCard`
+drops the browser autofill hints, and `LoginPage` forces both fields empty shortly after mount
+(sentinel then blank patch) while the page loads and once after first field focus, to clear
+autofill that arrives on mobile. Explicit `/login` and `/logout` (with/without trailing slash)
+startup routes are respected without admin auto-SSO. Tests: `datadesk/tests/test_sso.py` (19) and
+`frontend/tests/test_data_desk_entry.py`, `test_auth_pages.py`, `test_main.py`; suites
+**backend 2.374 · frontend 1.668** green.
+
+### Mobile scroll performance (2026-12-24)
+
+`CollectionSeriesPage._on_scroll` and `CollectionValuationPage._on_scroll` now call
+`ft.context.disable_auto_update()` so Flet stops diffing and patching the page on every scroll
+event, and their `ListView`s report scroll every `SCROLL_EVENT_INTERVAL = 150` ms instead of
+Flet's 10 ms default. Local probe: six touch flings went from 83 events / 84 server messages /
+1.20 s CPU to 29 events / 1 message / 0.03 s CPU. Tests added in
+`test_collection_series_page.py` and `test_collection_valuation_page.py`; frontend **1.653 passed**.
+Confirmed much smoother in production (CPU 0.20/1.00, memory 128M/256M, `LOG_LEVEL=ERROR`).
 
 ### Mobile series detail basic info and full-record sheet (2026-12-23)
 

@@ -72,6 +72,7 @@ class LoginCard(ft.Container, BaseUI):
         on_login_click: Callable,
         on_sign_up_click: Callable,
         viewport: Optional[Viewport] = None,
+        on_field_focus: Optional[Callable] = None,
     ) -> None:
         """Build the login card with text fields, buttons, and layout.
 
@@ -90,6 +91,7 @@ class LoginCard(ft.Container, BaseUI):
 
         self.on_login_click = on_login_click
         self.on_sign_up_click = on_sign_up_click
+        self.on_field_focus = on_field_focus
 
         self.sign_in_header = ft.Text(
             _("auth.sign_in"),
@@ -106,18 +108,20 @@ class LoginCard(ft.Container, BaseUI):
         self.username = TextField(
             label=_("auth.username"),
             on_submit=self._handle_login_click,
+            on_focus=self._handle_field_focus,
             expand=False,
             capitalization=ft.TextCapitalization.NONE,
             autocorrect=False,
-            autofill_hints=ft.AutofillHint.USERNAME,
+            autofill_hints=None,
         )
         self.password = TextField(
             label=_("auth.password"),
             password=True,
             can_reveal_password=True,
             on_submit=self._handle_login_click,
+            on_focus=self._handle_field_focus,
             expand=False,
-            autofill_hints=ft.AutofillHint.PASSWORD,
+            autofill_hints=None,
         )
 
         self.sign_in = PrimaryButton(
@@ -221,6 +225,11 @@ class LoginCard(ft.Container, BaseUI):
         except RuntimeError:
             pass
 
+    def _handle_field_focus(self, e: ft.ControlEvent) -> None:
+        """Tell the page that the user has started interacting with a field."""
+        if self.on_field_focus is not None:
+            self.on_field_focus()
+
     async def _handle_login_click(self, e: ft.ControlEvent) -> None:
         """Handle login button click with validation."""
         self.log.debug("Handling login button click...")
@@ -257,6 +266,13 @@ class LoginCard(ft.Container, BaseUI):
         self.error_message.visible = False
         self.username.border_color = None
         self.password.border_color = None
+
+    def clear_fields(self) -> None:
+        """Clear both fields, including a browser's autofilled values."""
+        self.log.debug("Clearing login fields")
+        self.username.value = ""
+        self.password.value = ""
+        self.clear_errors()
 
     def update(self) -> None:
         """Refresh all translatable text to match the current locale.

@@ -199,6 +199,12 @@ DATADESK_ENABLED = os.getenv("DATADESK_ENABLED", "False").lower() in ("true", "1
 DATADESK_URL = "datadesk/"
 DATADESK_LOGIN_URL = f"/{DATADESK_URL}login/"
 DATADESK_LOGOUT_URL = f"/{DATADESK_URL}logout/"
+# Browser-facing URL the frontend serves for logout. An admin who entered
+# DataDesk through the frontend SSO is sent here on sign out, so the frontend
+# clears its saved session and shows its login window.
+DATADESK_FRONTEND_LOGOUT_URL = os.getenv(
+    "DATADESK_FRONTEND_LOGOUT_URL", "/logout"
+)
 
 # DataDesk is deployed on a server behind nginx with TLS, but locally it runs on
 # plain HTTP with no proxy. This flag only flips cookie/header settings, never

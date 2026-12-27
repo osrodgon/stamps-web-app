@@ -1,0 +1,25 @@
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DataDesk — {% translate "Computer only" %}</title>
+  <link rel="stylesheet" href="{% static 'datadesk/datadesk.css' %}">
+</head>
+<body class="dd-login-body">
+  <div class="dd-login" id="mobile-only">
+    <div class="dd-login-card">
+      <div class="dd-login-head">
+        <span class="dd-brand">DataDesk<span>.</span></span>
+        <span class="dd-hint">{% translate "Computer only" %}</span>
+      </div>
+      <p class="dd-alert dd-alert-error" role="alert">
+        {% translate "DataDesk is only available on a computer. Mobile screens are too small to use it." %}
+      </p>
+      <a class="dd-btn dd-btn-dark" href="{{ login_url }}">
+        {% translate "Back to login" %}
+      </a>
+    </div>
+  </div>
+</body>
+</html>
