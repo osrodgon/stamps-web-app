@@ -194,7 +194,12 @@ class CollectionValuationPage(StandardPage):
         )
         self.register_content_area(self.content_area)
         self.main.content = ft.Stack(
-            controls=[self.content_area, self.drawer.scrim, self.drawer],
+            controls=[
+                self.content_area,
+                self.loading_feedback,
+                self.drawer.scrim,
+                self.drawer,
+            ],
             expand=True,
         )
         self.main_page.on_keyboard_event = self._on_key

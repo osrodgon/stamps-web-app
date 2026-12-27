@@ -247,7 +247,12 @@ class CollectionIssuePage(StandardPage):
         self.register_content_area(self.content_area)
 
         self.main.content = ft.Stack(
-            controls=[self.content_area, self.drawer.scrim, self.drawer],
+            controls=[
+                self.content_area,
+                self.loading_feedback,
+                self.drawer.scrim,
+                self.drawer,
+            ],
             expand=True,
         )
         self._apply_action_sizes(self.viewport)
@@ -425,17 +430,17 @@ class CollectionIssuePage(StandardPage):
             self._crumbs.set_text(1, remembered)
             return
 
-        self._loading.visible = True
+        self._set_loading(True)
         self._error_box.visible = False
         self.main_page.update()
 
         if self._collection_service is None:
-            self._loading.visible = False
+            self._set_loading(False)
             self._show_error()
             return
 
         response = await self._collection_service.get_collections()
-        self._loading.visible = False
+        self._set_loading(False)
 
         if response is None or response.status_code not in (200, 403):
             self._show_error()
@@ -846,7 +851,13 @@ class CollectionIssuePage(StandardPage):
         """Save the six fields and return what the API wrote."""
         if not EditMode.is_editing or self._item_service is None:
             return None
-        response = await self._item_service.update_item(item_id, payload)
+        self._set_loading(True)
+        self.main_page.update()
+        try:
+            response = await self._item_service.update_item(item_id, payload)
+        finally:
+            self._set_loading(False)
+            self.main_page.update()
 
         if response is None or response.status_code not in (200, 403):
             await self.show_notification(
@@ -862,9 +873,15 @@ class CollectionIssuePage(StandardPage):
         """Add the user's copy of one stamp."""
         if not EditMode.is_editing or self._item_service is None:
             return None
-        response = await self._item_service.add_item(
-            self._collection_id, int(stamp.get("id") or 0)
-        )
+        self._set_loading(True)
+        self.main_page.update()
+        try:
+            response = await self._item_service.add_item(
+                self._collection_id, int(stamp.get("id") or 0)
+            )
+        finally:
+            self._set_loading(False)
+            self.main_page.update()
 
         if response is None:
             await self.show_notification(
@@ -889,7 +906,13 @@ class CollectionIssuePage(StandardPage):
         """Remove the copy; True when the API deleted it."""
         if not EditMode.is_editing or self._item_service is None:
             return False
-        response = await self._item_service.delete_item(item_id)
+        self._set_loading(True)
+        self.main_page.update()
+        try:
+            response = await self._item_service.delete_item(item_id)
+        finally:
+            self._set_loading(False)
+            self.main_page.update()
 
         if response is None or response.status_code not in (200, 403):
             await self.show_notification(

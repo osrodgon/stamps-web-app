@@ -122,6 +122,7 @@ class CollectionStampCard(ft.Container):
         self._edit_mode: bool = True
 
         self._editing: bool = False
+        self._busy: bool = False
         self._confirm_dialog: Optional[ft.AlertDialog] = None
         self._item: Optional[dict] = stamp.get("item")
         self._image: ft.Image = self.__picture_control()
@@ -786,14 +787,25 @@ class CollectionStampCard(ft.Container):
 
     async def _save(self, event: ft.ControlEvent) -> None:
         """Validate, send the six fields and paint what the API returned."""
-        if not self._edit_mode or self._on_save is None or self._item is None:
+        if (
+            self._busy
+            or not self._edit_mode
+            or self._on_save is None
+            or self._item is None
+        ):
             return
 
         payload = self._payload()
         if payload is None:
             return
 
-        saved = await self._on_save(self._stamp, int(self._item["id"]), payload)
+        self._busy = True
+        try:
+            saved = await self._on_save(
+                self._stamp, int(self._item["id"]), payload
+            )
+        finally:
+            self._busy = False
         if saved is None:
             self.__show_error(_("collections.save_failed"))
             return

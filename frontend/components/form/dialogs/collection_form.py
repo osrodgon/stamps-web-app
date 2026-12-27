@@ -19,6 +19,7 @@ from typing import Callable, Optional
 import flet as ft
 
 from components.buttons.alert_button import AlertButton
+from components.buttons.busy_button import BusyButton
 from components.buttons.default_button import DefaultButton
 from components.buttons.primary_button import PrimaryButton
 from components.buttons.touch_target import TouchTarget
@@ -104,10 +105,11 @@ class CollectionForm(BaseUI):
             ),
             size.viewport,
         )
-        confirm = TouchTarget.apply_button(
+        self._confirm_button = TouchTarget.apply_button(
             PrimaryButton(text=action, on_click=self._submit, expand=False),
             size.viewport,
         )
+        confirm = self._confirm_button
 
         self._dialog = ft.AlertDialog(
             modal=True,
@@ -133,12 +135,16 @@ class CollectionForm(BaseUI):
             self._show_error(_("collections.name_required"))
             return
 
-        if self.is_rename:
-            response = await self._service.update_collection(
-                int(self._collection["id"]), name
-            )
-        else:
-            response = await self._service.create_collection(name)
+        BusyButton.start(self._confirm_button, self.page)
+        try:
+            if self.is_rename:
+                response = await self._service.update_collection(
+                    int(self._collection["id"]), name
+                )
+            else:
+                response = await self._service.create_collection(name)
+        finally:
+            BusyButton.stop(self._confirm_button, self.page)
 
         if response is not None and response.status_code in SUCCESS:
             self._close()
@@ -217,7 +223,7 @@ class CollectionDeleteDialog(BaseUI):
             ),
             size.viewport,
         )
-        confirm = TouchTarget.apply_button(
+        self._confirm_button = TouchTarget.apply_button(
             AlertButton(
                 text=_("collections.delete_confirm"),
                 on_click=self._confirm,
@@ -225,6 +231,7 @@ class CollectionDeleteDialog(BaseUI):
             ),
             size.viewport,
         )
+        confirm = self._confirm_button
         self._dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -255,9 +262,13 @@ class CollectionDeleteDialog(BaseUI):
 
     async def _confirm(self, event: ft.ControlEvent) -> None:
         """Delete the collection, and close when the API answers."""
-        response = await self._service.delete_collection(
-            int(self._collection["id"])
-        )
+        BusyButton.start(self._confirm_button, self.page)
+        try:
+            response = await self._service.delete_collection(
+                int(self._collection["id"])
+            )
+        finally:
+            BusyButton.stop(self._confirm_button, self.page)
 
         if response is not None and response.status_code == 200:
             self._close()

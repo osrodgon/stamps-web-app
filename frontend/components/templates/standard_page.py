@@ -23,6 +23,7 @@ from components.constants import (
     PAGE_PADDING_TABLET,
 )
 from components.layout.app_drawer import AppDrawer
+from components.feedback.loading_feedback import LoadingFeedback
 from components.layout.menu_item import MenuItem
 from components.layout.menu_section import MenuSection
 from components.layout.menu_toggle import MenuToggle
@@ -76,6 +77,7 @@ class StandardPage(ft.View, BaseUI):
         self._fixed_header_height: Optional[int] = header_height
         self.content_padding: int = self._padding_for(self.viewport)
         self._content_area: Optional[ft.Container] = None
+        self.loading_feedback: LoadingFeedback = LoadingFeedback(self.viewport)
         self.drawer_mode_toggle: Optional[MenuToggle] = None
         self._extra_mode_toggles: list[MenuToggle] = []
 
@@ -162,6 +164,7 @@ class StandardPage(ft.View, BaseUI):
             return
 
         self.viewport = viewport
+        self.loading_feedback.apply_viewport(viewport)
         self.content_padding = self._padding_for(viewport)
         new_header_height = (
             self._fixed_header_height
@@ -336,8 +339,13 @@ class StandardPage(ft.View, BaseUI):
             loading: whether a request is in the air.
             has_content: whether the user already has something on screen.
         """
-        bar.visible = loading and not has_content
+        bar.visible = (
+            loading
+            and not has_content
+            and self.viewport.is_desktop
+        )
         content.opacity = self.LOADING_DIM if loading and has_content else 1.0
+        self.loading_feedback.set_state(loading, has_content)
 
     
     def update_header(self):

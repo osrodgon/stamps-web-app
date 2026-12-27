@@ -153,6 +153,16 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 
 ## Done — index by area
 
+### Mobile loading feedback (2026-12-28)
+
+`LoadingFeedback` (pinned top bar + spinner chip on phones/tablets) is wired into
+`StandardPage.show_loading` and all four collection screens; desktop keeps the existing
+fade/bar behavior. `BusyButton` shows a spinner inside write buttons and disables them:
+collection create/rename/delete, remove series, and add copies/series/stamp/year dialogs;
+the series detail also shows the mobile overlay while saving/adding/removing a copy.
+Tests: `test_loading_feedback.py`, `test_busy_button.py`, and collection page/shell tests;
+frontend suite **1.677** green.
+
 ### DataDesk is desktop-only (2026-12-28)
 
 `MobileClient` (`datadesk/devices.py`) detects mobile/tablet User-Agents and the
@@ -186,7 +196,7 @@ drops the browser autofill hints, and `LoginPage` forces both fields empty short
 autofill that arrives on mobile. Explicit `/login` and `/logout` (with/without trailing slash)
 startup routes are respected without admin auto-SSO. Tests: `datadesk/tests/test_sso.py` (19) and
 `frontend/tests/test_data_desk_entry.py`, `test_auth_pages.py`, `test_main.py`; suites
-**backend 2.374 · frontend 1.668** green.
+**backend 2.374 · frontend 1.677** green.
 
 ### Mobile scroll performance (2026-12-24)
 

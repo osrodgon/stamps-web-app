@@ -394,7 +394,12 @@ class CollectionSeriesPage(StandardPage):
         self.register_content_area(self.content_area)
 
         self.main.content = ft.Stack(
-            controls=[self.content_area, self.drawer.scrim, self.drawer],
+            controls=[
+                self.content_area,
+                self.loading_feedback,
+                self.drawer.scrim,
+                self.drawer,
+            ],
             expand=True,
         )
 
@@ -1074,8 +1079,9 @@ class CollectionSeriesPage(StandardPage):
     def _set_loading(self, loading: bool) -> None:
         """Say a request is running without moving the rows.
 
-        The rule is the shared one (`StandardPage.show_loading`): the thin bar
-        only on a blank screen, the rows faded when there is something to read.
+        The rule is the shared one (`StandardPage.show_loading`): the desktop
+        bar only on a blank screen, the rows faded when there is something to
+        read; mobile adds the pinned overlay spinner and bar.
         """
         has_content = bool(self._rows_column.controls) or self._empty_box.visible
         self.show_loading(self._loading, self._rows_list, loading, has_content)

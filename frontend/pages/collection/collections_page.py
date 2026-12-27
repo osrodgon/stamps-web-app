@@ -130,7 +130,12 @@ class CollectionsPage(StandardPage):
         self.register_content_area(self.content_area)
 
         self.main.content = ft.Stack(
-            controls=[self.content_area, self.drawer.scrim, self.drawer],
+            controls=[
+                self.content_area,
+                self.loading_feedback,
+                self.drawer.scrim,
+                self.drawer,
+            ],
             expand=True,
         )
 
@@ -234,17 +239,18 @@ class CollectionsPage(StandardPage):
 
     async def load_collections(self) -> None:
         """Fetch the caller's collections and paint them."""
-        self._loading.visible = True
         self._grid.visible = False
         self._empty.visible = False
+        self._set_loading(True)
         self.main_page.update()
 
         if self._service is None:
+            self._set_loading(False)
             await self._expire_session()
             return
 
         response = await self._service.get_collections()
-        self._loading.visible = False
+        self._set_loading(False)
 
         if response is None or response.status_code not in (200, 403):
             self._grid.visible = False
@@ -261,6 +267,14 @@ class CollectionsPage(StandardPage):
 
         self._collections = response.json().get("data") or []
         self._render()
+
+    def _set_loading(self, loading: bool) -> None:
+        """Show the desktop bar or the mobile overlay while loading."""
+        has_content = bool(self._grid.controls) or self._empty.visible
+        self._loading.visible = (
+            loading and not has_content and self.viewport.is_desktop
+        )
+        self.loading_feedback.set_state(loading, has_content)
 
     def _render(self) -> None:
         """Paint the cards, the count and the empty state.

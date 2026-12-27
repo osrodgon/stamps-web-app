@@ -15,6 +15,7 @@ from typing import Callable, Optional
 import flet as ft
 
 from components.buttons.alert_button import AlertButton
+from components.buttons.busy_button import BusyButton
 from components.buttons.default_button import DefaultButton
 from components.buttons.touch_target import TouchTarget
 from components.colors import GREY_700, RED
@@ -81,7 +82,7 @@ class RemoveSeriesDialog(BaseUI):
             ),
             size.viewport,
         )
-        confirm = TouchTarget.apply_button(
+        self._confirm_button = TouchTarget.apply_button(
             AlertButton(
                 text=_("collections.remove"),
                 on_click=self._confirm,
@@ -89,6 +90,7 @@ class RemoveSeriesDialog(BaseUI):
             ),
             size.viewport,
         )
+        confirm = self._confirm_button
         self._dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -121,9 +123,13 @@ class RemoveSeriesDialog(BaseUI):
 
     async def _confirm(self, event: ft.ControlEvent) -> None:
         """Delete the copies, and close when the API answers."""
-        response = await self._service.remove_issue(
-            self._collection_id, self._issue_id
-        )
+        BusyButton.start(self._confirm_button, self.page)
+        try:
+            response = await self._service.remove_issue(
+                self._collection_id, self._issue_id
+            )
+        finally:
+            BusyButton.stop(self._confirm_button, self.page)
 
         if response is not None and response.status_code in SUCCESS:
             deleted = int((response.json().get("data") or {}).get("deleted") or 0)

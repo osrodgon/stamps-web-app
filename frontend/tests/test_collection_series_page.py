@@ -1181,6 +1181,16 @@ class MobilePageTest(PageTest):
 class TestIncrementalSetup(MobilePageTest):
     """Phones and tablets start incremental; desktop keeps the paginator."""
 
+    def test_mobile_loading_shows_the_pinned_overlay(self, view) -> None:
+        view._rows_column.controls = []
+        view._empty_box.visible = False
+
+        view._set_loading(True)
+
+        assert view._loading.visible is False
+        assert view.loading_feedback._bar.visible is True
+        assert view.loading_feedback._chip.visible is True
+
     def test_it_is_incremental_and_hides_the_paginator(self, view) -> None:
         assert view._incremental is True
         assert view._pagination.visible is False
