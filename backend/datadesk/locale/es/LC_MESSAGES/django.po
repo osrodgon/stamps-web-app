@@ -1261,8 +1261,12 @@ msgid_plural ""
 msgstr[0] "Aplicados %(applied)s de %(total)s cambios; lo rechazado va abajo."
 msgstr[1] "Aplicados %(applied)s de %(total)s cambios; lo rechazado va abajo."
 
-msgid "Not in the database: edit the values if needed and create the series and its stamps."
-msgstr "No está en la base: edita los valores si hace falta y crea la serie y sus sellos."
+msgid ""
+"Not in the database: edit the values if needed and create the series and its"
+" stamps."
+msgstr ""
+"No está en la base: edita los valores si hace falta y crea la serie y sus "
+"sellos."
 
 msgid "The date must be YYYY-MM-DD."
 msgstr "La fecha debe tener el formato AAAA-MM-DD."
@@ -1610,14 +1614,22 @@ msgstr "No hay series desde %(year)s."
 msgid "Transfer stamps"
 msgstr "Transferir sellos"
 
-msgid "Move or copy stamps between two series. Paste their Fesofi or Edifil codes; the preview shows what was found before anything is written."
-msgstr "Mueve o copia sellos entre dos series. Pega sus códigos Fesofi o Edifil; la previsualización muestra lo encontrado antes de escribir nada."
+msgid ""
+"Move or copy stamps between two series. Paste their Fesofi or Edifil codes; "
+"the preview shows what was found before anything is written."
+msgstr ""
+"Mueve o copia sellos entre dos series. Pega sus códigos Fesofi o Edifil; la "
+"previsualización muestra lo encontrado antes de escribir nada."
 
 msgid "The two series"
 msgstr "Las dos series"
 
-msgid "Search by name, Edifil or Fesofi. The source and the target must be different."
-msgstr "Busca por nombre, Edifil o Fesofi. La serie de origen y la de destino deben ser distintas."
+msgid ""
+"Search by name, Edifil or Fesofi. The source and the target must be "
+"different."
+msgstr ""
+"Busca por nombre, Edifil o Fesofi. La serie de origen y la de destino deben "
+"ser distintas."
 
 msgid "Search the source series"
 msgstr "Busca la serie de origen"
@@ -1634,8 +1646,12 @@ msgstr "Ninguna serie elegida todavía."
 msgid "What to do"
 msgstr "Qué hacer"
 
-msgid "Both modes keep the catalogue values; they differ in what happens to the rows and to collections."
-msgstr "Ambos modos conservan los valores del catálogo; cambian las filas y las colecciones."
+msgid ""
+"Both modes keep the catalogue values; they differ in what happens to the "
+"rows and to collections."
+msgstr ""
+"Ambos modos conservan los valores del catálogo; cambian las filas y las "
+"colecciones."
 
 msgid "Move"
 msgstr "Mover"
@@ -1643,11 +1659,19 @@ msgstr "Mover"
 msgid "Copy"
 msgstr "Copiar"
 
-msgid "The same stamps change series. Their prices, colours and the collection items that hold them travel with them; the source loses them."
-msgstr "Los mismos sellos cambian de serie. Sus precios, colores y los elementos de colección que los contienen viajan con ellos; la serie de origen los pierde."
+msgid ""
+"The same stamps change series. Their prices, colours and the collection "
+"items that hold them travel with them; the source loses them."
+msgstr ""
+"Los mismos sellos cambian de serie. Sus precios, colores y los elementos de "
+"colección que los contienen viajan con ellos; la serie de origen los pierde."
 
-msgid "New stamps in the target; the originals stay where they are and keep their collection items. The copy belongs to nobody yet."
-msgstr "Sellos nuevos en el destino; los originales se quedan donde están y conservan sus elementos de colección. La copia todavía no pertenece a nadie."
+msgid ""
+"New stamps in the target; the originals stay where they are and keep their "
+"collection items. The copy belongs to nobody yet."
+msgstr ""
+"Sellos nuevos en el destino; los originales se quedan donde están y "
+"conservan sus elementos de colección. La copia todavía no pertenece a nadie."
 
 msgid "Codes"
 msgstr "Códigos"
@@ -1679,8 +1703,12 @@ msgstr "Elementos"
 msgid "State"
 msgstr "Estado"
 
-msgid "Nothing is written until the preview is confirmed. The operation can be undone from the activity log."
-msgstr "No se escribe nada hasta confirmar la previsualización. La operación se puede deshacer desde el registro de actividad."
+msgid ""
+"Nothing is written until the preview is confirmed. The operation can be "
+"undone from the activity log."
+msgstr ""
+"No se escribe nada hasta confirmar la previsualización. La operación se "
+"puede deshacer desde el registro de actividad."
 
 msgid "Find stamps again"
 msgstr "Buscar sellos otra vez"
@@ -1785,8 +1813,12 @@ msgid "%(count)s codes were not found."
 msgstr "No se encontraron %(count)s códigos."
 
 #, python-format
-msgid "No picture will show for %(codes)s in %(year)s — images are files and DataDesk does not move them."
-msgstr "No se verá imagen para %(codes)s en %(year)s — las imágenes son archivos y DataDesk no las mueve."
+msgid ""
+"No picture will show for %(codes)s in %(year)s — images are files and "
+"DataDesk does not move them."
+msgstr ""
+"No se verá imagen para %(codes)s en %(year)s — las imágenes son archivos y "
+"DataDesk no las mueve."
 
 #, python-format
 msgid "Move %(count)s stamps"
@@ -1862,8 +1894,12 @@ msgstr "%(count)s elementos de colección se quedan con los originales"
 msgid "1 collection item stays with the originals"
 msgstr "1 elemento de colección se queda con los originales"
 
-msgid "Choose the source series and its stamps appear here; tick the ones to move or copy, then choose the target."
-msgstr "Elige la serie de origen y sus sellos aparecerán aquí; marca los que se van a mover o copiar y después elige el destino."
+msgid ""
+"Choose the source series and its stamps appear here; tick the ones to move "
+"or copy, then choose the target."
+msgstr ""
+"Elige la serie de origen y sus sellos aparecerán aquí; marca los que se van "
+"a mover o copiar y después elige el destino."
 
 msgid "Choose a source series to see its stamps."
 msgstr "Elige una serie de origen para ver sus sellos."
@@ -1895,11 +1931,20 @@ msgstr "Creando la serie…"
 msgid "Building the walk…"
 msgstr "Preparando el recorrido…"
 
-msgid "A request can take up to a minute and a half and spends one or more model calls; if the budget runs out the answer arrives marked as partial."
-msgstr "Una petición puede tardar hasta un minuto y medio y gasta una o más llamadas al modelo; si se agota el presupuesto, la respuesta llega marcada como parcial."
+msgid ""
+"A request can take up to a minute and a half and spends one or more model "
+"calls; if the budget runs out the answer arrives marked as partial."
+msgstr ""
+"Una petición puede tardar hasta un minuto y medio y gasta una o más llamadas"
+" al modelo; si se agota el presupuesto, la respuesta llega marcada como "
+"parcial."
 
-msgid "More than one series could be the one: research the one you want with its Fesofi code."
-msgstr "Hay más de una serie que puede ser: investiga la que quieras con su código Fesofi."
+msgid ""
+"More than one series could be the one: research the one you want with its "
+"Fesofi code."
+msgstr ""
+"Hay más de una serie que puede ser: investiga la que quieras con su código "
+"Fesofi."
 
 msgid "More than one series could be the one: %(series)s."
 msgstr "Hay más de una serie que puede ser: %(series)s."
@@ -1928,8 +1973,16 @@ msgstr "En el catálogo ahora"
 msgid "already in the catalogue"
 msgstr "ya está en el catálogo"
 
-msgid "The ticked covers become one series of their own, with one stamp per cover: it takes the covered series' name and date, each stamp the name of the stamp it refers to, and SPDxxxx stays its code and its picture (<year>/SPDxxxx.webp). The store gives no face value or colour."
-msgstr "Los sobres marcados se crean como una sola serie propia, con un sello por sobre: toma el nombre y la fecha de la serie que cubre, cada sello el nombre del sello al que hace referencia, y SPDxxxx sigue siendo su código y su imagen (<year>/SPDxxxx.webp). La tienda no da facial ni color."
+msgid ""
+"The ticked covers become one series of their own, with one stamp per cover: "
+"it takes the covered series' name and date, each stamp the name of the stamp"
+" it refers to, and SPDxxxx stays its code and its picture "
+"(<year>/SPDxxxx.webp). The store gives no face value or colour."
+msgstr ""
+"Los sobres marcados se crean como una sola serie propia, con un sello por "
+"sobre: toma el nombre y la fecha de la serie que cubre, cada sello el nombre"
+" del sello al que hace referencia, y SPDxxxx sigue siendo su código y su "
+"imagen (<year>/SPDxxxx.webp). La tienda no da facial ni color."
 
 msgid "first-day covers, as one series"
 msgstr "sobres de primer día, como una serie"
@@ -1943,8 +1996,144 @@ msgstr "Prueba"
 msgid "Type"
 msgstr "Tipo"
 
-msgid "The ticked proofs become one series of their own, with one stamp per proof: it takes the covered series' name and date, and PO + the proof number stays its code and its picture (<year>/PO21.webp). The shop gives no face value or colour."
-msgstr "Las pruebas marcadas se crean como una sola serie propia, con un sello por prueba: toma el nombre y la fecha de la serie que cubre, y PO + el número de la prueba sigue siendo su código y su imagen (<year>/PO21.webp). La tienda no da facial ni color."
+msgid ""
+"The ticked proofs become one series of their own, with one stamp per proof: "
+"it takes the covered series' name and date, and PO + the proof number stays "
+"its code and its picture (<year>/PO21.webp). The shop gives no face value or"
+" colour."
+msgstr ""
+"Las pruebas marcadas se crean como una sola serie propia, con un sello por "
+"prueba: toma el nombre y la fecha de la serie que cubre, y PO + el número de"
+" la prueba sigue siendo su código y su imagen (<year>/PO21.webp). La tienda "
+"no da facial ni color."
 
 msgid "proofs, as one series"
 msgstr "pruebas, como una serie"
+
+msgid "Users"
+msgstr "Usuarios"
+
+msgid ""
+"Collection accounts of the public app: create, edit, reset passwords, "
+"deactivate or delete."
+msgstr ""
+"Cuentas de colección de la app pública: crea, edita, restablece contraseñas,"
+" desactiva o elimina."
+
+msgid "New user"
+msgstr "Nuevo usuario"
+
+msgid "Collections"
+msgstr "Colecciones"
+
+msgid "Role"
+msgstr "Rol"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Actions"
+msgstr "Acciones"
+
+msgid "Admin"
+msgstr "Administrador"
+
+msgid "User"
+msgstr "Usuario"
+
+msgid "Active"
+msgstr "Activo"
+
+msgid "Inactive"
+msgstr "Inactivo"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Reset password"
+msgstr "Restablecer contraseña"
+
+msgid "Deactivate"
+msgstr "Desactivar"
+
+msgid "Activate"
+msgstr "Activar"
+
+msgid "No users yet."
+msgstr "Aún no hay usuarios."
+
+msgid "First name"
+msgstr "Nombre"
+
+msgid "Last name"
+msgstr "Apellidos"
+
+msgid "Confirm password"
+msgstr "Confirmar contraseña"
+
+msgid "Create user"
+msgstr "Crear usuario"
+
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+msgid "Edit user"
+msgstr "Editar usuario"
+
+msgid "New password"
+msgstr "Nueva contraseña"
+
+msgid "Change password"
+msgstr "Cambiar contraseña"
+
+msgid "The user's current session will be closed."
+msgstr "La sesión actual del usuario se cerrará."
+
+msgid "Delete user"
+msgstr "Eliminar usuario"
+
+msgid "This will delete %(username)s permanently."
+msgstr "Esto eliminará a %(username)s permanentemente."
+
+msgid ""
+"This deletes %(collections)s collections and %(items)s copies with the user."
+msgstr ""
+"Esto elimina %(collections)s colecciones y %(items)s copias junto con el "
+"usuario."
+
+msgid "User created."
+msgstr "Usuario creado."
+
+msgid "User updated."
+msgstr "Usuario actualizado."
+
+msgid "Password changed."
+msgstr "Contraseña cambiada."
+
+msgid "User activated."
+msgstr "Usuario activado."
+
+msgid "User deactivated."
+msgstr "Usuario desactivado."
+
+msgid "User deleted."
+msgstr "Usuario eliminado."
+
+msgid "A user with this username already exists."
+msgstr "Ya existe un usuario con este nombre de usuario."
+
+msgid "A user with this email already exists."
+msgstr "Ya existe un usuario con este correo electrónico."
+
+msgid "The passwords do not match."
+msgstr "Las contraseñas no coinciden."
+
+msgid "You cannot deactivate or remove admin from your own account."
+msgstr ""
+"No puedes desactivar ni quitar el rol de administrador a tu propia cuenta."
+
+msgid "At least one active admin is required."
+msgstr "Se requiere al menos un administrador activo."
+
+msgid "create, deactivate, reset passwords"
+msgstr "crear, desactivar, restablecer contraseñas"

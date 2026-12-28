@@ -20,6 +20,14 @@ from datadesk.views.prices import PricesView
 from datadesk.views.research import ResearchView
 from datadesk.views.research_api import ResearchOneJsonView
 from datadesk.views.transfer import TransferPageView
+from datadesk.views.users import (
+    UserDeleteView,
+    UserEditView,
+    UserNewView,
+    UserPasswordView,
+    UsersView,
+    UserToggleView,
+)
 from datadesk.views.lookups import (
     LookupDeleteJsonView,
     LookupIndexView,
@@ -78,6 +86,16 @@ urlpatterns = [
         CommitRevertView.as_view(),
         name="activity_revert",
     ),
+    path("users/", UsersView.as_view(), name="users"),
+    path("users/new/", UserNewView.as_view(), name="user_new"),
+    path("users/<int:pk>/", UserEditView.as_view(), name="user_edit"),
+    path(
+        "users/<int:pk>/password/",
+        UserPasswordView.as_view(),
+        name="user_password",
+    ),
+    path("users/<int:pk>/toggle/", UserToggleView.as_view(), name="user_toggle"),
+    path("users/<int:pk>/delete/", UserDeleteView.as_view(), name="user_delete"),
     path("lookups/", LookupIndexView.as_view(), name="lookups"),
     path("lookups/merge", LookupMergeJsonView.as_view(), name="lookup_merge"),
     path(

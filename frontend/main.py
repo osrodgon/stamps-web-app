@@ -11,6 +11,7 @@ and supports dynamic language switching via the translation module.
 import flet as ft
 from core.base_ui import BaseUI
 from core.data_desk import DataDeskEntry
+from core.datadesk_proxy import FrontendApp
 from core.edit_mode import EditMode
 from core.utils import _read_client_timezone, validate_jwt_token
 from core.viewport import Viewport
@@ -28,7 +29,7 @@ from core.routing import RouteResolver
 from core.translations import init_language, get_language
 
 
-from settings import    APP_NAME, ASSETS_DIR, FONT_REGULAR, FONT_BOLD, FONT_BLACK, FRONTEND_PORT, \
+from settings import    APP_NAME, ASSETS_DIR, BACKEND_SERVER_URL, FONT_REGULAR, FONT_BOLD, FONT_BLACK, FRONTEND_PORT, \
                         FONT_SMALL_CAPS, FONT_SMALL_CAPS_BOLD, \
                         USER_JWT_TOKEN, USER_IS_ADMIN, FAV_ICON, MOCK_LOGIN
 
@@ -301,4 +302,9 @@ async def main(page: ft.Page):
 if __name__ == "__main__":
     """Script entry point - sets up logging and launches the app."""
     log_setup()
-    ft.run(main, assets_dir=ASSETS_DIR, view=ft.AppView.WEB_BROWSER, port=FRONTEND_PORT)
+    flet_app = ft.run(
+        main,
+        assets_dir=ASSETS_DIR,
+        export_asgi_app=True,
+    )
+    FrontendApp(flet_app, backend_url=BACKEND_SERVER_URL).serve(FRONTEND_PORT)

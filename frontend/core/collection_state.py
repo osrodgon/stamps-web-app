@@ -33,7 +33,7 @@ class CollectionListState:
     sort: str = "date_asc"
     completion: str = "all"
     page: int = 1
-    size: int = 5
+    size: int = 9
     loaded: int = 0
     scroll: int = 0
 
@@ -65,7 +65,7 @@ class CollectionListState:
             sort=first("sort", "date_asc"),
             completion=first("completion", "all"),
             page=_positive(first("page", "1"), 1),
-            size=_positive(first("size", "5"), 5),
+            size=_positive(first("size", "9"), 9),
             loaded=int(loaded) if loaded.isdigit() else 0,
             scroll=int(scroll) if scroll.isdigit() else 0,
         )

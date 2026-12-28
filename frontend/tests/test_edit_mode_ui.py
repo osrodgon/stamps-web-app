@@ -56,7 +56,7 @@ class ModePages:
 
 
 class TestModeSwitchDefaults:
-    """Both switches start in view mode with their shared label and caption."""
+    """Both switches start in view mode; only Settings keeps the explanation."""
 
     def test_the_drawer_has_a_mode_section_with_the_switch_off(self) -> None:
         page = ModePages.page(390, 844)
@@ -70,8 +70,11 @@ class TestModeSwitchDefaults:
         assert toggle.is_on is False
         assert toggle.switch.value is False
         assert toggle.label_text.value == _("settings.edit_mode_label")
-        assert toggle.caption_text.value == _("settings.edit_mode_view_caption")
-        assert toggle.caption_text.visible is True
+        assert toggle.caption_text.value == ""
+        assert toggle.caption_text.visible is False
+        assert toggle.height is None
+        assert toggle.padding.top == 10
+        assert toggle.padding.bottom == 10
         assert toggle.switch.on_change is not None
 
     def test_the_settings_card_has_the_same_switch_explanation_and_hint(self) -> None:
@@ -95,8 +98,8 @@ class TestModeSwitchDefaults:
         assert toggle.label_text.color == DARK_BLUE_GREY
         assert toggle.border.top.color == DRAWER_MODE_BORDER
         assert toggle.border.bottom.color == DRAWER_MODE_BORDER
-        assert toggle.padding.top == 12
-        assert toggle.padding.bottom == 14
+        assert toggle.padding.top == 10
+        assert toggle.padding.bottom == 10
         assert icon_box.width == MenuToggle.ICON_SIZE
         assert icon_box.content.icon == ft.Icons.EDIT
         assert icon_box.content.color == SKY_BLUE
@@ -122,10 +125,7 @@ class TestModeSwitchDefaults:
 
         assert view.drawer_mode_toggle.is_on is True
         assert view.mode_toggle.is_on is True
-        assert (
-            view.drawer_mode_toggle.caption_text.value
-            == _("settings.edit_mode_edit_caption")
-        )
+        assert view.drawer_mode_toggle.caption_text.visible is False
 
 
 class TestModeSwitchCallbacks:
@@ -172,10 +172,7 @@ class TestModeSwitchCallbacks:
         assert view.drawer_mode_toggle.is_on is True
         assert view.drawer_mode_toggle.switch.value is True
         assert view.mode_toggle.is_on is True
-        assert (
-            view.drawer_mode_toggle.caption_text.value
-            == _("settings.edit_mode_edit_caption")
-        )
+        assert view.drawer_mode_toggle.caption_text.visible is False
         view.show_notification.assert_awaited_once_with(
             _("settings.edit_mode_enabled"), Severity.INFO
         )
@@ -194,10 +191,7 @@ class TestModeSwitchCallbacks:
         assert EditMode.is_editing is False
         assert view.drawer_mode_toggle.is_on is False
         assert view.mode_toggle.is_on is False
-        assert (
-            view.drawer_mode_toggle.caption_text.value
-            == _("settings.edit_mode_view_caption")
-        )
+        assert view.drawer_mode_toggle.caption_text.visible is False
         assert view.show_notification.await_args_list[-1].args == (
             _("settings.edit_mode_disabled"),
             Severity.INFO,
@@ -209,10 +203,7 @@ class TestModeSwitchCallbacks:
         view.apply_edit_mode(True)
         assert view.drawer_mode_toggle.is_on is True
         assert view.mode_toggle.is_on is True
-        assert (
-            view.drawer_mode_toggle.caption_text.value
-            == _("settings.edit_mode_edit_caption")
-        )
+        assert view.drawer_mode_toggle.caption_text.visible is False
 
         view.apply_edit_mode(False)
         assert view.drawer_mode_toggle.is_on is False

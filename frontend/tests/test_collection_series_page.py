@@ -135,14 +135,18 @@ class TestConstruction(PageTest):
         assert menu is view._years_menu
         assert menu.visible is False
 
-    def test_the_paginator_offers_five_to_fifty(self, view):
+    def test_the_paginator_offers_nine_to_fifty(self, view):
         assert [option.key for option in view._pagination._dropdown.options] == [
-            "5",
-            "10",
+            "9",
             "15",
             "30",
             "50",
         ]
+
+    def test_the_default_page_size_is_nine(self, view) -> None:
+        assert CollectionSeriesPage.PAGE_SIZE == 9
+        assert view._desktop_page_size == 9
+        assert view._page_size == 9
 
 
 class TestFilters(PageTest):
