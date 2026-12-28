@@ -83,7 +83,7 @@ class CollectionSeriesPage(StandardPage):
         catalogue_service: injected for tests; built from the stored JWT otherwise.
     """
 
-    PAGE_SIZE: int = 15
+    PAGE_SIZE: int = 9
     #: Rows per request in the phone/tablet incremental list.
     INCREMENTAL_BATCH: int = 20
     #: Distance from the bottom (px) that asks for the next batch.
@@ -335,7 +335,7 @@ class CollectionSeriesPage(StandardPage):
             total=0,
             on_page_change=self._on_page_change,
             on_page_size_change=self._on_page_size_change,
-            page_size_options=[5, 10, 15, 30, 50],
+            page_size_options=[9, 15, 30, 50],
             label=_("pagination.series_per_page"),
         )
         self._pagination.visible = False

@@ -19,6 +19,13 @@ item short and specific; add context or acceptance notes under it when useful.
 - [x] **Mobile loading feedback (done 2026-12-28):** `LoadingFeedback` adds a pinned
       top progress bar plus a spinner chip on phones/tablets while requests run, and
       write buttons show a busy spinner; desktop keeps the existing fade/bar rule.
+- [ ] **Mobile animation fluidity:** scroll and drawer animations feel less smooth
+      than native apps on real phones. Investigate Flet WebSocket round-trips, remove
+      redundant/double page updates after `drawer.toggle()`, drop `animate_size` and
+      hover updates on touch, add `cache_width`/`cache_height` and thumbnails, simplify
+      card shadows/opacity, virtualize list rows/tune batch size and scroll interval,
+      test `CANVAS_KIT`/`SKWASM` renderer and local asset/PWA caching, and parallelize
+      initial screen loads.
 - [ ] **Full dark theme:** replace hardcoded light surfaces and inks with semantic
       theme tokens across screens, dialogs and inputs, then switch from
       `ThemeMode.LIGHT` to `ThemeMode.SYSTEM`.

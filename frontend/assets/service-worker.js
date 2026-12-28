@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'coleccionables-pwa-v1';
+const CACHE_NAME = 'coleccionables-pwa-v2';
 const SHELL = [
   './',
   './manifest.json',
@@ -46,6 +46,13 @@ self.addEventListener('fetch', (event) => {
   const relative = url.pathname.startsWith(scopePath)
     ? url.pathname.slice(scopePath.length)
     : '';
+  // DataDesk is admin HTML served through the frontend container: never keep
+  // its pages or static assets in the installable app cache.
+  if (
+    relative === 'datadesk' ||
+    relative.startsWith('datadesk/') ||
+    relative.startsWith('static/datadesk/')
+  ) return;
   const shellRequest =
     request.mode === 'navigate' ||
     relative === 'manifest.json' ||

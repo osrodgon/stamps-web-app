@@ -1,0 +1,64 @@
+{% extends "datadesk/base.html" %}
+{% load i18n %}
+
+{% block title %}DataDesk — {{ heading }}{% endblock %}
+
+{% block breadcrumbs %}
+  <a href="{% url 'datadesk:users' %}">{% translate "Users" %}</a>
+  <span class="dd-crumb-sep">/</span>
+  <b>{{ heading }}</b>
+{% endblock %}
+
+{% block content %}
+  <section class="dd-page">
+    <h1>{{ heading }}</h1>
+    <form class="dd-user-form" method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <p class="dd-alert dd-alert-error">{{ form.non_field_errors|join:" " }}</p>
+      {% endif %}
+      <label class="dd-field">
+        <span class="dd-label">{% translate "Username" %}</span>
+        {{ form.username }}
+        {% if form.username.errors %}<span class="dd-alert dd-alert-error">{{ form.username.errors|join:" " }}</span>{% endif %}
+      </label>
+      <label class="dd-field">
+        <span class="dd-label">{% translate "Email" %}</span>
+        {{ form.email }}
+        {% if form.email.errors %}<span class="dd-alert dd-alert-error">{{ form.email.errors|join:" " }}</span>{% endif %}
+      </label>
+      <label class="dd-field">
+        <span class="dd-label">{% translate "First name" %}</span>
+        {{ form.first_name }}
+        {% if form.first_name.errors %}<span class="dd-alert dd-alert-error">{{ form.first_name.errors|join:" " }}</span>{% endif %}
+      </label>
+      <label class="dd-field">
+        <span class="dd-label">{% translate "Last name" %}</span>
+        {{ form.last_name }}
+        {% if form.last_name.errors %}<span class="dd-alert dd-alert-error">{{ form.last_name.errors|join:" " }}</span>{% endif %}
+      </label>
+      {% if is_new %}
+        <label class="dd-field">
+          <span class="dd-label">{% translate "Password" %}</span>
+          {{ form.password }}
+          {% if form.password.errors %}<span class="dd-alert dd-alert-error">{{ form.password.errors|join:" " }}</span>{% endif %}
+        </label>
+        <label class="dd-field">
+          <span class="dd-label">{% translate "Confirm password" %}</span>
+          {{ form.password_confirm }}
+          {% if form.password_confirm.errors %}<span class="dd-alert dd-alert-error">{{ form.password_confirm.errors|join:" " }}</span>{% endif %}
+        </label>
+      {% endif %}
+      <label class="dd-check-row">
+        {{ form.is_admin }} {% translate "Admin" %}
+      </label>
+      <label class="dd-check-row">
+        {{ form.is_active }} {% translate "Active" %}
+      </label>
+      <div class="dd-user-actions">
+        <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:users' %}">{% translate "Cancel" %}</a>
+        <button class="dd-btn dd-btn-dark" type="submit">{{ submit_label }}</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

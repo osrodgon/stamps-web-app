@@ -118,6 +118,12 @@ class TestServiceWorker:
 
         assert "unregister" not in worker
 
+    def test_it_does_not_cache_datadesk_pages_or_assets(self) -> None:
+        worker = PwaFiles.service_worker()
+
+        assert "relative.startsWith('datadesk/')" in worker
+        assert "relative.startsWith('static/datadesk/')" in worker
+
     def test_every_precached_file_exists(self) -> None:
         for relative in (
             "manifest.json",

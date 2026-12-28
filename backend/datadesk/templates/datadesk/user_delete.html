@@ -1,0 +1,27 @@
+{% extends "datadesk/base.html" %}
+{% load i18n %}
+
+{% block title %}DataDesk — {% translate "Delete user" %}{% endblock %}
+
+{% block breadcrumbs %}
+  <a href="{% url 'datadesk:users' %}">{% translate "Users" %}</a>
+  <span class="dd-crumb-sep">/</span>
+  <b>{% translate "Delete user" %}</b>
+{% endblock %}
+
+{% block content %}
+  <section class="dd-page">
+    <h1>{% translate "Delete user" %}: {{ target.username }}</h1>
+    <p class="dd-alert dd-alert-error">
+      {% blocktranslate with username=target.username %}This will delete {{ username }} permanently.{% endblocktranslate %}
+    </p>
+    <p class="dd-hint">
+      {% blocktranslate with collections=impact.collections items=impact.items %}This deletes {{ collections }} collections and {{ items }} copies with the user.{% endblocktranslate %}
+    </p>
+    <form class="dd-user-actions" method="post">
+      {% csrf_token %}
+      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:users' %}">{% translate "Cancel" %}</a>
+      <button class="dd-btn dd-btn-danger" type="submit">{% translate "Delete" %}</button>
+    </form>
+  </section>
+{% endblock %}

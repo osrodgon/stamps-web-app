@@ -45,6 +45,11 @@ DataDesk is finished and in use except for the items below. Plan and its impleme
 
 ### Frontend performance
 
+- [ ] **Mobile animation fluidity** (added 2026-12-28, tracked in `TODO.md`): real phones
+      feel less smooth than native apps on scroll and drawer animations; investigate Flet
+      WebSocket round-trips, redundant updates after `drawer.toggle()`, `animate_size`/hover
+      updates, image decode size, card shadows, list virtualization/batch size, renderer
+      choice, asset/PWA caching and parallel initial loads.
 - [ ] **Mobile performance follow-up** (2026-12-24): parallelize the series-page
       (collections/valuation/years/series) and detail-page (conditions/locations/issue)
       loads and cache conditions/locations; decode stamp thumbnails with
@@ -152,6 +157,31 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Drawer caption and series page size (2026-12-28)
+
+Removed the explanatory caption from the drawer MODE switch (compact 44 px tile; Settings
+keeps its explanation). The series list now defaults to 9 per page and offers `9, 15, 30, 50`
+(`CollectionListState.size` default 9, `CollectionSeriesPage.PAGE_SIZE=9`).
+
+### DataDesk proxied through the frontend origin (2026-12-28)
+
+`core/datadesk_proxy.py` wraps the exported Flet ASGI app in `FrontendApp` and forwards
+`/datadesk/` plus `/static/datadesk/` to `stamps-backend:8000` over the Docker network,
+preserving cookies, CSRF/origin headers, redirects and multiple `Set-Cookie` headers.
+Flet remains the fallback for `/`, `/ws` and its assets; the service worker excludes
+DataDesk paths and bumps its cache to v2. `main.py` serves the wrapper through uvicorn;
+`httpx` added to frontend requirements. Tests: `test_datadesk_proxy.py` and
+`test_pwa_assets.py`; frontend suite **1.684** green.
+
+### DataDesk collection users module (2026-12-28)
+
+`/datadesk/users/` manages `UserCollection` accounts from DataDesk: list, create, edit,
+reset password, toggle active and delete with confirmation. `datadesk/users.py` centralises
+forms, password hashing, `UserToken` invalidation on security changes, self/last-admin guards
+and cascade impact counts. Dashboard links to the module; EN/ES catalogues compiled and no
+migrations. 19 tests in `datadesk/tests/test_users.py`, plus i18n/layout/dashboard checks
+(107 targeted tests green).
 
 ### Mobile loading feedback (2026-12-28)
 

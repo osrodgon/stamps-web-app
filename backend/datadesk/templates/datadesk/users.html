@@ -1,0 +1,87 @@
+{% extends "datadesk/base.html" %}
+{% load i18n %}
+
+{% block title %}DataDesk — {% translate "Users" %}{% endblock %}
+
+{% block breadcrumbs %}<b>{% translate "Users" %}</b>{% endblock %}
+
+{% block content %}
+  <section class="dd-page dd-users-page">
+    <div class="dd-users-head">
+      <div>
+        <h1>{% translate "Users" %}</h1>
+        <p class="dd-hint">
+          {% translate "Collection accounts of the public app: create, edit, reset passwords, deactivate or delete." %}
+        </p>
+      </div>
+      <a class="dd-btn dd-btn-dark" href="{% url 'datadesk:user_new' %}">
+        {% translate "New user" %}
+      </a>
+    </div>
+
+    {% if messages %}
+      <div class="dd-users-messages">
+        {% for message in messages %}
+          <p class="dd-alert {% if message.tags == 'error' %}dd-alert-error{% endif %}">
+            {{ message }}
+          </p>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if users %}
+      <div class="dd-users-table-wrap">
+        <table class="dd-users-table">
+          <thead>
+            <tr>
+              <th>{% translate "Username" %}</th>
+              <th>{% translate "Name" %}</th>
+              <th>{% translate "Email" %}</th>
+              <th>{% translate "Collections" %}</th>
+              <th>{% translate "Role" %}</th>
+              <th>{% translate "Status" %}</th>
+              <th>{% translate "Actions" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in users %}
+              <tr>
+                <td><strong>{{ row.username }}</strong></td>
+                <td>{{ row.first_name }} {{ row.last_name }}</td>
+                <td>{{ row.email }}</td>
+                <td>{{ row.collections_total }}</td>
+                <td>{% if row.is_admin %}{% translate "Admin" %}{% else %}{% translate "User" %}{% endif %}</td>
+                <td>{% if row.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</td>
+                <td class="dd-users-actions">
+                  <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:user_edit' row.pk %}">
+                    {% translate "Edit" %}
+                  </a>
+                  <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:user_password' row.pk %}">
+                    {% translate "Reset password" %}
+                  </a>
+                  <form method="post" action="{% url 'datadesk:user_toggle' row.pk %}">
+                    {% csrf_token %}
+                    <button class="dd-btn dd-btn-ghost" type="submit">
+                      {% if row.is_active %}{% translate "Deactivate" %}{% else %}{% translate "Activate" %}{% endif %}
+                    </button>
+                  </form>
+                  <a class="dd-btn dd-btn-danger-text" href="{% url 'datadesk:user_delete' row.pk %}">
+                    {% translate "Delete" %}
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="dd-hint">{% translate "No users yet." %}</p>
+    {% endif %}
+
+    <div class="dd-users-foot">
+      <a class="dd-btn dd-btn-ghost" href="{% url 'datadesk:dashboard' %}">
+        {% translate "Back to the dashboard" %}
+      </a>
+    </div>
+  </section>
+{% endblock %}

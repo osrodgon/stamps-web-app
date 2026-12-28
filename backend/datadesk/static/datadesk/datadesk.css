@@ -2308,6 +2308,101 @@ textarea.dd-input {
   margin: 0;
 }
 
+/* --- Collection users -------------------------------------------------- */
+
+.dd-users-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-s4);
+}
+
+.dd-users-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dd-s4);
+}
+
+.dd-users-head > div {
+  flex: 1;
+}
+
+.dd-users-head h1,
+.dd-users-page h1 {
+  margin: 0 0 4px;
+  font-size: var(--dd-text-xl);
+}
+
+.dd-users-head .dd-btn {
+  margin-left: auto;
+}
+
+.dd-users-table-wrap {
+  overflow-x: auto;
+}
+
+.dd-users-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dd-users-table th {
+  text-align: left;
+  padding: 8px 10px;
+  font-size: var(--dd-text-xs);
+  color: var(--dd-soft);
+  border-bottom: 1px solid var(--dd-line-strong);
+}
+
+.dd-users-table td {
+  padding: 10px;
+  font-size: var(--dd-text-sm);
+  border-bottom: 1px solid var(--dd-line);
+  vertical-align: middle;
+}
+
+.dd-users-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dd-users-actions form {
+  margin: 0;
+}
+
+.dd-users-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dd-users-foot {
+  margin-top: auto;
+}
+
+.dd-user-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dd-s3);
+  max-width: 460px;
+  margin-top: var(--dd-s4);
+}
+
+.dd-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--dd-text-sm);
+}
+
+.dd-user-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--dd-s2);
+  margin-top: var(--dd-s2);
+}
+
 /* The usage number of a reference row is a door: it opens the workbench with
  * that filter. Underlined because a number that looks like text is not a hint
  * that clicking it does something. */
@@ -3344,7 +3439,7 @@ textarea.dd-research-input {
 /* The three doors that are not a reading. */
 .dd-dash-doors {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .dd-door {

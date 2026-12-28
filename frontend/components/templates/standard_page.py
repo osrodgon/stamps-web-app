@@ -217,22 +217,12 @@ class StandardPage(ft.View, BaseUI):
         """
         return
 
-    @staticmethod
-    def _edit_mode_caption(editing: bool) -> str:
-        """The drawer caption for the current mode."""
-        return _(
-            "settings.edit_mode_edit_caption"
-            if editing
-            else "settings.edit_mode_view_caption"
-        )
-
     def _mode_section(self) -> MenuSection:
         """Build the drawer MODE section with the shared switch."""
         self.drawer_mode_toggle = MenuToggle(
             _("settings.edit_mode_label"),
             value=EditMode.is_editing,
             on_change=self._schedule_edit_mode_change,
-            caption=self._edit_mode_caption(EditMode.is_editing),
             icon=ft.Icons.EDIT,
             bgcolor=ft.Colors.WHITE,
             active_bgcolor=DRAWER_MODE_ACTIVE_BG,
@@ -241,8 +231,11 @@ class StandardPage(ft.View, BaseUI):
                 top=ft.BorderSide(1, DRAWER_MODE_BORDER),
                 bottom=ft.BorderSide(1, DRAWER_MODE_BORDER),
             ),
-            padding=ft.Padding.only(left=16, right=16, top=12, bottom=14),
+            padding=ft.Padding.only(left=16, right=16, top=10, bottom=10),
         )
+        # With the caption gone, let the row take its natural height so the
+        # switch keeps the same top and bottom margin.
+        self.drawer_mode_toggle.height = None
         return MenuSection(
             _("menu.mode"),
             entries=[self.drawer_mode_toggle],
@@ -267,7 +260,6 @@ class StandardPage(ft.View, BaseUI):
         """Reflect the current mode on every switch without notifying."""
         if self.drawer_mode_toggle is not None:
             self.drawer_mode_toggle.set_value(editing)
-            self.drawer_mode_toggle.set_caption(self._edit_mode_caption(editing))
         for toggle in self._extra_mode_toggles:
             toggle.set_value(editing)
 

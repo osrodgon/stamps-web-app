@@ -62,7 +62,7 @@ class TestCollectionListState:
         assert state.sort == "date_asc"
         assert state.completion == "all"
         assert state.page == 1
-        assert state.size == 5
+        assert state.size == 9
 
     def test_it_builds_the_collection_route(self) -> None:
         state = CollectionListState(
