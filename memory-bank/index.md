@@ -24,9 +24,11 @@ read this before writing anything.
 you need to choose a task.
 
 ### Plans
-Two are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of the
-drawer) and **`research-fdc-plan.md`** (D1–D5, first-day covers in DataDesk's research and the
-date-group fix; mockup in `mockups/datadesk-research-covers.html`). The **edit/view mode plan**
+Three are open: **`user-settings-plan.md`** (E0–E6, the `Settings` and `Profile` entries of
+the drawer), **`research-fdc-plan.md`** (D1–D5, first-day covers in DataDesk's research and the
+date-group fix; mockup in `mockups/datadesk-research-covers.html`), and
+**`sql-console-plan.md`** (S0–S6, DataDesk's read-only SQL console and data explorer with
+joins; mockup in `mockups/datadesk-sql-alternatives.html`). The **edit/view mode plan**
 closed on 2026-12-23 (ED0–ED7, ED6 skipped by decision) and moved to
 `archive/edit-view-mode-plan.md`; its mockup was removed. The **mobile/tablet responsive plan**
 closed on 2026-12-22 (M0–M11) and moved to `archive/mobile-plan.md`; its responsive mockups were
