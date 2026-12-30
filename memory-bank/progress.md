@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-24): **backend 2.335 · frontend 1.653**. The tree is uncommitted.
+Suites at the last run (2026-12-30): **backend 2.425 · frontend 1.685**. The tree is uncommitted.
 
 The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
@@ -42,6 +42,10 @@ DataDesk is finished and in use except for the items below. Plan and its impleme
 - [ ] **`?rows=N` on `mode=new` does nothing**: `NewRowSettings()` is built with no arguments in
       `views/workspace.py`, so the control always shows 4. Fix is reading `rows` from
       `request.GET` and clamping it into the settings. Found while checking S29.
+
+- [ ] **Run the colour cleanup in production** (2026-12-30): after deploying the split fix,
+      run `manage.py datadesk_split_colors` (dry-run) and then `--apply`. The production dump
+      has 20 compound `Color` rows used by 23 stamps; all split parts already exist.
 
 ### Frontend performance
 
@@ -157,6 +161,18 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Research colour splitting and cleanup (2026-12-30)
+
+Research writes compound source colours such as `Azul cobalto y oro` as separate
+`Color` rows: `ColorNames` (`colors_api/services.py`) parses commas/semicolons and
+Spanish `y`/`e`, folds duplicates and keeps `Multicolor*`, `Policrom*` and
+`Cuatricomía` whole. `Creation`/`Proposal` write the full list of colour ids and
+show the separated names; collection ingest and CSV import reuse the parser.
+`datadesk_split_colors` (dry-run / `--apply`, audited) moves stamps from existing
+compound rows to the individual colours and deletes the compound row. Dry-run
+against the production dump: 20 rows, 23 stamps, all parts already exist. Backend
+**2.425** · frontend **1.685** green.
 
 ### Drawer caption and series page size (2026-12-28)
 

@@ -30,9 +30,11 @@ from django.utils import timezone
 
 from datadesk.audit import new_commit_id, record, snapshot
 from datadesk.registry import LOOKUPS, Lookup, get_lookup
-from datadesk.write import WriteError
+from datadesk.write import WriteError, create_lookup
 
 from colors_api.models import Color
+from colors_api.services import ColorNames
+from stamps_api.models import Stamp
 
 DEFAULT_SIZE = 50
 MAX_SIZE = 200
@@ -115,6 +117,110 @@ class LookupDuplicate:
     duplicate_id: int
     duplicate_name: str
     duplicate_usage: int
+
+
+@dataclass(frozen=True)
+class ColorSplit:
+    """One compound colour row and the individual colours it becomes.
+
+    Attributes:
+        color_id: Id of the row that is split and deleted.
+        name: Its current compound name.
+        parts: The individual colour names it carries.
+        usage: How many stamps point at it.
+    """
+
+    color_id: int
+    name: str
+    parts: tuple[str, ...]
+    usage: int
+
+
+class ColorSplits:
+    """Finds and fixes colour rows that join several colours in one name.
+
+    Research used to write a source string such as "Azul cobalto y oro" as one
+    ``Color`` row. This class finds those rows with ``ColorNames`` and, when
+    applied, moves every stamp to the individual colours and deletes the
+    compound row; multi-colour terms (``Multicolor``, ``Policromía``...) stay
+    whole.
+    """
+
+    @staticmethod
+    def find() -> list[ColorSplit]:
+        """Return every colour row that carries several individual colours."""
+        splits: list[ColorSplit] = []
+        rows = Color.objects.annotate(
+            stamps_usage=Count("stamps", distinct=True)
+        ).order_by("pk")
+        for row in rows:
+            parts = ColorNames.split(row.name)
+            if len(parts) < 2:
+                continue
+            splits.append(
+                ColorSplit(
+                    color_id=row.pk,
+                    name=row.name,
+                    parts=tuple(parts),
+                    usage=row.stamps_usage or 0,
+                )
+            )
+        return splits
+
+    @staticmethod
+    def apply(splits: Sequence[ColorSplit], user=None) -> int:
+        """Split each row in ``splits``, returning how many rows were split."""
+        applied = 0
+        for split in splits:
+            if ColorSplits.__apply_one(split.color_id, user):
+                applied += 1
+        return applied
+
+    @staticmethod
+    def __apply_one(color_id: int, user) -> bool:
+        """Split one row and reassign its stamps in a single transaction."""
+        with transaction.atomic():
+            source = Color.objects.select_for_update().filter(pk=color_id).first()
+            if source is None:
+                return False
+            parts = ColorNames.split(source.name)
+            if len(parts) < 2:
+                return False
+
+            commit_id = new_commit_id()
+            targets = []
+            for name in parts:
+                row = create_lookup("color", name, user).row
+                if row not in targets:
+                    targets.append(row)
+            target_ids = [row.pk for row in targets]
+
+            stamps = list(
+                Stamp.objects.select_for_update()
+                .filter(colors=source)
+                .prefetch_related("colors")
+            )
+            for stamp in stamps:
+                before = snapshot(stamp)
+                keep = [
+                    color.pk
+                    for color in stamp.colors.all()
+                    if color.pk != source.pk
+                ]
+                for pk in target_ids:
+                    if pk not in keep:
+                        keep.append(pk)
+                stamp.colors.set(keep)
+                record(commit_id, user, stamp, "update", before, snapshot(stamp))
+
+            record(commit_id, user, source, "delete", snapshot(source), None)
+            source.delete()
+            if stamps:
+                Stamp.objects.filter(pk__in=[s.pk for s in stamps]).update(
+                    updated_at=timezone.now()
+                )
+
+        return True
 
 
 class LookupDuplicates:

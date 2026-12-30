@@ -4,6 +4,7 @@ from paper_types_api.models import PaperType
 from printers_api.models import Printer
 from stamps_api.models import Stamp
 from colors_api.models import Color
+from colors_api.services import ColorNames
 from issues_api.models import Issue
 from countries_api.models import Country
 from print_types_api.models import PrintType
@@ -269,31 +270,11 @@ class IssueCollectionService:
             stamp.colors.set(color_objects)
     
     def _parse_colors(self, color_string: str) -> list:
+        """Return the individual colour names carried by ``color_string``.
+
+        Formats like ``rojo``, ``rojo, verde y azul`` and ``Rojo,Verde`` are
+        split by the shared ``ColorNames`` rule, which keeps multi-colour terms
+        such as ``Multicolor (...)`` and ``Policromía`` whole.
         """
-        Parse color string into a list of capitalized colors.
-        Handles formats like:
-        - "rojo" -> ["Rojo"]
-        - "rojo, verde y azul" -> ["Rojo", "Verde", "Azul"]
-        - "Rojo,Verde" -> ["Rojo", "Verde"]
-        
-        Args:
-            color_string: The color string to parse
-            
-        Returns:
-            list: List of capitalized color names
-        """
-        if not color_string or color_string.lower() == 'n/a':
-            return []
-        
-        # Replace " y " (Spanish "and") with comma
-        color_string = color_string.replace(' y ', ',').replace(' Y ', ',')
-        
-        # Split by comma
-        colors = color_string.split(',')
-        
-        # Strip whitespace and capitalize each color
-        colors = [color.strip().capitalize() for color in colors]
-        
-        # Filter out empty strings
-        return [c for c in colors if c]
+        return ColorNames.split(color_string)
     

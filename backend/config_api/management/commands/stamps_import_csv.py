@@ -1,5 +1,4 @@
 import os
-import re
 from datetime import datetime
 from turtle import st, stamp
 
@@ -7,6 +6,7 @@ import pandas as pd
 from pyparsing import col
 from printers_api.models import Printer
 from colors_api.models import Color
+from colors_api.services import ColorNames
 from countries_api.models import Country
 from django.conf import settings
 from django.core.management import call_command
@@ -35,22 +35,14 @@ class Command(BaseCommand):
     def clean_and_get_colors(self,color_string):
         if pd.isna(color_string) or str(color_string).strip() == "":
             return []
-        
-        if  str(color_string).find('Multicolor (') != -1 or \
-            str(color_string).find('Policromía (') != -1 or \
-            str(color_string).find('Policromático (') != -1: 
-                colors_names = [color_string]
-        else: 
-            colors_names = [c.strip() for c in re.split(r',| y | Y ', color_string) if c.strip()]
-        
+
         color_objects = []
-        for name in colors_names:
-            final_name = name.strip(' ').strip(',')
-            final_name = self.clean_string(final_name).capitalize()
-            if final_name and final_name.lower() != 'nan': 
+        for name in ColorNames.split(str(color_string)):
+            final_name = self.clean_string(name)
+            if final_name and final_name.lower() != 'nan':
                 color_obj, _ = Color.objects.get_or_create(name=final_name)
                 color_objects.append(color_obj)
-        
+
         return color_objects
     
     def clean_number(self, value):
