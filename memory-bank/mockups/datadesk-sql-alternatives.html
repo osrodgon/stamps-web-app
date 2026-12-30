@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataDesk — SQL access alternatives (mockup)</title>
+<style>
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../backend/datadesk/static/datadesk/vendor/inter-latin-var.woff2") format("woff2");
+}
+:root {
+  --dd-ink: #12161c; --dd-muted: #667085; --dd-soft: #6b7280;
+  --dd-line: #e6e9ee; --dd-line-strong: #d3d9e1; --dd-bg: #f5f6f8;
+  --dd-surface: #fff; --dd-navy: #232f3e; --dd-navy-hover: #1a2531;
+  --dd-green: #1e8e3e; --dd-green-soft: #eef7ee;
+  --dd-amber: #f0b429; --dd-amber-soft: #fff8e1;
+  --dd-red: #c5221f; --dd-red-soft: #fdecec;
+  --dd-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dd-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dd-text-xl: 22px; --dd-text-lg: 16px; --dd-text: 14px;
+  --dd-text-sm: 13px; --dd-text-xs: 12px; --dd-label: 11px;
+  --dd-s1: 4px; --dd-s2: 8px; --dd-s3: 12px; --dd-s4: 16px; --dd-s6: 24px;
+  --dd-topbar-height: 52px; --dd-radius: 8px; --dd-radius-card: 12px;
+  --dd-btn-height: 32px; --dd-input-height: 34px;
+  --dd-shadow-rest: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+  --dd-shadow-float: 0 12px 32px -8px rgba(16, 24, 40, .24);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--dd-bg); color: var(--dd-ink); font: var(--dd-text) / 1.5 var(--dd-font); }
+a { color: var(--dd-navy); text-decoration: none; }
+
+/* Shell */
+.dd-topbar { display: flex; align-items: center; gap: 18px; height: var(--dd-topbar-height); padding: 0 16px; background: var(--dd-navy); color: #fff; }
+.dd-brand { font-size: var(--dd-text); font-weight: 700; letter-spacing: .3px; color: #fff; }
+.dd-brand span { color: #8fd18f; }
+.dd-crumbs { font-size: var(--dd-text-lg); color: #aab4c0; display: flex; align-items: center; gap: 6px; }
+.dd-crumbs b { color: #fff; font-weight: 600; }
+.dd-crumbs .sep { color: #6f7a86; }
+.dd-topbar-right { display: flex; gap: 14px; margin-left: auto; font-size: var(--dd-text-xs); color: #c3ccd6; }
+
+.dd-main { padding: 16px 20px 24px; }
+.dd-page { max-width: 1400px; margin: 0 auto; padding: var(--dd-s4); background: var(--dd-surface); border-radius: var(--dd-radius-card); box-shadow: var(--dd-shadow-rest); }
+
+/* Controls (house tokens and shapes) */
+.dd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--dd-btn-height); padding: 0 14px; white-space: nowrap; font: inherit; font-size: var(--dd-text-sm); font-weight: 600; line-height: 1; border: 0; border-radius: var(--dd-radius); cursor: pointer; text-decoration: none; }
+.dd-btn-dark { background: var(--dd-navy); color: #fff; }
+.dd-btn-dark:hover { background: var(--dd-navy-hover); }
+.dd-btn-ghost { padding: 0 10px; font-size: var(--dd-text-xs); font-weight: 400; border: 1px solid #cfd5dc; background: #fff; color: #2b3440; }
+.dd-btn-ghost:hover { background: #f5f7f9; }
+.dd-btn-danger { background: var(--dd-red); color: #fff; }
+.dd-btn:disabled { opacity: .5; cursor: default; }
+
+.dd-input { font: inherit; font-size: var(--dd-text-sm); width: 100%; min-height: var(--dd-input-height); padding: 0 var(--dd-s2); border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius); background: #fff; color: var(--dd-ink); }
+.dd-input.dd-select { appearance: none; padding-right: 28px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 14px; }
+
+.dd-label { font-size: var(--dd-label); font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--dd-muted); }
+.dd-hint { font-size: var(--dd-text-xs); color: var(--dd-soft); margin: 0; }
+h1 { margin: 0; font-size: var(--dd-text-xl); font-weight: 700; line-height: 1.2; }
+h2 { margin: 0; font-size: var(--dd-text-lg); font-weight: 600; }
+.mono { font-family: var(--dd-font-mono); font-size: var(--dd-text-xs); }
+.soft { color: var(--dd-muted); }
+
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: var(--dd-text-xs); font-weight: 500; white-space: nowrap; }
+.badge-green { background: var(--dd-green-soft); color: var(--dd-green); }
+.badge-amber { background: var(--dd-amber-soft); color: #8a6100; }
+.badge-red { background: var(--dd-red-soft); color: var(--dd-red); }
+.badge-neutral { background: #eef1f5; color: var(--dd-muted); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+/* Mock frame */
+.variant { max-width: 1400px; margin: 0 auto 28px; }
+.variant-head { display: flex; align-items: baseline; gap: 10px; margin: 0 20px 8px; }
+.variant-title { font-size: var(--dd-text-lg); font-weight: 700; margin: 0; }
+.variant-tag { font-size: var(--dd-text-xs); color: var(--dd-muted); background: #eef1f5; border-radius: 999px; padding: 2px 9px; }
+.variant-note { margin: 0 20px 8px; color: var(--dd-muted); font-size: var(--dd-text-sm); }
+.screen { margin: 0 auto; border-radius: var(--dd-radius-card); overflow: hidden; box-shadow: 0 4px 18px rgba(16, 24, 40, .12); border: 1px solid var(--dd-line-strong); }
+
+/* SQL layout */
+.sql-page { padding: 16px; }
+.sql-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+.schema { border: 1px solid var(--dd-line); border-radius: var(--dd-radius-card); background: #fbfcfd; padding: 12px; display: grid; gap: 10px; }
+.schema-head { display: flex; align-items: baseline; gap: 8px; }
+.schema-head .dd-refresh { margin-left: auto; color: var(--dd-muted); font-size: var(--dd-text-xs); }
+.schema-group { margin-top: 4px; font-size: var(--dd-label); font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--dd-soft); }
+.schema-table { border: 1px solid transparent; border-radius: 6px; }
+.schema-table.open { border-color: var(--dd-line-strong); background: #fff; }
+.schema-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 6px; border: 0; background: transparent; font: var(--dd-font-mono); font-size: 11px; color: var(--dd-ink); text-align: left; }
+.schema-row .chev { color: var(--dd-soft); font-size: 11px; }
+.schema-row .count { color: var(--dd-soft); font-size: 11px; margin-left: auto; }
+.schema-row .table-name { overflow: hidden; text-overflow: ellipsis; }
+.schema-fields { border-top: 1px solid var(--dd-line); padding: 5px 6px 7px 18px; display: grid; gap: 2px; }
+.field-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-family: var(--dd-font-mono); font-size: 11px; line-height: 1.45; }
+.field-name { color: var(--dd-ink); }
+.field-name .fk { color: var(--dd-muted); }
+.field-type { color: var(--dd-soft); white-space: nowrap; }
+.schema-note { border-top: 1px solid var(--dd-line); padding-top: 8px; }
+
+.sql-main { display: grid; gap: 12px; min-width: 0; }
+.sql-head { display: flex; align-items: flex-start; gap: 12px; }
+.sql-head .head-meta { display: grid; gap: 2px; }
+.sql-head .badges { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.editor { border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius); overflow: hidden; background: #fff; }
+.editor-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #f7f9fb; border-bottom: 1px solid var(--dd-line); font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.editor-bar .query-tab { color: var(--dd-ink); font-weight: 600; }
+.editor-bar .right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.sql-code { margin: 0; padding: 12px 12px 12px 0; font: 12.5px / 1.7 var(--dd-font-mono); color: #1f2937; background: #fff; overflow-x: auto; }
+.sql-code .ln { display: inline-block; width: 36px; padding-right: 10px; text-align: right; color: #a0a8b3; user-select: none; }
+.tok-k { color: #2b5c9e; font-weight: 600; }
+.tok-s { color: #8a4b00; }
+.tok-fn { color: #4c2b86; }
+.tok-c { color: #6b7280; }
+
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.actions .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.actions .hint { margin: 0; }
+
+.results { border: 1px solid var(--dd-line); border-radius: var(--dd-radius-card); overflow: hidden; }
+.results-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--dd-line); background: #fbfcfd; }
+.results-head .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.results-head .link { font-size: var(--dd-text-xs); color: var(--dd-navy); }
+.results-wrap { overflow-x: auto; }
+.dd-table { width: 100%; border-collapse: collapse; font-size: var(--dd-text-sm); }
+.dd-table th { text-align: left; font-size: var(--dd-label); font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--dd-soft); padding: 8px 10px; border-bottom: 1px solid var(--dd-line); background: #fff; white-space: nowrap; }
+.dd-table td { padding: 7px 10px; border-bottom: 1px solid var(--dd-line); vertical-align: top; white-space: nowrap; }
+.dd-table tr:last-child td { border-bottom: 0; }
+.dd-table tbody tr:nth-child(even) { background: #fcfdfe; }
+.dd-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.dd-table .muted { color: var(--dd-soft); }
+.dd-table .wrap { white-space: normal; }
+.results-foot { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-top: 1px solid var(--dd-line); background: #fbfcfd; font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.results-foot .right { margin-left: auto; }
+
+.history { border-top: 1px solid var(--dd-line); padding-top: 10px; display: grid; gap: 6px; }
+.history-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.history-item { border: 1px solid var(--dd-line); border-radius: 6px; padding: 5px 8px; background: #fbfcfd; font-size: var(--dd-text-xs); color: var(--dd-muted); display: inline-flex; gap: 6px; align-items: baseline; }
+.history-item b { color: var(--dd-ink); font-weight: 600; }
+
+/* Explorer */
+.explorer-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+.explorer-main { display: grid; gap: 12px; min-width: 0; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--dd-line); }
+.tab { padding: 7px 10px; font-size: var(--dd-text-sm); color: var(--dd-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab.active { color: var(--dd-ink); font-weight: 600; border-bottom-color: var(--dd-navy); }
+.filter-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.filter-field { display: grid; gap: 2px; flex: 1 1 160px; min-width: 120px; }
+.filter-field.short { flex: 0 0 130px; }
+.filter-field.tiny { flex: 0 0 82px; }
+.join-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--dd-line); border-radius: var(--dd-radius); background: #fbfcfd; }
+.join-op { font-family: var(--dd-font-mono); font-size: 11px; font-weight: 600; color: var(--dd-navy); }
+.add-join { margin-left: auto; font-size: var(--dd-text-xs); color: var(--dd-navy); white-space: nowrap; }
+.relation.joined { background: var(--dd-green-soft); margin: 0 -6px; padding: 4px 6px; border-radius: 5px; border-top-color: transparent; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: #eef1f5; border: 1px solid #e0e5ea; font-family: var(--dd-font-mono); font-size: 11px; color: #2b3440; }
+.chip .x { color: var(--dd-soft); }
+.chip.add { background: #fff; border-style: dashed; color: var(--dd-muted); font-family: var(--dd-font); }
+.sql-preview { border: 1px solid var(--dd-line); border-radius: var(--dd-radius); background: #fbfcfd; overflow: hidden; }
+.sql-preview-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--dd-line); font-size: var(--dd-text-xs); color: var(--dd-muted); }
+.sql-preview-head .right { margin-left: auto; }
+.sql-preview pre { margin: 0; padding: 10px 12px; font: 12px / 1.6 var(--dd-font-mono); color: #1f2937; overflow-x: auto; }
+
+.structure { border: 1px solid var(--dd-line); border-radius: var(--dd-radius-card); background: #fbfcfd; padding: 12px; display: grid; gap: 8px; }
+.structure-head { display: flex; align-items: baseline; gap: 8px; }
+.structure-table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: var(--dd-font-mono); }
+.structure-table td { padding: 3px 0; vertical-align: baseline; }
+.structure-table td.type { text-align: right; color: var(--dd-soft); padding-left: 8px; white-space: nowrap; }
+.structure-table td .arrow { color: var(--dd-muted); }
+.relation { display: flex; gap: 6px; align-items: baseline; font-size: var(--dd-text-xs); padding: 4px 0; border-top: 1px solid var(--dd-line); }
+.relation .arrow { color: var(--dd-soft); }
+
+/* Write mode */
+.write-banner { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #f1d38a; border-radius: var(--dd-radius); background: var(--dd-amber-soft); color: #6b4a00; font-size: var(--dd-text-sm); }
+.write-banner .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.mode-switch { display: inline-flex; border: 1px solid var(--dd-line-strong); border-radius: var(--dd-radius); overflow: hidden; background: #fff; }
+.mode-switch .mode { padding: 5px 9px; font-size: var(--dd-text-xs); color: var(--dd-muted); font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+.mode-switch .mode.on-read { background: var(--dd-green-soft); color: var(--dd-green); font-weight: 600; }
+.mode-switch .mode.on-write { background: var(--dd-amber-soft); color: #8a6100; font-weight: 600; }
+.change-preview { border: 1px solid #f1d38a; border-radius: var(--dd-radius-card); overflow: hidden; }
+.change-preview-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #f1d38a; background: #fffdf5; }
+.change-preview-head .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.old { color: var(--dd-soft); }
+.new { color: var(--dd-green); font-weight: 600; }
+.arrow { color: var(--dd-soft); padding: 0 4px; }
+.commit-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--dd-line); border-radius: var(--dd-radius); background: #fbfcfd; font-size: var(--dd-text-sm); }
+.commit-bar .right { margin-left: auto; display: flex; gap: 8px; }
+
+/* Dialog state */
+.state-row { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 16px; align-items: start; }
+.dialog-stage { border: 1px solid var(--dd-line); border-radius: var(--dd-radius-card); background: #eef1f5; padding: 16px; }
+.dd-dialog { background: #fff; border-radius: 10px; box-shadow: var(--dd-shadow-float); overflow: hidden; }
+.dd-review-head { display: flex; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--dd-line); }
+.dd-review-close { margin-left: auto; border: 0; background: transparent; font-size: 18px; color: var(--dd-soft); }
+.dd-dialog-body { padding: 14px; display: grid; gap: 10px; }
+.dd-dialog-warning { margin: 0; font-size: var(--dd-text-sm); }
+.dd-dialog-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.dd-dialog-counts dt { font-size: var(--dd-label); font-weight: 700; letter-spacing: .55px; text-transform: uppercase; color: var(--dd-soft); }
+.dd-dialog-counts dd { margin: 2px 0 0; font-size: var(--dd-text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dd-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--dd-line); background: #fbfcfd; }
+
+/* Notes */
+.mock-note { max-width: 1400px; margin: 0 auto 28px; padding: 0 20px; font-size: var(--dd-text-sm); color: var(--dd-muted); }
+.mock-note h3 { font-size: var(--dd-text); color: var(--dd-ink); margin: 16px 0 4px; }
+.mock-note ul { margin: 0; padding-left: 18px; }
+.mock-note li { margin: 3px 0; }
+.mock-note code { font-family: var(--dd-font-mono); font-size: var(--dd-text-xs); background: #eef1f5; padding: 1px 4px; border-radius: 4px; }
+.intro { max-width: 1400px; margin: 20px auto 16px; padding: 0 20px; }
+.intro h1 { font-size: var(--dd-text-xl); }
+.intro p { margin: 4px 0 0; color: var(--dd-muted); font-size: var(--dd-text-sm); }
+</style>
+</head>
+<body>
+
+<section class="intro">
+  <h1>DataDesk — SQL access alternatives</h1>
+  <p>Three shapes for reading and safely changing the catalogue with SQL. All use the existing
+    DataDesk tokens, topbar, controls and dialog shapes. Table and field names in the schema
+    pane are the real Django tables and columns.</p>
+</section>
+
+<!-- ============================================================= -->
+<!-- A · Read-only SQL console                                     -->
+<!-- ============================================================= -->
+<section class="variant">
+  <div class="variant-head">
+    <h2 class="variant-title">A · Read-only SQL console</h2>
+    <span class="variant-tag">recommended first step</span>
+  </div>
+  <p class="variant-note">Schema browser on the left, query on top, results below. The server
+    accepts SELECT / WITH / EXPLAIN only — joins included — and runs them in a read-only
+    transaction with a row cap and a timeout. Clicking an FK field offers its JOIN.</p>
+
+  <div class="screen">
+    <header class="dd-topbar">
+      <a class="dd-brand" href="#">Data<span>Desk</span></a>
+      <nav class="dd-crumbs"><b>SQL console</b></nav>
+      <div class="dd-topbar-right"><span>EN</span><span>ES</span><span>admin</span><span>Sign out</span></div>
+    </header>
+
+    <main class="dd-main">
+      <div class="dd-page sql-page">
+        <div class="sql-grid">
+
+          <!-- Schema sidebar -->
+          <aside class="schema">
+            <div class="schema-head">
+              <span class="dd-label">Schema</span>
+              <span class="hint">21 tables</span>
+              <span class="dd-refresh">Refresh</span>
+            </div>
+            <input class="dd-input" placeholder="Filter tables and fields" value="issue">
+
+            <div class="schema-group">Catalogue</div>
+
+            <div class="schema-table open">
+              <button class="schema-row" type="button">
+                <span class="chev">▾</span>
+                <span class="table-name">issues_api_issue</span>
+                <span class="count">17</span>
+              </button>
+              <div class="schema-fields">
+                <div class="field-row"><span class="field-name">id <span class="fk">PK</span></span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">year_id <span class="fk">→ years_api_year.id</span></span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">date</span><span class="field-type">date</span></div>
+                <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(255)</span></div>
+                <div class="field-row"><span class="field-name">total_printed</span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">market_value_mnh</span><span class="field-type">numeric(8,2)</span></div>
+                <div class="field-row"><span class="field-name">market_value_used</span><span class="field-type">numeric(8,2)</span></div>
+                <div class="field-row"><span class="field-name">stamp_type_id <span class="fk">→</span></span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">print_type_id <span class="fk">→</span></span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">printer_id <span class="fk">→</span></span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">artist_id <span class="fk">→</span></span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">paper_type_id <span class="fk">→</span></span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">description</span><span class="field-type">text</span></div>
+                <div class="field-row"><span class="field-name">country_id <span class="fk">→</span></span><span class="field-type">bigint</span></div>
+                <div class="field-row"><span class="field-name">note</span><span class="field-type">text</span></div>
+                <div class="field-row"><span class="field-name">perforation</span><span class="field-type">varchar(255)</span></div>
+                <div class="field-row"><span class="field-name">updated_at</span><span class="field-type">timestamptz</span></div>
+              </div>
+            </div>
+
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">stamps_api_stamp</span><span class="count">12</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">stamps_api_stamp_colors</span><span class="count">3</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">years_api_year</span><span class="count">2</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">countries_api_country</span><span class="count">2</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">artists_api_artist</span><span class="count">2</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">printers_api_printer</span><span class="count">2</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">paper_types_api_papertype</span><span class="count">2</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">print_types_api_printtype</span><span class="count">2</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">stamp_types_api_stamptype</span><span class="count">2</span></button>
+            </div>
+            <div class="schema-table">
+              <button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">colors_api_color</span><span class="count">2</span></button>
+            </div>
+
+            <div class="schema-group">Collections &amp; users</div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">collections_api_collection</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">collection_items_api_collectionitem</span><span class="count">9</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">condition_types_api_conditiontype</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">locations_api_location</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">users_api_usercollection</span><span class="count">9</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">users_api_usertoken</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">config_api_config</span><span class="count">4</span></button></div>
+
+            <div class="schema-group">DataDesk &amp; AI</div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">datadesk_datadeskchange</span><span class="count">12</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">ai_api_sourceobservation</span><span class="count">13</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">auth_user</span><span class="count">15</span></button></div>
+
+            <p class="schema-note dd-hint">Click a field to insert it into the editor. Names are
+              PostgreSQL table and column names.</p>
+          </aside>
+
+          <!-- Main workspace -->
+          <section class="sql-main">
+            <div class="sql-head">
+              <div class="head-meta">
+                <span class="dd-label">DataDesk / SQL</span>
+                <h1>SQL console</h1>
+              </div>
+              <div class="badges">
+                <span class="badge badge-green"><span class="dot"></span>Read-only</span>
+                <span class="hint">500 rows max · 10 s timeout</span>
+              </div>
+            </div>
+
+            <div class="editor">
+              <div class="editor-bar">
+                <span class="query-tab">Query 1</span>
+                <span class="hint">unsaved</span>
+                <span class="right"><span class="hint">Ctrl+Enter to run</span></span>
+              </div>
+<pre class="sql-code"><span class="ln">1</span><span class="tok-k">SELECT</span> i.id, i.name, i.date, y.year
+<span class="ln">2</span><span class="tok-k">FROM</span> issues_api_issue i
+<span class="ln">3</span><span class="tok-k">JOIN</span> years_api_year y <span class="tok-k">ON</span> y.id = i.year_id
+<span class="ln">4</span><span class="tok-k">WHERE</span> y.year <span class="tok-k">BETWEEN</span> 1975 <span class="tok-k">AND</span> 1977
+<span class="ln">5</span><span class="tok-k">ORDER BY</span> i.date <span class="tok-k">DESC</span>
+<span class="ln">6</span><span class="tok-k">LIMIT</span> 50;</pre>
+            </div>
+
+            <div class="actions">
+              <button class="dd-btn dd-btn-dark" type="button">Run query</button>
+              <button class="dd-btn dd-btn-ghost" type="button">Explain</button>
+              <button class="dd-btn dd-btn-ghost" type="button">Clear</button>
+              <div class="right">
+                <span class="hint">Saved queries:</span>
+                <button class="dd-btn dd-btn-ghost" type="button">Top series by stamps</button>
+                <button class="dd-btn dd-btn-ghost" type="button">Missing prices</button>
+              </div>
+            </div>
+
+            <div class="results">
+              <div class="results-head">
+                <span class="dd-label">Results</span>
+                <span class="badge badge-green">50 rows</span>
+                <span class="hint">12 ms · read-only · capped at 500</span>
+                <span class="right">
+                  <a class="link" href="#">Export CSV</a>
+                  <a class="link" href="#">Copy</a>
+                </span>
+              </div>
+              <div class="results-wrap">
+                <table class="dd-table">
+                  <thead>
+                    <tr>
+                      <th>id</th><th>name</th><th>date</th><th>year</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="mono">529</td><td>Uniformes militares</td><td class="mono">1975-07-17</td><td class="mono">1975</td></tr>
+                    <tr><td class="mono">534</td><td>Navidad 1975</td><td class="mono">1975-11-20</td><td class="mono">1975</td></tr>
+                    <tr><td class="mono">541</td><td>Exposición Filatélica Nacional</td><td class="mono">1975-10-03</td><td class="mono">1975</td></tr>
+                    <tr><td class="mono">602</td><td>Navidad 1976</td><td class="mono">1976-11-18</td><td class="mono">1976</td></tr>
+                    <tr><td class="mono">650</td><td>Día del Sello 1977</td><td class="mono">1977-10-12</td><td class="mono">1977</td></tr>
+                    <tr><td class="mono">668</td><td>Navidad 1977</td><td class="mono">1977-11-24</td><td class="mono">1977</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="results-foot">
+                <span>Showing 5 of 50 rows. Anything above the cap is not fetched.</span>
+                <span class="right">Query history ›</span>
+              </div>
+            </div>
+
+            <div class="history">
+              <span class="dd-label">Recent queries</span>
+              <div class="history-list">
+                <span class="history-item"><b>SELECT</b> missing prices by year · 2 min ago</span>
+                <span class="history-item"><b>SELECT</b> top series by stamps · 14 min ago</span>
+                <span class="history-item"><b>EXPLAIN</b> issues_api_issue scan · 1 h ago</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================= -->
+<!-- B · Schema explorer + visual query builder                    -->
+<!-- ============================================================= -->
+<section class="variant">
+  <div class="variant-head">
+    <h2 class="variant-title">B · Schema explorer &amp; visual query builder</h2>
+    <span class="variant-tag">no SQL required</span>
+  </div>
+  <p class="variant-note">Pick a table, join related tables, then filters and columns; the page
+    writes a safe SELECT with its JOINs and shows the generated SQL. “Open in SQL console”
+    carries it into the editor from A.</p>
+
+  <div class="screen">
+    <header class="dd-topbar">
+      <a class="dd-brand" href="#">Data<span>Desk</span></a>
+      <nav class="dd-crumbs"><a href="#">Data explorer</a><span class="sep">/</span><b>issues_api_issue</b><span class="sep">+</span><span>years_api_year</span></nav>
+      <div class="dd-topbar-right"><span>EN</span><span>ES</span><span>admin</span><span>Sign out</span></div>
+    </header>
+
+    <main class="dd-main">
+      <div class="dd-page sql-page">
+        <div class="sql-grid">
+
+          <aside class="schema">
+            <div class="schema-head">
+              <span class="dd-label">Tables</span>
+              <span class="hint">21</span>
+            </div>
+            <input class="dd-input" placeholder="Filter tables and fields">
+
+            <div class="schema-group">Catalogue</div>
+            <div class="schema-table open">
+              <button class="schema-row" type="button"><span class="chev">▾</span><span class="table-name">issues_api_issue</span><span class="count">17</span></button>
+            </div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">stamps_api_stamp</span><span class="count">12</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">stamps_api_stamp_colors</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">years_api_year</span><span class="count">2</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">countries_api_country</span><span class="count">2</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">artists_api_artist</span><span class="count">2</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">printers_api_printer</span><span class="count">2</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">paper_types_api_papertype</span><span class="count">2</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">print_types_api_printtype</span><span class="count">2</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">stamp_types_api_stamptype</span><span class="count">2</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">colors_api_color</span><span class="count">2</span></button></div>
+
+            <div class="schema-group">Collections &amp; users</div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">collections_api_collection</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">collection_items_api_collectionitem</span><span class="count">9</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">condition_types_api_conditiontype</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">locations_api_location</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">users_api_usercollection</span><span class="count">9</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">users_api_usertoken</span><span class="count">3</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">config_api_config</span><span class="count">4</span></button></div>
+
+            <div class="schema-group">DataDesk &amp; AI</div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">datadesk_datadeskchange</span><span class="count">12</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">ai_api_sourceobservation</span><span class="count">13</span></button></div>
+            <div class="schema-table"><button class="schema-row" type="button"><span class="chev">▸</span><span class="table-name">auth_user</span><span class="count">15</span></button></div>
+          </aside>
+
+          <section class="sql-main">
+            <div class="sql-head">
+              <div class="head-meta">
+                <span class="dd-label">Table explorer</span>
+                <h1>issues_api_issue</h1>
+              </div>
+              <div class="badges">
+                <span class="badge badge-neutral">2,541 rows</span>
+                <span class="badge badge-green"><span class="dot"></span>Read-only</span>
+                <a class="dd-btn dd-btn-ghost" href="#">Open in SQL console</a>
+              </div>
+            </div>
+
+            <div class="tabs">
+              <span class="tab active">Browse</span>
+              <span class="tab">Structure</span>
+              <span class="tab">Relations</span>
+              <span class="tab">SQL</span>
+            </div>
+
+            <div class="explorer-grid">
+              <div class="explorer-main">
+
+                <div class="join-bar">
+                  <span class="dd-label">Tables</span>
+                  <span class="chip">issues_api_issue i <span class="x">×</span></span>
+                  <span class="join-op">JOIN</span>
+                  <span class="chip">years_api_year y <span class="x">×</span></span>
+                  <span class="hint">on <span class="mono">y.id = i.year_id</span></span>
+                  <span class="add-join">+ Add related table</span>
+                </div>
+
+                <div class="filter-row">
+                  <label class="filter-field">
+                    <span class="dd-label">Filter field</span>
+                    <select class="dd-input dd-select">
+                      <option>years_api_year.year</option>
+                      <option>issues_api_issue.name</option>
+                      <option>issues_api_issue.date</option>
+                      <option>issues_api_issue.country_id</option>
+                    </select>
+                  </label>
+                  <label class="filter-field short">
+                    <span class="dd-label">Operator</span>
+                    <select class="dd-input dd-select">
+                      <option>between</option>
+                      <option>contains</option>
+                      <option>equals</option>
+                    </select>
+                  </label>
+                  <label class="filter-field tiny">
+                    <span class="dd-label">From</span>
+                    <input class="dd-input" value="1975">
+                  </label>
+                  <label class="filter-field tiny">
+                    <span class="dd-label">To</span>
+                    <input class="dd-input" value="1977">
+                  </label>
+                  <button class="dd-btn dd-btn-ghost" type="button">+ Add filter</button>
+                  <label class="filter-field tiny">
+                    <span class="dd-label">Limit</span>
+                    <input class="dd-input" value="100">
+                  </label>
+                </div>
+
+                <div>
+                  <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:5px">
+                    <span class="dd-label">Columns</span>
+                    <span class="hint">5 of 20 selected · 2 tables</span>
+                    <span class="hint" style="margin-left:auto">Click + to add a field</span>
+                  </div>
+                  <div class="chips">
+                    <span class="chip">issues_api_issue.id <span class="x">×</span></span>
+                    <span class="chip">issues_api_issue.name <span class="x">×</span></span>
+                    <span class="chip">issues_api_issue.date <span class="x">×</span></span>
+                    <span class="chip">issues_api_issue.perforation <span class="x">×</span></span>
+                    <span class="chip">years_api_year.year <span class="x">×</span></span>
+                    <span class="chip add">+ Add column</span>
+                  </div>
+                </div>
+
+                <div class="sql-preview">
+                  <div class="sql-preview-head">
+                    <span class="dd-label">Generated SQL</span>
+                    <span class="hint">read-only SELECT · 1 join</span>
+                    <span class="right"><a class="link" href="#">Copy</a></span>
+                  </div>
+<pre><span class="tok-k">SELECT</span> i.id, i.name, i.date, i.perforation, y.year
+<span class="tok-k">FROM</span> issues_api_issue i
+<span class="tok-k">JOIN</span> years_api_year y <span class="tok-k">ON</span> y.id = i.year_id
+<span class="tok-k">WHERE</span> y.year <span class="tok-k">BETWEEN</span> 1975 <span class="tok-k">AND</span> 1977
+<span class="tok-k">ORDER BY</span> i.date <span class="tok-k">DESC</span>
+<span class="tok-k">LIMIT</span> 100;</pre>
+                </div>
+
+                <div class="results">
+                  <div class="results-head">
+                    <span class="dd-label">Results</span>
+                    <span class="badge badge-green">50 rows</span>
+                    <span class="hint">14 ms · capped at 500</span>
+                    <span class="right"><a class="link" href="#">Export CSV</a></span>
+                  </div>
+                  <div class="results-wrap">
+                    <table class="dd-table">
+                      <thead>
+                        <tr>
+                          <th>id</th><th>name</th><th>date</th><th>perforation</th><th>year</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr><td class="mono">529</td><td>Uniformes militares</td><td class="mono">1975-07-17</td><td>13 ¼</td><td class="mono">1975</td></tr>
+                        <tr><td class="mono">534</td><td>Navidad 1975</td><td class="mono">1975-11-20</td><td>13 ¼</td><td class="mono">1975</td></tr>
+                        <tr><td class="mono">541</td><td>Exposición Filatélica Nacional</td><td class="mono">1975-10-03</td><td>13</td><td class="mono">1975</td></tr>
+                        <tr><td class="mono">602</td><td>Navidad 1976</td><td class="mono">1976-11-18</td><td>13 ¼</td><td class="mono">1976</td></tr>
+                        <tr><td class="mono">650</td><td>Día del Sello 1977</td><td class="mono">1977-10-12</td><td>13</td><td class="mono">1977</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="results-foot">
+                    <span>Showing 5 of 50 rows. Anything above the cap is not fetched.</span>
+                    <span class="right">Previous · 1 / 1 · Next</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Structure card -->
+              <aside class="structure">
+                <div class="structure-head">
+                  <span class="dd-label">Table structure</span>
+                  <span class="hint" style="margin-left:auto">issues_api_issue</span>
+                </div>
+                <table class="structure-table">
+                  <tbody>
+                    <tr><td>id <span class="arrow">PK</span></td><td class="type">bigint</td></tr>
+                    <tr><td>year_id <span class="arrow">→ years_api_year.id</span></td><td class="type">bigint</td></tr>
+                    <tr><td>date</td><td class="type">date</td></tr>
+                    <tr><td>name</td><td class="type">varchar(255)</td></tr>
+                    <tr><td>total_printed</td><td class="type">bigint</td></tr>
+                    <tr><td>market_value_mnh</td><td class="type">numeric(8,2)</td></tr>
+                    <tr><td>market_value_used</td><td class="type">numeric(8,2)</td></tr>
+                    <tr><td>stamp_type_id</td><td class="type">bigint</td></tr>
+                    <tr><td>print_type_id</td><td class="type">bigint</td></tr>
+                    <tr><td>printer_id</td><td class="type">bigint</td></tr>
+                    <tr><td>artist_id</td><td class="type">bigint</td></tr>
+                    <tr><td>paper_type_id</td><td class="type">bigint</td></tr>
+                    <tr><td>description</td><td class="type">text</td></tr>
+                    <tr><td>country_id</td><td class="type">bigint</td></tr>
+                    <tr><td>note</td><td class="type">text</td></tr>
+                    <tr><td>perforation</td><td class="type">varchar(255)</td></tr>
+                    <tr><td>updated_at</td><td class="type">timestamptz</td></tr>
+                  </tbody>
+                </table>
+                <div class="relation joined"><span class="arrow">↗</span><span><b>years_api_year</b> via <span class="mono">year_id</span> <span class="badge badge-green">joined</span></span></div>
+                <div class="relation"><span class="arrow">↗</span><span><b>stamps_api_stamp</b> via <span class="mono">issue_id</span> <span class="badge badge-neutral">1 → many</span></span></div>
+                <div class="relation"><span class="arrow">↗</span><span><b>ai_api_sourceobservation</b> via <span class="mono">issue_id</span></span></div>
+                <p class="dd-hint" style="margin:2px 0 0">Join a related table to filter or select its
+                  columns. Clicking an FK field joins it; joining a child table multiplies rows, so
+                  the builder offers <span class="mono">DISTINCT</span> or <span class="mono">EXISTS</span>.</p>
+              </aside>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================= -->
+<!-- C · SQL console with guarded write mode                       -->
+<!-- ============================================================= -->
+<section class="variant">
+  <div class="variant-head">
+    <h2 class="variant-title">C · SQL console with guarded write mode</h2>
+    <span class="variant-tag">separate permission · transaction preview</span>
+  </div>
+  <p class="variant-note">The same console as A, but an admin can switch to Write. Every write
+    runs inside a transaction, shows what will change, and waits for a confirmation; rollback
+    is the default. Destructive DDL is blocked here.</p>
+
+  <div class="screen">
+    <header class="dd-topbar">
+      <a class="dd-brand" href="#">Data<span>Desk</span></a>
+      <nav class="dd-crumbs"><b>SQL console</b><span class="sep">/</span><span>Write</span></nav>
+      <div class="dd-topbar-right"><span>EN</span><span>ES</span><span>admin</span><span>Sign out</span></div>
+    </header>
+
+    <main class="dd-main">
+      <div class="dd-page sql-page">
+        <div class="sql-main">
+
+          <div class="sql-head">
+            <div class="head-meta">
+              <span class="dd-label">DataDesk / SQL</span>
+              <h1>SQL console</h1>
+            </div>
+            <div class="badges">
+              <div class="mode-switch" aria-label="Query mode">
+                <span class="mode">Read-only</span>
+                <span class="mode on-write"><span class="dot"></span>Write</span>
+              </div>
+              <span class="hint">transaction stays open until you commit or roll back</span>
+            </div>
+          </div>
+
+          <div class="write-banner">
+            <span><b>Write mode.</b> This statement runs inside a transaction and is not saved
+              yet. “Review &amp; commit” asks for a typed confirmation; leaving the page rolls
+              it back.</span>
+            <span class="right">
+              <span class="badge badge-amber">1 change pending</span>
+              <button class="dd-btn dd-btn-ghost" type="button">Back to read-only</button>
+            </span>
+          </div>
+
+          <div class="editor">
+            <div class="editor-bar">
+              <span class="query-tab">Query 1</span>
+              <span class="hint">unsaved</span>
+              <span class="right"><span class="hint">Ctrl+Enter to preview</span></span>
+            </div>
+<pre class="sql-code"><span class="ln">1</span><span class="tok-k">UPDATE</span> issues_api_issue
+<span class="ln">2</span><span class="tok-k">SET</span> perforation = <span class="tok-s">'14'</span>
+<span class="ln">3</span><span class="tok-k">WHERE</span> id = 781;</pre>
+          </div>
+
+          <div class="actions">
+            <button class="dd-btn dd-btn-dark" type="button">Preview changes</button>
+            <button class="dd-btn dd-btn-ghost" type="button">Explain</button>
+            <button class="dd-btn dd-btn-ghost" type="button">Rollback</button>
+            <div class="right">
+              <span class="badge badge-neutral">1 UPDATE</span>
+              <span class="badge badge-neutral">0 DELETE</span>
+              <span class="badge badge-neutral">0 DDL</span>
+            </div>
+          </div>
+
+          <div class="change-preview">
+            <div class="change-preview-head">
+              <span class="dd-label">Preview</span>
+              <span class="badge badge-amber">not committed</span>
+              <span class="hint">1 row will change · checked against the live row before commit</span>
+              <span class="right">
+                <a class="link" href="#">View generated SQL</a>
+              </span>
+            </div>
+            <div class="results-wrap">
+              <table class="dd-table">
+                <thead>
+                  <tr>
+                    <th>id</th><th>name</th><th>perforation (before)</th><th>perforation (after)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">781</td>
+                    <td>Día del Sello</td>
+                    <td class="old">13 ½</td>
+                    <td class="new">14</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="results-foot">
+              <span>No rows are written until the commit confirmation succeeds.</span>
+              <span class="right">Transaction: open</span>
+            </div>
+          </div>
+
+          <div class="commit-bar">
+            <span class="dd-hint">Audit: a committed SQL write gets a commit entry like any other
+              DataDesk change, with the statement and affected rows.</span>
+            <span class="right">
+              <button class="dd-btn dd-btn-ghost" type="button">Rollback</button>
+              <button class="dd-btn dd-btn-dark" type="button">Review &amp; commit…</button>
+            </span>
+          </div>
+
+          <div class="state-row">
+            <div class="structure">
+              <div class="structure-head">
+                <span class="dd-label">Guardrails</span>
+                <span class="hint" style="margin-left:auto">write mode rules</span>
+              </div>
+              <table class="dd-table" style="font-size:var(--dd-text-xs)">
+                <tbody>
+                  <tr><td>Allowed</td><td><span class="mono">INSERT</span>, <span class="mono">UPDATE</span>, <span class="mono">DELETE</span> with a <span class="mono">WHERE</span> clause or by id</td></tr>
+                  <tr><td>Blocked</td><td><span class="mono">DROP</span>, <span class="mono">TRUNCATE</span>, <span class="mono">ALTER</span>, <span class="mono">GRANT</span>, <span class="mono">COPY</span></td></tr>
+                  <tr><td>Statement cap</td><td>one statement per preview, 10 s timeout</td></tr>
+                  <tr><td>Fallback</td><td>returning to read-only rolls back the open transaction</td></tr>
+                  <tr><td>Visible only to</td><td>staff users with the DataDesk SQL-write flag</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="dialog-stage">
+              <div class="dd-label" style="margin-bottom:8px">Commit dialog</div>
+              <div class="dd-dialog" role="dialog" aria-modal="true" aria-label="Commit this change">
+                <div class="dd-review-head">
+                  <span class="dd-label">Commit this change</span>
+                  <span class="dd-review-close">×</span>
+                </div>
+                <div class="dd-dialog-body">
+                  <p class="dd-dialog-warning"><b>Review &amp; commit</b> will write this statement
+                    to the catalogue database. It can be reverted from Activity if needed.</p>
+                  <dl class="dd-dialog-counts">
+                    <div><dt>Rows</dt><dd>1</dd></div>
+                    <div><dt>Tables</dt><dd>1</dd></div>
+                    <div><dt>Audit</dt><dd>yes</dd></div>
+                  </dl>
+                  <label class="filter-field">
+                    <span class="dd-label">Type <span class="mono">COMMIT</span> to confirm</span>
+                    <input class="dd-input" placeholder="COMMIT">
+                  </label>
+                </div>
+                <div class="dd-dialog-foot">
+                  <button class="dd-btn dd-btn-ghost" type="button">Cancel</button>
+                  <button class="dd-btn dd-btn-danger" type="button">Commit change</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================= -->
+<!-- Notes                                                         -->
+<!-- ============================================================= -->
+<section class="mock-note">
+  <h3>Which option when</h3>
+  <ul>
+    <li><b>A — Read-only SQL console.</b> Best first step: most needs are reads (missing prices,
+      odd rows, counts, joins). Use a dedicated read-only PostgreSQL role or
+      <code>SET TRANSACTION READ ONLY</code>, wrap every query in a transaction with
+      <code>statement_timeout</code> and a hard row cap (for example 500). Reject multiple
+      statements and anything except <code>SELECT</code>, <code>WITH</code> and
+      <code>EXPLAIN</code>. Show the schema sidebar, query history, CSV export and saved queries.</li>
+    <li><b>B — Schema explorer &amp; visual query builder.</b> The safest and friendliest way to
+      answer “what tables and fields exist?”: browse a table, filter, choose columns, see the
+      generated SQL, then open it in the console. No user-written SQL needed. Can ship beside A
+      or before it as the read-only default.</li>
+    <li><b>C — Guarded write mode.</b> Only if editing through SQL is really needed. Keep it a
+      separate permission/flag, default the screen to read-only, run writes in a transaction,
+      preview before/after rows, require typed confirmation, block DDL/TRUNCATE and record the
+      commit in the DataDesk audit trail. Strongly consider a prior backup or a maintenance
+      window for anything touching catalogue rows.</li>
+    <li><b>D — Curated reports (optional add-on).</b> Named, parameterised SELECTs saved by the
+      admin, run-only for other staff (for example “missing prices by year” or “series with no
+      country”). No free-form SQL, but answers recurring questions with one click.</li>
+  </ul>
+
+  <h3>Schema shown in the mockups (real Django tables)</h3>
+  <ul>
+    <li><b>Catalogue:</b> <code>issues_api_issue</code>, <code>stamps_api_stamp</code>,
+      <code>stamps_api_stamp_colors</code>, <code>years_api_year</code>,
+      <code>countries_api_country</code>, <code>artists_api_artist</code>,
+      <code>printers_api_printer</code>, <code>paper_types_api_papertype</code>,
+      <code>print_types_api_printtype</code>, <code>stamp_types_api_stamptype</code>,
+      <code>colors_api_color</code>.</li>
+    <li><b>Collections &amp; users:</b> <code>collections_api_collection</code>,
+      <code>collection_items_api_collectionitem</code>,
+      <code>condition_types_api_conditiontype</code>, <code>locations_api_location</code>,
+      <code>users_api_usercollection</code>, <code>users_api_usertoken</code>,
+      <code>config_api_config</code>.</li>
+    <li><b>DataDesk &amp; AI:</b> <code>datadesk_datadeskchange</code>,
+      <code>ai_api_sourceobservation</code>; staff accounts live in Django's
+      <code>auth_user</code>, and sessions in <code>django_session</code>.</li>
+    <li>Fields shown in the sidebar and structure card are the actual model columns
+      (foreign keys are stored as <code>*_id</code>; for example
+      <code>issues_api_issue.year_id → years_api_year.id</code>).</li>
+  </ul>
+</section>
+
+</body>
+</html>
