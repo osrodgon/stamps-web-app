@@ -30,6 +30,19 @@ RESEARCH_URL = "/datadesk/research/"
 BATCH_URL = "/datadesk/research/one"
 
 
+class NamedResolver:
+    """Maps lookup names to ids and records every call."""
+
+    def __init__(self, ids: dict[str, int]) -> None:
+        self.ids = ids
+        self.calls: list[tuple[str, str]] = []
+
+    def __call__(self, key: str, name: str) -> int:
+        """Return the configured id for ``name`` and remember the lookup."""
+        self.calls.append((key, name))
+        return self.ids.get(name, 9)
+
+
 @pytest.fixture
 def staff_client(mounted, django_user_model) -> Client:
     """A logged-in staff client."""
@@ -466,6 +479,56 @@ class TestTheProposal:
             }
         ]
 
+    def test_a_compound_colour_is_written_as_separate_colours(
+        self, series, answer
+    ) -> None:
+        answer["stamps"][0]["color"] = "Azul cobalto y Oro"
+        resolver = NamedResolver({"Azul cobalto": 3, "Oro": 4})
+        proposal = Proposal(answer, series["issue"], resolver)
+
+        assert proposal.stamps()[0]["color"] == "Azul cobalto, Oro"
+        changes = proposal.changes(set(), {series["stamp"].pk})
+
+        assert changes[0]["patch"]["colors"] == [3, 4]
+        assert resolver.calls == [
+            ("color", "Azul cobalto"),
+            ("color", "Oro"),
+        ]
+
+    def test_a_missing_stamp_with_a_compound_colour_gets_separate_colours(
+        self, series, answer
+    ) -> None:
+        answer["stamps"] = [
+            {
+                "edifil_code": "0005",
+                "fesofi_code": "0005",
+                "face_value": "1 pta",
+                "color": "Azul cobalto y oro",
+                "market_value_mnh": None,
+                "market_value_used": None,
+            }
+        ]
+        resolver = NamedResolver({"Azul cobalto": 3, "Oro": 4})
+
+        changes = Proposal(
+            answer, series["issue"], resolver
+        ).changes(set(), set(), {0})
+
+        assert changes[0]["patch"]["colors"] == [3, 4]
+
+    def test_multicolor_stays_one_colour_in_a_proposal(
+        self, series, answer
+    ) -> None:
+        answer["stamps"][0]["color"] = "Multicolor (tonos rojizos y azules)"
+        resolver = NamedResolver({"Multicolor (tonos rojizos y azules)": 5})
+
+        changes = Proposal(
+            answer, series["issue"], resolver
+        ).changes(set(), {series["stamp"].pk})
+
+        assert changes[0]["patch"]["colors"] == [5]
+        assert len(resolver.calls) == 1
+
     def test_a_stamp_research_finds_and_the_series_lacks_is_offered(
         self, series, answer
     ) -> None:
@@ -894,6 +957,32 @@ class TestTheCreation:
         assert stamp["name"] == "Alcázar"
         assert stamp["edifil_code"] == "4349"
         assert stamp["market_value_mnh"] == "2.50"
+
+    def test_a_compound_colour_is_written_as_separate_colours(self, answer) -> None:
+        answer["stamps"][0]["color"] = "Azul cobalto y Oro"
+        resolver = NamedResolver({"Azul cobalto": 3, "Oro": 4})
+        creation = Creation(answer, resolver)
+
+        assert creation.stamps()[0]["color"] == "Azul cobalto, Oro"
+        payload = creation.payload({"name"}, {0})
+
+        assert payload["stamps"][0]["colors"] == [3, 4]
+        assert resolver.calls == [
+            ("color", "Azul cobalto"),
+            ("color", "Oro"),
+        ]
+
+    def test_a_typed_compound_colour_override_is_separate_colours(
+        self, answer
+    ) -> None:
+        resolver = NamedResolver({"Rojo": 1, "Azul": 2})
+        creation = Creation(
+            answer, resolver, stamp_overrides={0: {"color": "Rojo y Azul"}}
+        )
+
+        payload = creation.payload({"name"}, {0})
+
+        assert payload["stamps"][0]["colors"] == [1, 2]
 
     def test_a_stamp_without_motive_takes_the_series_name(self, answer) -> None:
         answer["stamps"][0].pop("motive")

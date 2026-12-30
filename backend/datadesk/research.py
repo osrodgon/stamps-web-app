@@ -28,6 +28,7 @@ from datadesk.ordering import StampOrder
 from datadesk.texts import date_text
 
 from datadesk.write import create_lookup
+from colors_api.services import ColorNames
 from issues_api.models import Issue
 from stamps_api.models import Stamp
 
@@ -782,7 +783,9 @@ class Creation:
                         offered(stamp.get("face_value")) or "",
                     ),
                     "color": self.__stamp_value(
-                        index, "color", offered(stamp.get("color"))
+                        index,
+                        "color",
+                        offered(ColorNames.text(stamp.get("color"))),
                     ),
                     "mnh": self.__stamp_value(
                         index, "mnh", stamp.get("market_value_mnh")
@@ -894,7 +897,7 @@ class Creation:
             if row["used"] is not None:
                 stamp["market_value_used"] = f"{float(row['used']):.2f}"
             if row["color"] and self.resolve:
-                stamp["colors"] = [self.resolve("color", row["color"])]
+                stamp["colors"] = ColorNames.ids(row["color"], self.resolve)
             rows.append(stamp)
 
         return {"issue": issue, "stamps": rows}
@@ -1029,7 +1032,7 @@ class Proposal:
                     # is one description and showing it five times is noise.
                     "description": self.__stamp_description(stamp),
                     "face_value": offered(stamp.get("face_value")),
-                    "color": offered(stamp.get("color")),
+                    "color": offered(ColorNames.text(stamp.get("color"))),
                     "mnh": stamp.get("market_value_mnh"),
                     "used": stamp.get("market_value_used"),
                     "current_mnh": match.market_value_mnh if match else None,
@@ -1191,7 +1194,7 @@ class Proposal:
             if row["face_value"] and not stamp.face_value:
                 stamp_patch["face_value"] = row["face_value"]
             if row["color"] and not stamp.colors.exists() and self.resolve:
-                stamp_patch["colors"] = [self.resolve("color", row["color"])]
+                stamp_patch["colors"] = ColorNames.ids(row["color"], self.resolve)
             if stamp_patch:
                 changes.append(
                     {
@@ -1229,7 +1232,7 @@ class Proposal:
         if row["used"] is not None:
             patch["market_value_used"] = f"{float(row['used']):.2f}"
         if row["color"] and self.resolve:
-            patch["colors"] = [self.resolve("color", row["color"])]
+            patch["colors"] = ColorNames.ids(row["color"], self.resolve)
         return patch
 
     # ------------------------------------------------------------------
