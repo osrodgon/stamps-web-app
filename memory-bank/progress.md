@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-30): **backend 2.425 · frontend 1.685**. The tree is uncommitted.
+Suites at the last run (2026-12-31): **backend 2.428 · frontend 1.685**. The tree is uncommitted.
 
 The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
@@ -161,6 +161,18 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Research proof details from filatelia (2026-12-31)
+
+`ProofDetails` (`ai_api/sources/filatelia.py`) reads each proof product's HTML
+description into the proof row: narrative `description` and technical `print_type`
+(` y ` → ` + `), `printer` (`F.N.M.T.` → `Fábrica Nacional de Moneda y Timbre`),
+`total_printed`,
+`perforation` and `format`. `ProofOffers.payload()` writes the general description
+(existing covered series, then research description, then the proof text),
+technical fields and `note` (`Formato: …`) onto the created series, and each proof's
+narrative onto its stamp. Tests in `test_filatelia.py` and `test_research.py`;
+backend suite **2.428** passed.
 
 ### Research colour splitting and cleanup (2026-12-30)
 

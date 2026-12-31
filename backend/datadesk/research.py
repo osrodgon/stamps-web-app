@@ -437,6 +437,14 @@ class RelatedSeriesOffers:
         """The lookup name the created series takes."""
         raise NotImplementedError
 
+    def issue_fields(self, rows: List[dict]) -> Dict[str, Any]:
+        """Extra series fields the created issue takes, beyond its identity."""
+        return {}
+
+    def stamp_fields(self, row: dict) -> Dict[str, Any]:
+        """Extra fields one created stamp takes, beyond its name and code."""
+        return {}
+
     def payload(self, codes: Sequence[str]) -> Optional[Dict[str, Any]]:
         """The body of `create_series` for the ticked rows, or None when none.
 
@@ -462,6 +470,7 @@ class RelatedSeriesOffers:
         }
         if self.date:
             issue["date"] = self.date
+        issue.update(self.issue_fields(rows))
         if self.resolve:
             issue["stamp_type"] = self.resolve("stamp_type", self.stamp_type(rows))
             issue["country"] = self.resolve("country", DEFAULT_COUNTRY)
@@ -472,6 +481,7 @@ class RelatedSeriesOffers:
                     "name": row.get("stamp_name") or row["code"],
                     "fesofi_code": row["code"],
                     "face_value": NO_FACE_VALUE_OFFER,
+                    **self.stamp_fields(row),
                 }
                 for row in rows
             ],
@@ -544,12 +554,26 @@ class ProofOffers(RelatedSeriesOffers):
     The shop lists proofs without stamp codes: each row carries its `PO<number>`
     code and its own type (Prueba de artista or Prueba de lujo). Ticked proofs
     become one series named after the covered series, with one stamp per proof.
+    Its description and technical data come from the filatelia product.
     """
 
     answer_key = "proofs"
 
+    def __init__(
+        self,
+        answer: Dict[str, Any],
+        ticked: bool = False,
+        year: Optional[int] = None,
+        resolve: Optional[Callable[[str, str], int]] = None,
+        series_name: str = "",
+        date: Any = None,
+        description: str = "",
+    ) -> None:
+        super().__init__(answer, ticked, year, resolve, series_name, date)
+        self.description = description
+
     def row_fields(self, item: Dict[str, Any], code: str) -> Dict[str, Any]:
-        """The proof's number, title, type, date and store sku."""
+        """The proof's number, title, type, date, sku and filatelia details."""
         title = str(item.get("title") or "").strip()
         return {
             "number": str(item.get("number") or ""),
@@ -558,11 +582,54 @@ class ProofOffers(RelatedSeriesOffers):
             "date": str(item.get("date") or ""),
             "sku": str(item.get("sku") or ""),
             "stamp_name": title or self.series_name,
+            "description": str(item.get("description") or "").strip(),
+            "print_type": str(item.get("print_type") or "").strip(),
+            "printer": str(item.get("printer") or "").strip(),
+            "total_printed": item.get("total_printed"),
+            "perforation": str(item.get("perforation") or "").strip(),
+            "format": str(item.get("format") or "").strip(),
         }
 
     def stamp_type(self, rows: List[dict]) -> str:
         """The proof type of the first ticked proof."""
         return next((row["type"] for row in rows if row.get("type")), "")
+
+    def issue_fields(self, rows: List[dict]) -> Dict[str, Any]:
+        """The proof series takes its description and technical data from filatelia."""
+        fields: Dict[str, Any] = {}
+        description = self.description or self.__first(rows, "description") or ""
+        if description:
+            fields["description"] = description
+        print_type = self.__first(rows, "print_type")
+        if print_type and self.resolve:
+            fields["print_type"] = self.resolve("print_type", print_type)
+        printer = self.__first(rows, "printer")
+        if printer and self.resolve:
+            fields["printer"] = self.resolve("printer", printer)
+        total_printed = self.__first(rows, "total_printed")
+        if total_printed is not None:
+            fields["total_printed"] = total_printed
+        perforation = self.__first(rows, "perforation")
+        if perforation:
+            fields["perforation"] = perforation
+        format_ = self.__first(rows, "format")
+        if format_:
+            fields["note"] = f"Formato: {format_}"
+        return fields
+
+    def stamp_fields(self, row: dict) -> Dict[str, Any]:
+        """The proof's own description goes on its stamp."""
+        description = str(row.get("description") or "").strip()
+        return {"description": description} if description else {}
+
+    @staticmethod
+    def __first(rows: List[dict], key: str) -> Any:
+        """The first non-empty value of a field across the ticked proofs."""
+        for row in rows:
+            value = row.get(key)
+            if value not in (None, ""):
+                return value
+        return None
 
 
 class SeriesEmissions:
@@ -824,6 +891,11 @@ class Creation:
 
     def proof_offers(self) -> ProofOffers:
         """The official proofs of the would-be series, as a series of their own."""
+        description = (
+            self.overrides["description"]
+            if "description" in self.overrides
+            else offered(self.answer.get("description")) or ""
+        )
         return ProofOffers(
             self.answer,
             ticked=False,
@@ -831,6 +903,7 @@ class Creation:
             resolve=self.resolve,
             series_name=self.name,
             date=self.date_text() or None,
+            description=description,
         )
 
     def proofs(self) -> List[dict]:
@@ -1088,6 +1161,11 @@ class Proposal:
     def proof_offers(self) -> ProofOffers:
         """The proofs of the series, as a series of their own each."""
         research_date = parse_date(offered(self.answer.get("issue_date")) or "")
+        description = (
+            offered(self.issue.description)
+            or offered(self.answer.get("description"))
+            or ""
+        )
         return ProofOffers(
             self.answer,
             ticked=False,
@@ -1095,6 +1173,7 @@ class Proposal:
             resolve=self.resolve,
             series_name=offered(self.answer.get("issue_name")) or self.issue.name,
             date=research_date or self.issue.date,
+            description=description,
         )
 
     def proofs(self) -> List[dict]:

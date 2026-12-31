@@ -198,8 +198,58 @@ class TestProofs:
                 "type": "Prueba de artista",
                 "date": "1990-05-25",
                 "sku": "PRUEBA OFICIAL 21",
+                "description": "",
+                "print_type": "",
+                "printer": "",
+                "total_printed": None,
+                "perforation": "",
+                "format": "",
             }
         ]
+
+    def test_the_technical_details_and_description_are_read(self):
+        description = (
+            "<h2>Monasterio de San Millán de Yuso</h2>"
+            "<p><strong>Prueba Oficial de Artista número 70</strong> "
+            "(catálogo Edifil), del año 1999.</p>"
+            "<h2>Bienes Culturales y Naturales Patrimonio Mundial "
+            "de la Humanidad.</h2>"
+            "<p>La <strong>UNESCO</strong> incluyó los Monasterios riojanos.</p>"
+            "<p>San Millán de Yuso se alza en un profundo valle.</p>"
+            "<h2>Datos técnicos de la Prueba Oficial nº 70</h2>"
+            "<ul>"
+            "<li>Fecha de puesta en circulación: 8 de octubre de 1999</li>"
+            "<li>Procedimiento de impresión: Calcografía y Offset</li>"
+            "<li>Impresas en la F.N.M.T.</li>"
+            "<li>Dentado: sin dentar</li>"
+            "<li>Formato: 106 x 78 mm ( horizontal )</li>"
+            "<li>Tirada: 55.000</li>"
+            "<li>Nº Control en el anverso</li>"
+            "</ul>"
+        )
+        product = proof_product(
+            sku="PRUEBA OFICIAL 70",
+            name="Prueba Oficial 70 &#8211; Monasterio de San Millán de Yuso "
+            "&#8211; Año 1999",
+            description=description,
+            edifil="70",
+            year="1999",
+        )
+
+        rows = shop(proof_router([product])).proofs(
+            "Monasterio de San Millán de Yuso", "1999-10-08"
+        )
+
+        row = rows[0]
+        assert row["description"] == (
+            "La UNESCO incluyó los Monasterios riojanos. "
+            "San Millán de Yuso se alza en un profundo valle."
+        )
+        assert row["print_type"] == "Calcografía + Offset"
+        assert row["printer"] == "Fábrica Nacional de Moneda y Timbre"
+        assert row["total_printed"] == 55000
+        assert row["perforation"] == "Sin dentar"
+        assert row["format"] == "106 x 78 mm (horizontal)"
 
     def test_the_category_and_year_are_asked(self):
         seen = {}
