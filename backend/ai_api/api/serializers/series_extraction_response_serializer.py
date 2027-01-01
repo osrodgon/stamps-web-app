@@ -138,8 +138,9 @@ class SeriesExtractionResponseSerializer(serializers.Serializer):
         required=False,
         default=list,
         help_text="Official proofs of the series the shop lists: `code` "
-        "(PO + the proof number), `number`, `title`, `type`, `date` and `sku`. "
-        "Filled by the pipeline, not by the model."
+        "(PO + the proof number), `number`, `title`, `type`, `date`, `sku`, "
+        "`description`, `print_type`, `printer`, `total_printed`, "
+        "`perforation` and `format`. Filled by the pipeline, not by the model."
     )
 
     def to_representation(self, instance):

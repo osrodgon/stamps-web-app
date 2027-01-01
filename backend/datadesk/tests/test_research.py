@@ -1698,6 +1698,12 @@ class TestTheProofs:
                 "date": "1990-05-25",
                 "sku": "PRUEBA OFICIAL 21",
                 "stamp_name": "EXFILNA 90 Zaragoza",
+                "description": "",
+                "print_type": "",
+                "printer": "",
+                "total_printed": None,
+                "perforation": "",
+                "format": "",
             }
         ]
 
@@ -1741,6 +1747,7 @@ class TestTheProofs:
             "year": 1990,
             "name": "Exfilna 90",
             "date": date(1990, 5, 25),
+            "description": "Una serie de castillos.",
             "stamp_type": 9,
             "country": 9,
         }
@@ -1752,6 +1759,55 @@ class TestTheProofs:
             }
         ]
         assert ("stamp_type", "Prueba de artista") in calls
+
+    def test_its_payload_writes_the_description_and_technical_data(
+        self, series, proof_answer
+    ) -> None:
+        series["issue"].description = "La serie de los castillos."
+        series["issue"].save()
+        proof_answer["proofs"][0].update(
+            {
+                "description": "El monasterio se alza en un profundo valle.",
+                "print_type": "Calcografía y Offset",
+                "printer": "Fábrica Nacional de Moneda y Timbre",
+                "total_printed": 55000,
+                "perforation": "Sin dentar",
+                "format": "106 x 78 mm (horizontal)",
+            }
+        )
+        calls = []
+
+        def resolve(key: str, name: str) -> int:
+            calls.append((key, name))
+            return 9
+
+        proofs = Proposal(proof_answer, series["issue"], resolve).proof_offers()
+
+        payload = proofs.payload("PO21")
+
+        assert payload["issue"] == {
+            "year": 2007,
+            "name": "Castillos",
+            "date": date(2007, 9, 10),
+            "description": "La serie de los castillos.",
+            "print_type": 9,
+            "printer": 9,
+            "total_printed": 55000,
+            "perforation": "Sin dentar",
+            "note": "Formato: 106 x 78 mm (horizontal)",
+            "stamp_type": 9,
+            "country": 9,
+        }
+        assert payload["stamps"] == [
+            {
+                "name": "EXFILNA 90 Zaragoza",
+                "fesofi_code": "PO21",
+                "face_value": "Sin valor facial",
+                "description": "El monasterio se alza en un profundo valle.",
+            }
+        ]
+        assert ("print_type", "Calcografía y Offset") in calls
+        assert ("printer", "Fábrica Nacional de Moneda y Timbre") in calls
 
     def test_two_ticked_proofs_become_one_series_with_one_stamp_each(
         self, proof_answer
@@ -2029,6 +2085,44 @@ class TestTheProofsOnScreen:
         assert stamp.fesofi_code == "PO21"
         assert stamp.face_value == "Sin valor facial"
         assert series["issue"].stamps.count() == 1
+
+    def test_a_ticked_proof_writes_the_filatelia_details(
+        self, staff_client, series, proof_answer
+    ) -> None:
+        series["issue"].description = "La serie de los castillos."
+        series["issue"].save()
+        proof_answer["proofs"][0].update(
+            {
+                "description": "El monasterio se alza en un profundo valle.",
+                "print_type": "Calcografía y Offset",
+                "printer": "Fábrica Nacional de Moneda y Timbre",
+                "total_printed": 55000,
+                "perforation": "Sin dentar",
+                "format": "106 x 78 mm (horizontal)",
+            }
+        )
+        with patch("datadesk.views.research.SeriesResearch") as research:
+            research.return_value.research.return_value = proof_answer
+            staff_client.post(RESEARCH_URL, {"name": "castillos", "date": "2007"})
+
+        staff_client.post(
+            RESEARCH_URL,
+            {
+                "action": "apply",
+                "issue": series["issue"].pk,
+                "proof": ["PO21"],
+            },
+        )
+
+        created = Issue.objects.get(stamps__fesofi_code="PO21")
+        stamp = created.stamps.first()
+        assert created.description == "La serie de los castillos."
+        assert created.print_type.name == "Calcografía y Offset"
+        assert created.printer.name == "Fábrica Nacional de Moneda y Timbre"
+        assert created.total_printed == 55000
+        assert created.perforation == "Sin dentar"
+        assert created.note == "Formato: 106 x 78 mm (horizontal)"
+        assert stamp.description == "El monasterio se alza en un profundo valle."
 
     def test_a_creation_creates_its_ticked_proof(
         self, staff_client, series, proof_answer

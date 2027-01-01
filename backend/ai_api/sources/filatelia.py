@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence
 
+from bs4 import BeautifulSoup
+
 from ai_api.sources.base import Observation
 from ai_api.sources.store import StoreCatalogue
 from ai_api.text import condition_of, strip_html
@@ -36,6 +38,163 @@ PROOFS_CATEGORY = 114
 #: The two proof types the catalogue names.
 PROOF_ARTIST = "Prueba de artista"
 PROOF_LUXURY = "Prueba de lujo"
+
+#: The printer name the catalogue uses for the shop's "F.N.M.T.".
+FNMT_PRINTER = "Fábrica Nacional de Moneda y Timbre"
+
+
+class ProofDetails:
+    """Reads a proof's narrative and technical data from the shop's HTML.
+
+    The store puts both in the product `description`: paragraphs about the proof
+    and a "Datos técnicos" list with the print procedure, printer, print run,
+    format and perforation. Keeping the reading here lets the proof row and the
+    series it creates carry the same values.
+    """
+
+    TECHNICAL_HEADING = re.compile(r"datos\s+t[eé]cnicos", re.I)
+    IDENTIFICATION = re.compile(r"^prueba\s+oficial\b.*\bedifil\b", re.I)
+    DATE = re.compile(
+        r"^fecha\s+de\s+(?:puesta\s+en\s+circulaci[oó]n|emisi[oó]n)[^:]*:\s*(.+)$",
+        re.I,
+    )
+    PRINT_TYPE = re.compile(
+        r"^procedimiento\s+de\s+impresi[oó]n\s*:\s*(.+)$", re.I
+    )
+    PRINTER = re.compile(r"^impresas?\s+en\s+(?:la\s+)?(.+)$", re.I)
+    PERFORATION = re.compile(r"^dentado\s*:\s*(.+)$", re.I)
+    FORMAT = re.compile(r"^formato\s*:\s*(.+)$", re.I)
+    FORMAT_ANY = re.compile(r"^formato\b[^:]*:\s*(.+)$", re.I)
+    PRINT_RUN = re.compile(r"^tirada\s*:\s*(.+)$", re.I)
+    PRINT_JOIN = re.compile(r"\s+(?:y|e)\s+", re.I)
+    CONTROL = re.compile(
+        r"^(n[º°o]?\s*)?(n[uú]mero\s+de\s+)?control\b", re.I
+    )
+
+    @classmethod
+    def of(cls, product: Dict[str, Any]) -> Dict[str, Any]:
+        """The description and technical fields of one proof product."""
+        soup = BeautifulSoup(str(product.get("description") or ""), "html.parser")
+        for br in soup.find_all("br"):
+            br.replace_with(" ")
+        blocks = cls.__blocks(soup)
+        fields = cls.__technical(blocks)
+        fields["description"] = cls.__description(blocks)
+        return fields
+
+    @classmethod
+    def __blocks(cls, soup: BeautifulSoup) -> List[tuple[str, str]]:
+        """The readable blocks of the description, in document order."""
+        blocks: List[tuple[str, str]] = []
+        for tag in soup.find_all(["h2", "h3", "p", "li"]):
+            text = " ".join(tag.get_text("", strip=False).split())
+            if text:
+                blocks.append((str(tag.name), text))
+        return blocks
+
+    @classmethod
+    def __technical(cls, blocks: List[tuple[str, str]]) -> Dict[str, Any]:
+        """The values of the technical list (and of any matching paragraph)."""
+        fields: Dict[str, Any] = {
+            "print_type": "",
+            "printer": "",
+            "total_printed": None,
+            "perforation": "",
+            "format": "",
+        }
+        fallback_format = ""
+        for _tag, text in blocks:
+            match = cls.PRINT_TYPE.match(text)
+            if match and not fields["print_type"]:
+                fields["print_type"] = cls.__print_type(match.group(1))
+                continue
+            match = cls.PRINTER.match(text)
+            if match and not fields["printer"]:
+                fields["printer"] = cls.__printer(match.group(1))
+                continue
+            match = cls.PERFORATION.match(text)
+            if match and not fields["perforation"]:
+                fields["perforation"] = cls.__capitalise(
+                    cls.__clean(match.group(1))
+                )
+                continue
+            match = cls.FORMAT.match(text)
+            if match and not fields["format"]:
+                fields["format"] = cls.__clean(match.group(1))
+                continue
+            match = cls.FORMAT_ANY.match(text)
+            if match and not fallback_format:
+                fallback_format = cls.__clean(match.group(1))
+                continue
+            match = cls.PRINT_RUN.match(text)
+            if match and fields["total_printed"] is None:
+                fields["total_printed"] = cls.__number(match.group(1))
+        if not fields["format"]:
+            fields["format"] = fallback_format
+        return fields
+
+    @classmethod
+    def __description(cls, blocks: List[tuple[str, str]]) -> str:
+        """The narrative text, without the technical list or identification."""
+        paragraphs: List[str] = []
+        for tag, text in blocks:
+            if tag in ("h2", "h3"):
+                if cls.TECHNICAL_HEADING.search(text):
+                    break
+                continue
+            if cls.IDENTIFICATION.match(text):
+                continue
+            if cls.__is_technical(text):
+                continue
+            paragraphs.append(text)
+        return " ".join(paragraphs).strip()
+
+    @classmethod
+    def __is_technical(cls, text: str) -> bool:
+        """Whether a block is one of the technical list lines."""
+        return bool(
+            cls.DATE.match(text)
+            or cls.PRINT_TYPE.match(text)
+            or cls.PRINTER.match(text)
+            or cls.PERFORATION.match(text)
+            or cls.FORMAT_ANY.match(text)
+            or cls.PRINT_RUN.match(text)
+            or cls.CONTROL.match(text)
+        )
+
+    @staticmethod
+    def __clean(text: str) -> str:
+        """Trimmed text with its inner spacing collapsed."""
+        cleaned = " ".join(str(text or "").split()).rstrip(".").strip()
+        cleaned = re.sub(r"\(\s+", "(", cleaned)
+        return re.sub(r"\s+\)", ")", cleaned)
+
+    @classmethod
+    def __print_type(cls, text: str) -> str:
+        """The print technique, with `+` between combined techniques."""
+        cleaned = cls.PRINT_JOIN.sub(" + ", cls.__clean(text))
+        return " ".join(cleaned.split())
+
+    @staticmethod
+    def __printer(text: str) -> str:
+        """The printer name, with the shop's abbreviation spelled out."""
+        cleaned = ProofDetails.__clean(text)
+        compact = re.sub(r"[^a-z]", "", cleaned.lower())
+        if compact == "fnmt":
+            return FNMT_PRINTER
+        return cleaned
+
+    @staticmethod
+    def __capitalise(text: str) -> str:
+        """Capitalises the first letter of a lowercase value."""
+        return text[:1].upper() + text[1:] if text else text
+
+    @staticmethod
+    def __number(text: str) -> Optional[int]:
+        """The print run as an integer ("55.000" -> 55000)."""
+        digits = re.sub(r"[^\d]", "", text or "")
+        return int(digits) if digits else None
+
 
 class FilateliaCatalogue(StoreCatalogue):
     """Read the asking prices one shop has for a catalogue code."""
@@ -159,7 +318,7 @@ class FilateliaCatalogue(StoreCatalogue):
             if len(numbers) == 1
             else f"{numbers[0]}/{numbers[-1]}"
         )
-        return {
+        proof = {
             "code": f"PO{number}",
             "number": number,
             "title": self.__proof_title(product),
@@ -167,6 +326,8 @@ class FilateliaCatalogue(StoreCatalogue):
             "date": self.__proof_date(product),
             "sku": str(product.get("sku") or ""),
         }
+        proof.update(ProofDetails.of(product))
+        return proof
 
     def __proof_type(self, product: Dict[str, Any]) -> Optional[str]:
         """Artist or luxury proof, from the shop's own wording."""
