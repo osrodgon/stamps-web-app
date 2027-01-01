@@ -1705,6 +1705,17 @@ textarea.dd-input {
   cursor: default;
 }
 
+.dd-btn.is-busy::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: dd-spin 0.7s linear infinite;
+}
+
 .dd-commitbar .dd-right {
   display: flex;
   align-items: center;
@@ -3208,12 +3219,104 @@ textarea.dd-research-input {
   color: var(--dd-green);
 }
 
+.dd-batch-row[data-status="preview"] .dd-batch-status {
+  color: var(--dd-navy);
+}
+
+.dd-batch-row[data-status="busy"] .dd-batch-status {
+  color: var(--dd-muted);
+  font-weight: 400;
+}
+
+#batch-progress.is-busy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#batch-progress.is-busy::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--dd-line-strong);
+  border-top-color: var(--dd-navy);
+  border-radius: 50%;
+  animation: dd-spin 0.7s linear infinite;
+}
+
+@keyframes dd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .dd-batch-row[data-status="skipped"] .dd-batch-status {
   color: #8a6100;
 }
 
 .dd-batch-row[data-status="failed"] .dd-batch-status {
   color: var(--dd-red);
+}
+
+.dd-batch-details {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--dd-s1);
+  padding: var(--dd-s1) 0 0 var(--dd-s4);
+  border-left: 2px solid var(--dd-line);
+  font-size: var(--dd-text-xs);
+}
+
+.dd-batch-change {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dd-s2);
+  color: var(--dd-muted);
+  cursor: pointer;
+}
+
+.dd-batch-change .dd-check {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+
+.dd-batch-change-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dd-batch-change-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--dd-s1);
+}
+
+.dd-batch-change-fields {
+  display: grid;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.dd-batch-field {
+  color: var(--dd-ink);
+  font-weight: 600;
+}
+
+.dd-batch-from {
+  color: var(--dd-muted);
+  text-decoration: line-through;
+  overflow-wrap: anywhere;
+}
+
+.dd-batch-arrow {
+  color: var(--dd-muted);
+}
+
+.dd-batch-to {
+  color: var(--dd-ink);
+  overflow-wrap: anywhere;
 }
 
 .dd-batch-reason {

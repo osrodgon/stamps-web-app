@@ -858,6 +858,191 @@ class TestTheBatch:
         assert series["stamp"].market_value_mnh == Decimal("2.50")
         assert DataDeskChange.objects.filter(object_id=str(series["issue"].pk)).exists()
 
+    def test_a_preview_shows_the_changes_without_writing(
+        self, staff_client, series, answer
+    ) -> None:
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "castillos", "preview": True}),
+                content_type="application/json",
+            )
+
+        body = page.json()
+        series["issue"].refresh_from_db()
+        series["stamp"].refresh_from_db()
+        assert body["status"] == "preview"
+        assert body["token"]
+        assert body["series"] == "Castillos"
+        facts = {fact["key"]: fact for fact in body["preview"]["facts"]}
+        assert facts["perforation"]["incoming"] == "13 1/4 x 13"
+        assert facts["perforation"]["current"] == ""
+        assert facts["perforation"]["ticked"] is True
+        assert facts["name"]["incoming"] == "Castillos"
+        assert facts["name"]["current"] == "Castillos"
+        assert facts["name"]["ticked"] is False
+        assert body["preview"]["stamps"][0]["id"] == series["stamp"].pk
+        labels = [
+            field["label"]
+            for field in body["preview"]["stamps"][0]["fields"]
+        ]
+        assert labels == ["New", "Used", "Description", "Colour"]
+        assert series["issue"].perforation == ""
+        assert series["stamp"].market_value_mnh is None
+
+    def test_applying_a_preview_writes_only_the_ticked_rows(
+        self, staff_client, series, answer
+    ) -> None:
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            preview = staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "castillos", "preview": True}),
+                content_type="application/json",
+            ).json()
+            page = staff_client.post(
+                BATCH_URL,
+                data=json.dumps(
+                    {
+                        "token": preview["token"],
+                        "facts": ["perforation"],
+                        "stamps": [preview["preview"]["stamps"][0]["id"]],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        body = page.json()
+        series["issue"].refresh_from_db()
+        series["stamp"].refresh_from_db()
+        assert body["status"] == "updated"
+        assert body["applied"] == 2
+        assert series["issue"].perforation == "13 1/4 x 13"
+        assert series["issue"].total_printed is None
+        assert series["stamp"].market_value_mnh == Decimal("2.50")
+        assert series["stamp"].description == "Alcázar de Segovia"
+
+    def test_a_preview_offers_covers_and_proofs_unticked(
+        self, staff_client, series, answer
+    ) -> None:
+        answer["covers"] = [
+            {
+                "code": "SPD4349",
+                "codes": ["4349"],
+                "format": "170 x 100 mm",
+                "sku": "1950005",
+            }
+        ]
+        answer["proofs"] = [
+            {
+                "code": "PO21",
+                "number": "21",
+                "title": "EXFILNA 90 Zaragoza",
+                "type": "Prueba de artista",
+                "date": "1990-05-25",
+                "sku": "PRUEBA OFICIAL 21",
+            }
+        ]
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            page = staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "castillos", "preview": True}),
+                content_type="application/json",
+            )
+
+        body = page.json()
+        assert body["status"] == "preview"
+        assert body["preview"]["covers"][0]["code"] == "SPD4349"
+        assert body["preview"]["covers"][0]["format"] == "170 x 100 mm"
+        assert body["preview"]["proofs"][0]["code"] == "PO21"
+        assert body["preview"]["proofs"][0]["type"] == "Prueba de artista"
+        assert not Issue.objects.filter(
+            stamps__fesofi_code="SPD4349"
+        ).exists()
+        assert not Issue.objects.filter(stamps__fesofi_code="PO21").exists()
+
+    def test_applying_a_preview_creates_the_ticked_cover_and_proof(
+        self, staff_client, series, answer
+    ) -> None:
+        answer["covers"] = [
+            {
+                "code": "SPD4349",
+                "codes": ["4349"],
+                "format": "170 x 100 mm",
+                "sku": "1950005",
+            }
+        ]
+        answer["proofs"] = [
+            {
+                "code": "PO21",
+                "number": "21",
+                "title": "EXFILNA 90 Zaragoza",
+                "type": "Prueba de artista",
+                "date": "1990-05-25",
+                "sku": "PRUEBA OFICIAL 21",
+            }
+        ]
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            preview = staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "castillos", "preview": True}),
+                content_type="application/json",
+            ).json()
+            page = staff_client.post(
+                BATCH_URL,
+                data=json.dumps(
+                    {
+                        "token": preview["token"],
+                        "facts": [],
+                        "stamps": [],
+                        "covers": ["SPD4349"],
+                        "proofs": ["PO21"],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        body = page.json()
+        cover = Issue.objects.get(stamps__fesofi_code="SPD4349")
+        proof = Issue.objects.get(stamps__fesofi_code="PO21")
+        assert body["status"] == "updated"
+        assert body["applied"] == 2
+        assert cover.stamp_type.name == "Sobre primer día de circulación"
+        assert proof.stamp_type.name == "Prueba de artista"
+
+    def test_a_preview_can_overwrite_an_existing_series_field(
+        self, staff_client, series, answer
+    ) -> None:
+        answer["issue_name"] = "Castillos Nuevos"
+        with patch("datadesk.views.research_api.SeriesResearch") as research:
+            research.return_value.research.return_value = answer
+            preview = staff_client.post(
+                BATCH_URL,
+                data=json.dumps({"query": "castillos", "preview": True}),
+                content_type="application/json",
+            ).json()
+            facts = {fact["key"]: fact for fact in preview["preview"]["facts"]}
+            assert facts["name"]["incoming"] == "Castillos Nuevos"
+            assert facts["name"]["ticked"] is False
+            page = staff_client.post(
+                BATCH_URL,
+                data=json.dumps(
+                    {
+                        "token": preview["token"],
+                        "facts": ["name"],
+                        "stamps": [],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        series["issue"].refresh_from_db()
+        assert page.json()["status"] == "updated"
+        assert series["issue"].name == "Castillos Nuevos"
+
     def test_the_gate(self, mounted) -> None:
         answer = Client().post(
             BATCH_URL, data=json.dumps({"query": "x"}),

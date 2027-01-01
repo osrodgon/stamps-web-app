@@ -10,8 +10,11 @@ never overwritten.
 """
 
 from typing import Any, Dict, List
+from uuid import uuid4
+import json
 import re
 
+from django.core.cache import cache
 from django.http import HttpRequest, JsonResponse
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -19,6 +22,7 @@ from django.utils.translation import gettext_lazy as _
 from common.log.logger import Logger
 from datadesk.research import (
     LookupResolver,
+    OfferCommit,
     Proposal,
     SeriesCode,
     SeriesEmissions,
@@ -31,6 +35,10 @@ from datadesk.write import apply_changes
 from ai_api.services.research import SeriesResearch
 from ai_api.sources.errors import SourceError, SourceNotFound
 
+#: Cache key and lifetime of a previewed batch proposal; applying sends the token.
+PREVIEW_KEY = "datadesk.research.preview:{token}"
+PREVIEW_TTL_SECONDS = 60 * 60
+
 
 class ResearchOneJsonView(JsonPostView, Logger):
     """Researches one name and applies the defaults; one series, one commit."""
@@ -39,6 +47,10 @@ class ResearchOneJsonView(JsonPostView, Logger):
         self, payload: Dict[str, Any], request: HttpRequest, *args: Any, **kwargs: Any
     ) -> JsonResponse:
         """Answers `status` (`updated` / `skipped` / `failed`), `label` and `reason`."""
+        token = str(payload.get("token") or "").strip()
+        if token:
+            return self.__apply_preview(token, payload, request)
+
         query = str(payload.get("query") or "").strip()
         if not query:
             raise WriteError(
@@ -158,6 +170,22 @@ class ResearchOneJsonView(JsonPostView, Logger):
         issue = candidates[0]
         proposal = Proposal(answer, issue, LookupResolver(request.user))
         facts, stamps = proposal.ticks()
+        if payload.get("preview"):
+            preview = proposal.preview(stamps)
+            if (
+                not preview["facts"]
+                and not preview["stamps"]
+                and not preview["covers"]
+                and not preview["proofs"]
+            ):
+                return self.__skipped(
+                    _("Nothing to write"),
+                    _("Every field it could fill already has a value."),
+                    issue,
+                    self.__codes(answer, issue),
+                )
+            return self.__previewed(answer, issue, preview, request)
+
         changes = proposal.changes(facts, stamps)
         if not changes:
             return self.__skipped(
@@ -186,6 +214,125 @@ class ResearchOneJsonView(JsonPostView, Logger):
             },
             commit_id=result.commit_id,
         )
+
+    def __previewed(
+        self,
+        answer: Dict[str, Any],
+        issue: Any,
+        preview: Dict[str, Any],
+        request: HttpRequest,
+    ) -> JsonResponse:
+        """Returns what would change without writing, with a one-hour token."""
+        token = uuid4().hex
+        cache.set(
+            PREVIEW_KEY.format(token=token),
+            {
+                "answer": json.dumps(answer, default=str),
+                "issue_id": issue.pk,
+                "user_id": request.user.pk,
+            },
+            PREVIEW_TTL_SECONDS,
+        )
+        return written(
+            str(_("Preview.")),
+            {
+                "status": "preview",
+                "label": str(_("To review")),
+                "reason": "",
+                "series": issue.name,
+                "codes": self.__codes(answer, issue),
+                "url": reverse("datadesk:issue_workspace", args=[issue.pk]),
+                "token": token,
+                "preview": preview,
+            },
+        )
+
+    def __apply_preview(
+        self,
+        token: str,
+        payload: Dict[str, Any],
+        request: HttpRequest,
+    ) -> JsonResponse:
+        """Applies the ticked facts and stamps of one previewed series."""
+        key = PREVIEW_KEY.format(token=token)
+        entry = cache.get(key)
+        if not isinstance(entry, dict) or entry.get("user_id") != request.user.pk:
+            return self.__failed(
+                _("The preview is gone"),
+                _("Research the list again."),
+            )
+        issue = Issue.objects.filter(pk=entry.get("issue_id")).first()
+        answer = json.loads(entry.get("answer") or "{}")
+        if issue is None:
+            cache.delete(key)
+            return self.__failed(
+                _("Not in the database"),
+                _("The series no longer exists."),
+            )
+        proposal = Proposal(answer, issue, LookupResolver(request.user))
+        facts = {
+            str(value) for value in payload.get("facts") or [] if str(value)
+        }
+        stamps = set()
+        for value in payload.get("stamps") or []:
+            try:
+                stamps.add(int(value))
+            except (TypeError, ValueError):
+                continue
+        wanted_covers = [
+            str(value) for value in payload.get("covers") or [] if str(value)
+        ]
+        wanted_proofs = [
+            str(value) for value in payload.get("proofs") or [] if str(value)
+        ]
+        changes = proposal.changes(facts, stamps)
+        if not changes and not wanted_covers and not wanted_proofs:
+            return self.__skipped(
+                _("Nothing was ticked"),
+                _("Nothing was ticked, so nothing was written."),
+                issue,
+                self.__codes(answer, issue),
+            )
+        covers = proposal.cover_offers()
+        proofs = proposal.proof_offers()
+        try:
+            result = apply_changes(changes, request.user) if changes else None
+            created_covers = OfferCommit.create(
+                covers, wanted_covers, request.user
+            )
+            created_proofs = OfferCommit.create(
+                proofs, wanted_proofs, request.user
+            )
+        except WriteError as error:
+            return self.__failed(_("Refused"), str(error), issue)
+        if result is None and not created_covers and not created_proofs:
+            return self.__skipped(
+                _("Nothing was ticked"),
+                _("Nothing was ticked, so nothing was written."),
+                issue,
+                self.__codes(answer, issue),
+            )
+        cache.delete(key)
+        applied = (
+            (result.applied if result else 0)
+            + len(created_covers)
+            + len(created_proofs)
+        )
+        body = {
+            "status": "updated",
+            "label": str(_("Updated")),
+            "reason": "",
+            "series": issue.name,
+            "codes": self.__codes(answer, issue),
+            "url": reverse("datadesk:issue_workspace", args=[issue.pk]),
+            "applied": applied,
+            "rejected": len(result.rejected) if result else 0,
+        }
+        if result is not None:
+            return written(
+                str(_("Applied.")), body, commit_id=result.commit_id
+            )
+        return written(str(_("Applied.")), body)
 
     @staticmethod
     def __candidate_label(issue) -> str:

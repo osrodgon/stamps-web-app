@@ -24,8 +24,8 @@ from datadesk.research import (
     CodeRange,
     Creation,
     LookupResolver,
+    OfferCommit,
     Proposal,
-    RelatedSeriesOffers,
     SeriesCode,
     SeriesEmissions,
     SeriesMatch,
@@ -240,12 +240,8 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
 
         try:
             result = apply_changes(changes, request.user) if changes else None
-            created_covers = self.__create_offers(
-                covers, wanted_covers, request.user
-            )
-            created_proofs = self.__create_offers(
-                proofs, wanted_proofs, request.user
-            )
+            created_covers = OfferCommit.create(covers, wanted_covers, request.user)
+            created_proofs = OfferCommit.create(proofs, wanted_proofs, request.user)
         except WriteError as error:
             return self.__researched(request, issue, str(error))
 
@@ -264,18 +260,6 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
             }
         )
         return self.render_to_response(context)
-
-    def __create_offers(
-        self,
-        offers: RelatedSeriesOffers,
-        codes: List[str],
-        user: Any,
-    ) -> List[Issue]:
-        """Creates the ticked covers or proofs as one audited series of their own."""
-        payload = offers.payload(codes)
-        if payload is None:
-            return []
-        return [create_series(payload, user).issue]
 
     # ------------------------------------------------------------------
     # Range
@@ -375,12 +359,8 @@ class ResearchView(DataDeskAccessMixin, Logger, TemplateView):
 
         try:
             created = create_series(payload, request.user)
-            created_covers = self.__create_offers(
-                covers, wanted_covers, request.user
-            )
-            created_proofs = self.__create_offers(
-                proofs, wanted_proofs, request.user
-            )
+            created_covers = OfferCommit.create(covers, wanted_covers, request.user)
+            created_proofs = OfferCommit.create(proofs, wanted_proofs, request.user)
         except WriteError as error:
             context["error"] = str(error)
             return self.render_to_response(context)
