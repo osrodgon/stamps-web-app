@@ -57,7 +57,7 @@
              data-url="{% url 'datadesk:research_one' %}">
       <h2 class="dd-research-title">{% translate "A list of series" %}</h2>
       <p class="dd-hint">
-        {% translate "One per line, with the year if you have it. Each line is one request and can spend model calls; a line is only written when the series exists and has something empty to fill — nothing is created and nothing is overwritten here." %}
+        {% translate "One per line, with the year if you have it. Each line is one request and can spend model calls; first you see what the research brings for the series and its stamps and choose what to apply — nothing is created here." %}
       </p>
       <div class="dd-batch-modes" role="tablist">
         <button type="button" class="dd-batch-mode is-on" id="mode-names"
@@ -73,27 +73,12 @@
                     rows="5" spellcheck="false"
                     placeholder="{% translate 'Navidad 1986&#10;Castillos 2007' %}"></textarea>
         </label>
-        {% comment %}
-          The row has a line of its own: the button used to sit on the same line as
-          the box, touching its edge, which made the block read as one control.
-        {% endcomment %}
-        <div class="dd-batch-actions">
-          <span class="dd-hint dd-batch-count" id="batch-count"></span>
-          <div class="dd-batch-buttons">
-            <button class="dd-btn dd-btn-ghost" type="button" id="batch-stop" hidden>
-              {% translate "Stop" %}
-            </button>
-            <button class="dd-btn dd-btn-dark" type="submit" id="batch-start">
-              {% translate "Research the list" %}
-            </button>
-          </div>
-        </div>
       </form>
       <form id="batch-range" hidden method="post" action="{% url 'datadesk:research' %}">
         {% csrf_token %}
         <input type="hidden" name="action" value="range">
         <p class="dd-hint">
-          {% translate "The walk asks only for the codes no series has covered yet: a range of 60 codes that holds 12 series is 12 requests. Nothing is created and nothing is overwritten here either." %}
+          {% translate "The walk asks only for the codes no series has covered yet: a range of 60 codes that holds 12 series is 12 requests. You choose what to apply after seeing the changes; nothing is created here either." %}
         </p>
         <div class="dd-research-row">
           <label class="dd-field dd-research-code">
@@ -116,16 +101,42 @@
         {% endif %}
       </form>
 
+      {% comment %}
+        The row has a line of its own: the button used to sit on the same line as
+        the box, touching its edge, which made the block read as one control.
+        It lives outside the forms so Stop and Apply stay visible in range mode.
+      {% endcomment %}
+      <div class="dd-batch-actions">
+        <span class="dd-hint dd-batch-count" id="batch-count"></span>
+        <div class="dd-batch-buttons">
+          <button class="dd-btn dd-btn-ghost" type="button" id="batch-stop" hidden>
+            {% translate "Stop" %}
+          </button>
+          <button class="dd-btn dd-btn-dark" type="button" id="batch-apply" hidden>
+            {% translate "Apply selected" %} (<span id="batch-apply-count">0</span>)
+          </button>
+          <button class="dd-btn dd-btn-dark" type="submit" id="batch-start"
+                  form="batch-form">
+            {% translate "Research the list" %}
+          </button>
+        </div>
+      </div>
+
       <p class="dd-hint" id="batch-progress" hidden></p>
       <span id="batch-words" hidden
             data-updated="{% translate 'updated' %}"
+            data-preview="{% translate 'to review' %}"
             data-skipped="{% translate 'skipped' %}"
             data-failed="{% translate 'failed' %}"
             data-stopped="{% translate 'stopped' %}"
             data-lines="{% translate 'lines' %}"
             data-asked="{% translate 'asked' %}"
             data-covered="{% translate 'covered' %}"
-            data-missing="{% translate 'without a sheet' %}"></span>
+            data-missing="{% translate 'without a sheet' %}"
+            data-researching="{% translate 'Researching…' %}"
+            data-applying="{% translate 'Working…' %}"
+            data-covers="{% translate 'First-day covers' %}"
+            data-proofs="{% translate 'Proofs' %}"></span>
       <ol class="dd-batch-results" id="batch-results"></ol>
     </section>
 

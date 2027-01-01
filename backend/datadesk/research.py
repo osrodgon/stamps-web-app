@@ -27,7 +27,7 @@ from django.utils.translation import gettext_lazy as _
 from datadesk.ordering import StampOrder
 from datadesk.texts import date_text
 
-from datadesk.write import create_lookup
+from datadesk.write import create_lookup, create_series
 from colors_api.services import ColorNames
 from issues_api.models import Issue
 from stamps_api.models import Stamp
@@ -630,6 +630,22 @@ class ProofOffers(RelatedSeriesOffers):
             if value not in (None, ""):
                 return value
         return None
+
+
+class OfferCommit:
+    """Creates the ticked covers or proofs as one audited series of their own."""
+
+    @staticmethod
+    def create(
+        offers: RelatedSeriesOffers,
+        codes: Sequence[str],
+        user: Any,
+    ) -> List[Issue]:
+        """The created series, or an empty list when no ticked code is valid."""
+        payload = offers.payload(codes)
+        if payload is None:
+            return []
+        return [create_series(payload, user).issue]
 
 
 class SeriesEmissions:
@@ -1287,6 +1303,129 @@ class Proposal:
                     }
                 )
         return changes
+
+    def preview(self, stamps: Set[int]) -> Dict[str, Any]:
+        """What the research brings, as label/current/incoming rows.
+
+        The batch screen shows the series fields as well as the stamps before
+        applying so the editor can choose what to write. Series fields with a
+        current value are offered unticked (the defaults only fill empties).
+        It reads the same rows `changes()` writes, without resolving lookups
+        or creating anything.
+        """
+        fact_rows = []
+        for fact in self.facts():
+            if fact.incoming is None:
+                continue
+            fact_rows.append(
+                {
+                    "key": fact.key,
+                    "label": str(fact.label),
+                    "current": fact.current,
+                    "incoming": fact.incoming,
+                    "ticked": fact.ticked,
+                }
+            )
+        stamp_rows = []
+        for row in self.stamps():
+            stamp = row["row"]
+            if stamp is None or stamp.pk not in stamps:
+                continue
+            fields = self.__stamp_preview(row, stamp)
+            if fields:
+                stamp_rows.append(
+                    {
+                        "id": stamp.pk,
+                        "name": stamp.name,
+                        "code": stamp.edifil_code or stamp.fesofi_code or "",
+                        "fields": fields,
+                    }
+                )
+        covers = [
+            {
+                "code": row["code"],
+                "series_name": row.get("series_name") or "",
+                "stamp_name": row.get("stamp_name") or "",
+                "codes": row.get("codes") or [],
+                "format": row.get("format") or "",
+            }
+            for row in self.covers()
+            if not row["exists"]
+        ]
+        proofs = [
+            {
+                "code": row["code"],
+                "series_name": row.get("series_name") or "",
+                "stamp_name": row.get("stamp_name") or "",
+                "title": row.get("title") or "",
+                "type": row.get("type") or "",
+            }
+            for row in self.proofs()
+            if not row["exists"]
+        ]
+        return {
+            "facts": fact_rows,
+            "stamps": stamp_rows,
+            "covers": covers,
+            "proofs": proofs,
+        }
+
+    def __stamp_preview(
+        self, row: Dict[str, Any], stamp: Stamp
+    ) -> List[Dict[str, str]]:
+        """The fields one existing stamp would get, as the batch preview."""
+        fields: List[Dict[str, str]] = []
+        if row["mnh"] is not None:
+            fields.append(
+                {
+                    "label": str(_("New")),
+                    "current": self.__price_text(row["current_mnh"]),
+                    "incoming": self.__price_text(row["mnh"]),
+                }
+            )
+        if row["used"] is not None:
+            fields.append(
+                {
+                    "label": str(_("Used")),
+                    "current": self.__price_text(row["current_used"]),
+                    "incoming": self.__price_text(row["used"]),
+                }
+            )
+        if row["description"]:
+            fields.append(
+                {
+                    "label": str(_("Description")),
+                    "current": str(stamp.description or ""),
+                    "incoming": str(row["description"]),
+                }
+            )
+        if row["face_value"] and not stamp.face_value:
+            fields.append(
+                {
+                    "label": str(_("Face value")),
+                    "current": str(stamp.face_value or ""),
+                    "incoming": str(row["face_value"]),
+                }
+            )
+        if row["color"] and not stamp.colors.exists() and self.resolve:
+            fields.append(
+                {
+                    "label": str(_("Colour")),
+                    "current": "",
+                    "incoming": str(row["color"]),
+                }
+            )
+        return fields
+
+    @staticmethod
+    def __price_text(value: Any) -> str:
+        """A price as the preview shows it, or empty when there is none."""
+        if value is None:
+            return ""
+        try:
+            return f"{float(value):.2f}"
+        except (TypeError, ValueError):
+            return str(value)
 
     def __new_stamp(self, row: Dict[str, Any]) -> Dict[str, Any]:
         """The row of a stamp the series does not have, as `create` takes it.

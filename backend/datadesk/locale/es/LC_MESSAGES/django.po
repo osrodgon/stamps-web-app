@@ -1302,19 +1302,42 @@ msgstr "Una lista de series"
 
 msgid ""
 "One per line, with the year if you have it. Each line is one request and can"
-" spend model calls; a line is only written when the series exists and has "
-"something empty to fill — nothing is created and nothing is overwritten "
-"here."
+" spend model calls; first you see what the research brings for the series and"
+" its stamps and choose what to apply — nothing is created here."
 msgstr ""
 "Una por línea, con el año si lo tienes. Cada línea es una petición y puede "
-"gastar llamadas al modelo; una línea solo se escribe cuando la serie existe "
-"y tiene algo vacío que rellenar: aquí no se crea nada ni se pisa nada."
+"gastar llamadas al modelo; primero ves qué trae la investigación para la "
+"serie y sus sellos y eliges qué aplicar: aquí no se crea nada."
 
 msgid "Series, one per line"
 msgstr "Series, una por línea"
 
 msgid "Research the list"
 msgstr "Investigar la lista"
+
+msgid "Apply selected"
+msgstr "Aplicar lo seleccionado"
+
+msgid "to review"
+msgstr "por revisar"
+
+msgid "Preview."
+msgstr "Vista previa."
+
+msgid "To review"
+msgstr "Por revisar"
+
+msgid "The preview is gone"
+msgstr "La vista previa ya no está"
+
+msgid "Research the list again."
+msgstr "Investiga la lista de nuevo."
+
+msgid "The series no longer exists."
+msgstr "La serie ya no existe."
+
+msgid "Nothing was ticked"
+msgstr "No se marcó nada"
 
 msgid "Stop"
 msgstr "Parar"
@@ -1390,12 +1413,12 @@ msgstr "Por rango Fesofi"
 
 msgid ""
 "The walk asks only for the codes no series has covered yet: a range of 60 "
-"codes that holds 12 series is 12 requests. Nothing is created and nothing is"
-" overwritten here either."
+"codes that holds 12 series is 12 requests. You choose what to apply after "
+"seeing the changes; nothing is created here either."
 msgstr ""
 "El recorrido pregunta solo por los códigos que ninguna serie ha cubierto: un"
-" rango de 60 códigos con 12 series son 12 peticiones. Aquí tampoco se crea "
-"ni se pisa nada."
+" rango de 60 códigos con 12 series son 12 peticiones. Eliges qué aplicar "
+"después de ver los cambios; aquí tampoco se crea nada."
 
 msgid "From"
 msgstr "Origen"

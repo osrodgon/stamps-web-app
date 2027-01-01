@@ -3,7 +3,7 @@
 **Pending work first.** Everything that is done lives at the bottom as a one-line index; the
 detail — decisions, numbers, what broke and why — is in `archive/progress-log.md`.
 
-Suites at the last run (2026-12-31): **backend 2.428 · frontend 1.685**. The tree is uncommitted.
+Suites at the last run (2027-01-01): **backend 2.433 · frontend 1.685**. The tree is uncommitted.
 
 The user-facing backlog of pending tasks and ideas is `TODO.md` at the repo root (kept in English).
 
@@ -161,6 +161,25 @@ capitals, which only the font can do (Flet exposes no `font_features`).
 ---
 
 ## Done — index by area
+
+### Batch research previews changes before applying (2027-01-01)
+
+The “A list of series” card now previews every line instead of applying while
+walking. `ResearchOneJsonView` accepts `preview: true` and returns `preview.facts`
+(all series fields the research brings, with current/incoming/ticked — existing
+values unticked so they are only overwritten if chosen), `preview.stamps`
+(label, current, incoming), and `preview.covers`/`preview.proofs` (optional,
+unticked), plus a one-hour cached token; no lookups are resolved and nothing is
+written. `research.js` shows the fields, stamps, covers and proofs with checkboxes
+and an `Apply selected` button; sending the token with the selected
+`facts`/`stamps`/`covers`/`proofs` writes those through `apply_changes` and
+`OfferCommit` (the shared cover/proof series creator). The actions row (Stop,
+Apply selected, Research the list) lives outside the forms, so it stays visible
+in *By Fesofi range* mode too. The progress line shows a spinner and
+`Researching…` / `Working…` while waiting for the backend, and the current row
+says the same; the single-research buttons wear the same spinner. Spanish
+catalogue compiled; tests in `datadesk/tests/test_research.py`; backend
+**2.433** green, `check` clean.
 
 ### Research proof details from filatelia (2026-12-31)
 
